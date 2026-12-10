@@ -1,0 +1,493 @@
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using static Hopeless.EditorTools.PixelPainter;
+
+namespace Hopeless.EditorTools
+{
+    /// <summary>
+    /// Draws every sprite of the game in code (placeholder pixel art in one consistent style:
+    /// muted night colours, 16x16 tiles). Replace any PNG in Generated/Sprites with real art later.
+    /// </summary>
+    public static class ArtGenerator
+    {
+        public const int PixelsPerUnit = 16;
+        const string Folder = EditorUtil.Generated + "/Sprites";
+
+        static readonly Color Outline = Rgb(18, 16, 26);
+        static readonly Color Clear = new Color(0, 0, 0, 0);
+
+        public static Dictionary<string, Sprite> GenerateAll()
+        {
+            EditorUtil.EnsureFolder(Folder);
+            var jobs = new List<(string name, PixelPainter painter)>();
+            void Add(string name, PixelPainter p) => jobs.Add((name, p));
+
+            // ---- floors & walls ----
+            Add("floor_wood", FloorWood());
+            Add("floor_carpet", FloorCarpet());
+            Add("floor_asphalt", FloorAsphalt());
+            Add("floor_sidewalk", FloorSidewalk());
+            Add("floor_grass", FloorGrass());
+            Add("wall_interior", WallInterior());
+            Add("wall_brick", WallBrick());
+            Add("pit_floor", PitTile(Rgb(80, 66, 58)));
+            Add("pit_street", PitTile(Rgb(70, 72, 78)));
+
+            // ---- props ----
+            Add("glass", Glass());
+            Add("table", Table());
+            Add("bench", Bench());
+            Add("bush", Bush());
+            Add("crate", Crate());
+            Add("lamp_off", Lamp(false));
+            Add("lamp_on", Lamp(true));
+            Add("door_closed", Door(false));
+            Add("door_open", Door(true));
+            Add("exit_door", ExitDoor());
+            Add("memory_photo", Photo());
+            Add("message_phone", Phone());
+            Add("cat_0", Cat(0));
+            Add("cat_1", Cat(1));
+
+            // ---- player (normal and "heavy" versions) ----
+            for (int heavy = 0; heavy < 2; heavy++)
+            {
+                string prefix = heavy == 1 ? "player_heavy_" : "player_";
+                Add(prefix + "idle_0", Player(PlayerPose.Idle, 0, heavy == 1));
+                Add(prefix + "idle_1", Player(PlayerPose.Idle, 1, heavy == 1));
+                for (int i = 0; i < 4; i++) Add(prefix + "walk_" + i, Player(PlayerPose.Walk, i, heavy == 1));
+            }
+            Add("player_dash", Player(PlayerPose.Dash, 0, false));
+            Add("player_hit_0", Player(PlayerPose.Hit, 0, false));
+            Add("player_hit_1", Player(PlayerPose.Hit, 1, false));
+
+            // ---- enemies ----
+            for (int i = 0; i < 3; i++) Add("whisper_" + i, Whisper(i));
+            Add("whisper_eyes", WhisperEyes());
+            for (int i = 0; i < 2; i++) Add("weight_" + i, Weight(i));
+            Add("weight_eye", WeightEye());
+            Add("dark_thought", DarkThought());
+
+            // ---- icons & particles ----
+            Add("icon_question", Glyph(new[] { ".###.", "#...#", "....#", "...#.", "..#..", "..#..", ".....", "..#.." }));
+            Add("icon_exclamation", Glyph(new[] { "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.." }));
+            Add("particle_soft", SoftDot());
+            Add("ui_circle", UICircle());
+            var white = new PixelPainter(4, 4);
+            white.Fill(Color.white);
+            Add("ui_white", white);
+
+            foreach (var job in jobs) job.painter.SavePng($"{Folder}/{job.name}.png");
+            AssetDatabase.Refresh();
+
+            var sprites = new Dictionary<string, Sprite>();
+            foreach (var job in jobs)
+            {
+                string path = $"{Folder}/{job.name}.png";
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = job.name == "ui_circle" ? 64 : PixelsPerUnit;
+                importer.filterMode = job.name.StartsWith("particle") || job.name == "ui_circle" ? FilterMode.Bilinear : FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+                sprites[job.name] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            }
+            return sprites;
+        }
+
+        // ================= floors / walls =================
+
+        static PixelPainter FloorWood()
+        {
+            var p = new PixelPainter(16, 16, 11);
+            p.FillNoise(Rgb(92, 76, 66), 0.025f);
+            for (int y = 0; y < 16; y += 4) p.Rect(0, y, 16, 1, Rgb(70, 57, 50));
+            p.Set(5, 1, Rgb(70, 57, 50)); p.Set(5, 2, Rgb(70, 57, 50));
+            p.Set(12, 5, Rgb(70, 57, 50)); p.Set(12, 6, Rgb(70, 57, 50));
+            p.Set(2, 9, Rgb(70, 57, 50)); p.Set(2, 10, Rgb(70, 57, 50));
+            p.Set(9, 13, Rgb(70, 57, 50)); p.Set(9, 14, Rgb(70, 57, 50));
+            return p;
+        }
+
+        static PixelPainter FloorCarpet()
+        {
+            var p = new PixelPainter(16, 16, 12);
+            p.FillNoise(Rgb(66, 84, 96), 0.02f);
+            for (int y = 2; y < 16; y += 4)
+            for (int x = (y / 4) % 2 * 2; x < 16; x += 4) p.Set(x, y, Rgb(86, 104, 116));
+            return p;
+        }
+
+        static PixelPainter FloorAsphalt()
+        {
+            var p = new PixelPainter(16, 16, 13);
+            p.FillNoise(Rgb(64, 66, 74), 0.03f);
+            for (int i = 0; i < 6; i++) p.Set((int)(p.Rand() * 16), (int)(p.Rand() * 16), Rgb(84, 86, 94));
+            return p;
+        }
+
+        static PixelPainter FloorSidewalk()
+        {
+            var p = new PixelPainter(16, 16, 14);
+            p.FillNoise(Rgb(108, 108, 114), 0.02f);
+            p.Rect(0, 0, 16, 1, Rgb(84, 84, 92));
+            p.Rect(0, 8, 16, 1, Rgb(84, 84, 92));
+            p.Rect(0, 0, 1, 16, Rgb(84, 84, 92));
+            p.Rect(8, 0, 1, 8, Rgb(84, 84, 92));
+            return p;
+        }
+
+        static PixelPainter FloorGrass()
+        {
+            var p = new PixelPainter(16, 16, 15);
+            p.FillNoise(Rgb(52, 82, 60), 0.03f);
+            for (int i = 0; i < 14; i++)
+            {
+                int x = (int)(p.Rand() * 16), y = (int)(p.Rand() * 15);
+                p.Set(x, y, Rgb(74, 108, 76));
+                p.Set(x, y + 1, Rgb(62, 96, 68));
+            }
+            return p;
+        }
+
+        static PixelPainter WallInterior()
+        {
+            var p = new PixelPainter(16, 16, 16);
+            p.FillNoise(Rgb(132, 122, 140), 0.02f);         // top of the wall
+            p.Rect(0, 10, 16, 6, Rgb(88, 78, 98));         // front face
+            p.Rect(0, 10, 16, 1, Rgb(64, 56, 74));
+            p.Rect(0, 15, 16, 1, Rgb(54, 46, 62));
+            return p;
+        }
+
+        static PixelPainter WallBrick()
+        {
+            var p = new PixelPainter(16, 16, 17);
+            p.FillNoise(Rgb(112, 70, 62), 0.03f);
+            Color mortar = Rgb(70, 50, 48);
+            for (int y = 3; y < 16; y += 4) p.Rect(0, y, 16, 1, mortar);
+            for (int row = 0; row < 4; row++)
+            {
+                int offset = row % 2 == 0 ? 0 : 4;
+                for (int x = offset; x < 16; x += 8) p.Rect(x, row * 4, 1, 3, mortar);
+            }
+            p.Rect(0, 0, 16, 2, Rgb(140, 96, 84));
+            return p;
+        }
+
+        static PixelPainter PitTile(Color rim)
+        {
+            var p = new PixelPainter(16, 16, 18);
+            p.Fill(rim);
+            p.Rect(1, 1, 14, 14, Rgb(10, 9, 14));
+            for (int i = 0; i < 10; i++)
+            {
+                int x = 1 + (int)(p.Rand() * 14);
+                p.Set(x, 1, Shade(rim, -0.1f));
+                p.Set(1 + (int)(p.Rand() * 14), 14, Shade(rim, -0.15f));
+            }
+            p.Rect(2, 2, 12, 2, Rgb(22, 20, 28));
+            return p;
+        }
+
+        // ================= props =================
+
+        static PixelPainter Glass()
+        {
+            var p = new PixelPainter(16, 16, 19);
+            p.Fill(Rgb(150, 196, 226, 90));
+            p.Rect(0, 0, 16, 1, Rgb(190, 220, 240, 200));
+            p.Rect(0, 15, 16, 1, Rgb(110, 150, 180, 200));
+            p.Line(3, 12, 10, 3, Rgb(230, 245, 255, 150));
+            p.Line(6, 13, 12, 6, Rgb(230, 245, 255, 90));
+            return p;
+        }
+
+        static PixelPainter Table()
+        {
+            var p = new PixelPainter(16, 16, 20);
+            p.Rect(1, 3, 14, 9, Rgb(120, 88, 64));
+            p.Rect(1, 3, 14, 1, Rgb(150, 112, 84));
+            p.Rect(1, 11, 14, 2, Rgb(84, 60, 44));
+            p.Rect(2, 13, 2, 2, Rgb(60, 44, 34));
+            p.Rect(12, 13, 2, 2, Rgb(60, 44, 34));
+            p.Rect(5, 5, 3, 2, Rgb(200, 190, 170)); // a cup
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Bench()
+        {
+            var p = new PixelPainter(16, 16, 21);
+            for (int i = 0; i < 3; i++) p.Rect(1, 4 + i * 3, 14, 2, Rgb(122, 92, 66));
+            p.Rect(2, 12, 2, 3, Rgb(50, 50, 56));
+            p.Rect(12, 12, 2, 3, Rgb(50, 50, 56));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Bush()
+        {
+            var p = new PixelPainter(16, 16, 22);
+            p.Circle(8, 9, 6.5f, Rgb(40, 74, 50));
+            p.Circle(5, 7, 4f, Rgb(48, 88, 58));
+            p.Circle(11, 7, 4f, Rgb(46, 84, 56));
+            for (int i = 0; i < 10; i++) p.Set(3 + (int)(p.Rand() * 10), 3 + (int)(p.Rand() * 9), Rgb(70, 116, 78));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Crate()
+        {
+            var p = new PixelPainter(16, 16, 23);
+            p.Rect(1, 2, 14, 13, Rgb(128, 98, 60));
+            p.Rect(1, 2, 14, 2, Rgb(156, 122, 78));
+            p.Line(2, 4, 13, 13, Rgb(96, 72, 44));
+            p.Line(13, 4, 2, 13, Rgb(96, 72, 44));
+            p.Rect(1, 8, 14, 1, Rgb(96, 72, 44));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Lamp(bool on)
+        {
+            var p = new PixelPainter(16, 16, 24);
+            p.Ellipse(8, 13, 4, 2, Rgb(0, 0, 0, 90));      // shadow
+            p.Rect(7, 4, 2, 10, Rgb(60, 62, 72));           // pole
+            p.Rect(4, 2, 8, 3, Rgb(82, 84, 96));            // head
+            p.Rect(5, 4, 6, 1, on ? Rgb(255, 236, 170) : Rgb(120, 118, 110));
+            if (on) { p.Set(6, 5, Rgb(255, 220, 140, 160)); p.Set(9, 5, Rgb(255, 220, 140, 160)); }
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Door(bool open)
+        {
+            var p = new PixelPainter(16, 16, 25);
+            p.Rect(0, 0, 16, 16, Rgb(70, 56, 48));            // frame
+            if (open)
+            {
+                p.Rect(2, 1, 12, 15, Rgb(14, 12, 18));
+                p.Rect(2, 1, 2, 15, Rgb(108, 78, 56));        // door swung aside
+            }
+            else
+            {
+                p.Rect(2, 1, 12, 15, Rgb(122, 88, 60));
+                p.Rect(4, 3, 8, 4, Rgb(104, 74, 50));
+                p.Rect(4, 9, 8, 5, Rgb(104, 74, 50));
+                p.Rect(11, 8, 1, 1, Rgb(220, 190, 110));      // knob
+            }
+            return p;
+        }
+
+        static PixelPainter ExitDoor()
+        {
+            var p = new PixelPainter(16, 16, 26);
+            p.Rect(0, 0, 16, 16, Rgb(70, 56, 48));
+            p.Rect(2, 1, 12, 15, Rgb(255, 214, 140));
+            p.Rect(4, 3, 8, 11, Rgb(255, 232, 180));
+            p.Rect(2, 1, 2, 15, Rgb(122, 88, 60));
+            return p;
+        }
+
+        static PixelPainter Photo()
+        {
+            var p = new PixelPainter(16, 16, 27);
+            p.Rect(3, 2, 10, 12, Rgb(236, 232, 220));
+            p.Rect(4, 3, 8, 6, Rgb(120, 170, 210));          // sky
+            p.Rect(4, 7, 8, 2, Rgb(222, 200, 140));          // sand
+            p.Set(6, 6, Rgb(60, 50, 50)); p.Set(9, 6, Rgb(60, 50, 50)); // two little people
+            p.Set(6, 5, Rgb(230, 190, 160)); p.Set(9, 5, Rgb(230, 190, 160));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Phone()
+        {
+            var p = new PixelPainter(16, 16, 28);
+            p.Rect(5, 2, 7, 12, Rgb(36, 36, 44));
+            p.Rect(6, 3, 5, 9, Rgb(120, 220, 230));
+            p.Rect(7, 5, 3, 2, Rgb(255, 255, 255));          // message bubble
+            p.Set(8, 7, Rgb(255, 255, 255));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Cat(int frame)
+        {
+            var p = new PixelPainter(16, 16, 29);
+            float breathe = frame * 0.4f;
+            Color fur = Rgb(206, 128, 62), dark = Rgb(160, 92, 44);
+            p.Ellipse(8, 10, 5.5f + breathe, 3.5f + breathe * 0.5f, fur);   // body
+            p.Circle(4, 8, 3f, fur);                                         // head
+            p.Set(2, 5, fur); p.Set(5, 5, fur);                              // ears
+            p.Set(2, 6, fur); p.Set(5, 6, fur);
+            p.Line(12, 12, 14, 9, dark);                                     // tail
+            p.Line(7, 9, 10, 9, dark); p.Line(8, 11, 11, 11, dark);          // stripes
+            p.Set(3, 8, Rgb(30, 30, 30)); p.Set(5, 8, Rgb(30, 30, 30));      // closed eyes
+            p.Outline(Outline);
+            return p;
+        }
+
+        // ================= player =================
+
+        enum PlayerPose { Idle, Walk, Dash, Hit }
+
+        static PixelPainter Player(PlayerPose pose, int frame, bool heavy)
+        {
+            var p = new PixelPainter(16, 16, 30 + frame);
+            Color skin = Rgb(232, 192, 160), hair = Rgb(52, 40, 44), hoodie = Rgb(64, 96, 132),
+                  hoodieDark = Rgb(46, 70, 100), scarf = Rgb(240, 196, 72), pants = Rgb(44, 44, 58), shoe = Rgb(28, 26, 32);
+
+            int bob = pose == PlayerPose.Idle && frame == 1 ? 1 : 0;
+            if (pose == PlayerPose.Walk && (frame == 1 || frame == 3)) bob = 1;
+            int head = heavy ? 1 : 0;   // heavy: head hangs lower
+            int lean = pose == PlayerPose.Dash ? 1 : 0;
+
+            // legs
+            int leftLeg = 0, rightLeg = 0;
+            if (pose == PlayerPose.Walk) { leftLeg = frame == 0 ? -1 : frame == 2 ? 1 : 0; rightLeg = -leftLeg; }
+            if (pose == PlayerPose.Dash) { leftLeg = -1; rightLeg = 1; }
+            p.Rect(6, 12 + leftLeg, 2, 3, pants); p.Rect(6, 15 + leftLeg, 2, 1, shoe);
+            p.Rect(9, 12 + rightLeg, 2, 3, pants); p.Rect(9, 15 + rightLeg, 2, 1, shoe);
+
+            // body
+            p.Rect(5 + lean, 7 + bob + head, 7, 6 - head, hoodie);
+            p.Rect(5 + lean, 11 + bob, 7, 1, hoodieDark);
+            // arms (swing while walking)
+            int swing = pose == PlayerPose.Walk ? (frame == 0 ? 1 : frame == 2 ? -1 : 0) : 0;
+            p.Rect(4 + lean, 8 + bob + head + swing, 1, 4, hoodieDark);
+            p.Rect(12 + lean, 8 + bob + head - swing, 1, 4, hoodieDark);
+            // scarf - the little yellow spot of hope
+            p.Rect(5 + lean, 7 + bob + head, 7, 1, scarf);
+            p.Set(10 + lean, 8 + bob + head, scarf);
+
+            // head
+            int hy = 4 + bob + head * 2;
+            p.Circle(8.5f + lean * 1.5f, hy, 3.2f, skin);
+            p.Rect(5 + lean, hy - 3, 7, 2, hair);
+            p.Set(5 + lean, hy - 1, hair);
+            if (pose == PlayerPose.Hit)
+            {
+                p.Set(7, hy, Rgb(40, 30, 30)); p.Set(10, hy, Rgb(40, 30, 30));
+                p.Rect(7, hy + 1, 4, 1, Rgb(150, 90, 90));
+            }
+            else
+            {
+                p.Set(7 + lean, hy + (heavy ? 1 : 0), Rgb(40, 30, 30));
+                p.Set(10 + lean, hy + (heavy ? 1 : 0), Rgb(40, 30, 30));
+            }
+
+            p.Outline(Outline);
+
+            if (heavy) p.Tint(c => Color.Lerp(c, new Color(c.grayscale, c.grayscale, c.grayscale * 1.1f, c.a), 0.55f) * new Color(0.85f, 0.85f, 0.9f, 1f));
+            if (pose == PlayerPose.Hit && frame == 1) p.Tint(c => Color.Lerp(c, new Color(0.75f, 0.6f, 1f, c.a), 0.5f));
+            return p;
+        }
+
+        // ================= enemies =================
+
+        static PixelPainter Whisper(int frame)
+        {
+            var p = new PixelPainter(16, 16, 40 + frame);
+            Color core = Rgb(22, 16, 34, 235), rim = Rgb(66, 46, 104, 220);
+            p.Circle(8, 7, 5.5f, rim);
+            p.Circle(8, 7, 4.6f, core);
+            // trailing tendrils, different every frame
+            for (int i = 0; i < 4; i++)
+            {
+                int x = 4 + i * 2 + ((frame + i) % 2);
+                int len = 3 + (frame + i * 2) % 3;
+                p.Rect(x, 11, 1, len, core);
+                p.Set(x, 11 + len, rim);
+            }
+            p.Set(4, 3 + frame % 2, rim);
+            p.Set(12, 4 - frame % 2, rim);
+            return p;
+        }
+
+        static PixelPainter WhisperEyes()
+        {
+            var p = new PixelPainter(16, 16, 45);
+            p.Rect(5, 6, 2, 2, Color.white);
+            p.Rect(9, 6, 2, 2, Color.white);
+            return p;
+        }
+
+        static PixelPainter Weight(int frame)
+        {
+            var p = new PixelPainter(24, 24, 50 + frame);
+            Color core = Rgb(18, 14, 26, 245), rim = Rgb(54, 40, 78, 230);
+            p.Ellipse(12, 12, 10f, 9f, rim);
+            p.Ellipse(12, 12, 9f, 8f, core);
+            // drips
+            for (int i = 0; i < 5; i++)
+            {
+                int x = 5 + i * 3 + frame;
+                int len = 2 + (i + frame) % 3;
+                p.Rect(x, 19, 2, len, core);
+            }
+            p.Rect(7, 15, 10, 1, Rgb(40, 30, 58));
+            return p;
+        }
+
+        static PixelPainter WeightEye()
+        {
+            var p = new PixelPainter(24, 24, 55);
+            p.Ellipse(12, 9, 4f, 2.6f, Color.white);
+            p.Rect(11, 8, 2, 2, Rgb(140, 140, 140));
+            return p;
+        }
+
+        static PixelPainter DarkThought()
+        {
+            var p = new PixelPainter(8, 8, 60);
+            p.Circle(4, 4, 3.6f, Rgb(120, 80, 190, 200));
+            p.Circle(4, 4, 2.6f, Rgb(30, 18, 50, 255));
+            p.Set(3, 3, Rgb(200, 170, 255));
+            return p;
+        }
+
+        // ================= icons =================
+
+        static PixelPainter Glyph(string[] rows)
+        {
+            var p = new PixelPainter(8, 10, 70);
+            for (int y = 0; y < rows.Length; y++)
+            for (int x = 0; x < rows[y].Length; x++)
+                if (rows[y][x] == '#') p.Set(x + 1, y + 1, Color.white);
+            p.Outline(Rgb(20, 16, 26));
+            return p;
+        }
+
+        static PixelPainter SoftDot()
+        {
+            var p = new PixelPainter(16, 16, 80);
+            for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(8, 8)) / 8f;
+                p.Set(x, y, new Color(1, 1, 1, Mathf.Clamp01(1f - d) * Mathf.Clamp01(1f - d)));
+            }
+            return p;
+        }
+
+        static PixelPainter UICircle()
+        {
+            var p = new PixelPainter(64, 64, 81);
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(32, 32));
+                p.Set(x, y, new Color(1, 1, 1, Mathf.Clamp01(31.5f - d)));
+            }
+            return p;
+        }
+    }
+}

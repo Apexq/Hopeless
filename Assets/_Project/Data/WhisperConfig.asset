@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdd2bb9ef1a63b04ea1d59deceb83d88, type: 3}
+  m_Name: WhisperConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Hopeless.AI.Whisper.WhisperConfig
+  patrolSpeed: 1.5
+  chaseSpeed: 3.3
+  acceleration: 14
+  pathProfile:
+    avoidLight: 1
+    lightPenalty: 0
+  repathInterval: 0.25
+  waypointWaitTime: 1.2
+  wanderRadius: 4
+  viewDistance: 4.5
+  viewAngle: 110
+  lightVisibilityFactor: 0.8
+  closeSenseRadius: 1.2
+  awarenessGainPerSecond: 2
+  awarenessDecayPerSecond: 0.35
+  suspiciousThreshold: 0.3
+  hearingMultiplier: 1
+  memoryDuration: 3
+  investigateLookTime: 2.5
+  fleeSpeed: 4
+  fleeDuration: 2.5
+  fleeDistance: 6
+  latchRange: 0.6
+  latchHitDamage: 6
+  drainPerSecond: 7
+  maxLatchTime: 3.5
+  latchCooldown: 2.5
+  lurkGiveUpTime: 3

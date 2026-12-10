@@ -1,0 +1,122 @@
+using System.Collections;
+using Hopeless.Hope;
+using Hopeless.Player;
+using Hopeless.World;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Hopeless.UI
+{
+    /// <summary>
+    /// In-game HUD. Everything is updated from events (hope changed, memory collected, minute passed),
+    /// never by polling every frame.
+    /// </summary>
+    public class HUDController : MonoBehaviour
+    {
+        [Header("Sources")]
+        [SerializeField] HopeSystem hope;
+        [SerializeField] CollectionTracker collection;
+        [SerializeField] LevelClock clock;
+        [SerializeField] PlayerFlare flare;
+        [SerializeField] PlayerStatusEffects status;
+        [SerializeField] CheckpointTracker checkpoints;
+
+        [Header("Widgets")]
+        [SerializeField] Image hopeFill;
+        [SerializeField] Text hopeLabel;
+        [SerializeField] Text memoriesText;
+        [SerializeField] Text clockText;
+        [SerializeField] Image flareCooldownFill;
+        [SerializeField] GameObject heavyIndicator;
+        [SerializeField] Text toastText;
+
+        [Header("Colours")]
+        [SerializeField] Color hopefulColor = new Color(1f, 0.84f, 0.45f);
+        [SerializeField] Color tiredColor = new Color(0.8f, 0.75f, 0.65f);
+        [SerializeField] Color heavyColor = new Color(0.45f, 0.45f, 0.55f);
+
+        Coroutine toastRoutine;
+
+        void OnEnable()
+        {
+            if (hope != null) { hope.OnHopeChanged += UpdateHope; hope.OnTierChanged += UpdateTier; }
+            if (collection != null) collection.OnMemoriesChanged += UpdateMemories;
+            if (clock != null) clock.OnMinuteChanged += UpdateClock;
+            if (flare != null) flare.OnFlare += StartFlareCooldown;
+            if (status != null) status.OnHeavyChanged += UpdateHeavy;
+            if (checkpoints != null) checkpoints.OnCheckpointReached += ShowCheckpointToast;
+        }
+
+        void OnDisable()
+        {
+            if (hope != null) { hope.OnHopeChanged -= UpdateHope; hope.OnTierChanged -= UpdateTier; }
+            if (collection != null) collection.OnMemoriesChanged -= UpdateMemories;
+            if (clock != null) clock.OnMinuteChanged -= UpdateClock;
+            if (flare != null) flare.OnFlare -= StartFlareCooldown;
+            if (status != null) status.OnHeavyChanged -= UpdateHeavy;
+            if (checkpoints != null) checkpoints.OnCheckpointReached -= ShowCheckpointToast;
+        }
+
+        void Start()
+        {
+            if (hope != null) { UpdateHope(hope.Normalized); UpdateTier(hope.Tier); }
+            if (heavyIndicator != null) heavyIndicator.SetActive(false);
+            if (flareCooldownFill != null) flareCooldownFill.fillAmount = 1f;
+            if (toastText != null) toastText.text = "";
+        }
+
+        void UpdateHope(float normalized)
+        {
+            if (hopeFill != null) hopeFill.fillAmount = normalized;
+        }
+
+        void UpdateTier(HopeTier tier)
+        {
+            Color c = tier == HopeTier.Hopeful ? hopefulColor : tier == HopeTier.Tired ? tiredColor : heavyColor;
+            if (hopeFill != null) hopeFill.color = c;
+            if (hopeLabel != null)
+                hopeLabel.text = tier == HopeTier.Hopeful ? "UMUT - umutlu" : tier == HopeTier.Tired ? "UMUT - yorgun" : "UMUT - ağır";
+        }
+
+        void UpdateMemories(int have, int total)
+        {
+            if (memoriesText != null) memoriesText.text = total > 0 ? $"Anılar  {have}/{total}" : "";
+        }
+
+        void UpdateClock(int minutes)
+        {
+            if (clockText != null) clockText.text = LevelClock.Format(minutes);
+        }
+
+        void UpdateHeavy(bool heavy)
+        {
+            if (heavyIndicator != null) heavyIndicator.SetActive(heavy);
+        }
+
+        void StartFlareCooldown() => StartCoroutine(FlareCooldownRoutine());
+
+        IEnumerator FlareCooldownRoutine()
+        {
+            while (flare.CooldownProgress < 1f)
+            {
+                if (flareCooldownFill != null) flareCooldownFill.fillAmount = flare.CooldownProgress;
+                yield return null;
+            }
+            if (flareCooldownFill != null) flareCooldownFill.fillAmount = 1f;
+        }
+
+        void ShowCheckpointToast()
+        {
+            if (toastText == null) return;
+            if (toastRoutine != null) StopCoroutine(toastRoutine);
+            toastRoutine = StartCoroutine(Toast("Lamba yandı - burası güvenli. Burada nefes alabilirsin."));
+        }
+
+        IEnumerator Toast(string message)
+        {
+            toastText.text = message;
+            yield return new WaitForSeconds(3f);
+            toastText.text = "";
+        }
+    }
+}

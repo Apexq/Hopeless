@@ -1,0 +1,425 @@
+using Hopeless.Core;
+using Hopeless.Hope;
+using Hopeless.Player;
+using Hopeless.UI;
+using Hopeless.World;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+using static Hopeless.EditorTools.EditorUtil;
+
+namespace Hopeless.EditorTools
+{
+    /// <summary>Builds the uGUI canvases: in-game HUD + menus, and the main menu.</summary>
+    public static class UIFactory
+    {
+        static Font font;
+        static GameAssets assets;
+
+        static readonly Color Panel = new Color(0.03f, 0.03f, 0.06f, 0.86f);
+        static readonly Color TextColor = new Color(0.93f, 0.9f, 0.85f);
+        static readonly Color Accent = new Color(1f, 0.84f, 0.45f);
+        static readonly Color Dim = new Color(0.65f, 0.63f, 0.7f);
+
+        public struct GameRefs
+        {
+            public HopeSystem Hope;
+            public CollectionTracker Collection;
+            public LevelClock Clock;
+            public PlayerFlare Flare;
+            public PlayerStatusEffects Status;
+            public PlayerInteractor Interactor;
+            public CheckpointTracker Checkpoints;
+            public GameStateManager GameState;
+        }
+
+        static void Init(GameAssets a)
+        {
+            assets = a;
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        }
+
+        // =====================================================================
+        // In-game
+        // =====================================================================
+
+        public static HintPanel BuildGameUI(GameAssets a, GameRefs r, string victoryText)
+        {
+            Init(a);
+            Canvas canvas = NewCanvas("UI");
+            NewEventSystem();
+
+            // ---------- HUD ----------
+            RectTransform hud = Stretch(NewRect("HUD", canvas.transform));
+
+            RectTransform hopeGroup = NewRect("Hope", hud);
+            Place(hopeGroup, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -34), new Vector2(380, 90));
+            Text hopeLabel = NewText(hopeGroup, "Label", "UMUT", 22, TextAnchor.UpperLeft, Accent);
+            Place(hopeLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(380, 30));
+            Image barBg = NewImage(hopeGroup, "Bar", new Color(0f, 0f, 0f, 0.65f), a.S("ui_white"));
+            Place(barBg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -32), new Vector2(360, 20));
+            Image barFill = NewImage(barBg.rectTransform, "Fill", Accent, a.S("ui_white"));
+            Stretch(barFill.rectTransform, 3);
+            barFill.type = Image.Type.Filled;
+            barFill.fillMethod = Image.FillMethod.Horizontal;
+            Text memories = NewText(hopeGroup, "Memories", "", 22, TextAnchor.UpperLeft, TextColor);
+            Place(memories.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -58), new Vector2(380, 30));
+            Text heavy = NewText(hopeGroup, "Heavy", "AĞIRLAŞTIN - bir kara düşünce çarptı", 20, TextAnchor.UpperLeft, new Color(0.7f, 0.55f, 1f));
+            Place(heavy.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -86), new Vector2(500, 30));
+
+            Text clock = NewText(hud, "Clock", "03:00", 46, TextAnchor.UpperRight, TextColor);
+            Place(clock.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -26), new Vector2(300, 60));
+            Text clockHint = NewText(hud, "Clock Hint", "sabaha kalan", 18, TextAnchor.UpperRight, Dim);
+            Place(clockHint.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -84), new Vector2(300, 30));
+
+            Image flareBg = NewImage(hud, "Flare", new Color(0f, 0f, 0f, 0.6f), a.S("ui_circle"));
+            Place(flareBg.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 40), new Vector2(64, 64), new Vector2(0, 0));
+            Image flareFill = NewImage(flareBg.rectTransform, "Fill", Accent, a.S("ui_circle"));
+            Stretch(flareFill.rectTransform, 6);
+            flareFill.type = Image.Type.Filled;
+            flareFill.fillMethod = Image.FillMethod.Radial360;
+            Text flareLabel = NewText(hud, "Flare Label", "[F] Işık patlaması", 20, TextAnchor.MiddleLeft, TextColor);
+            Place(flareLabel.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(126, 56), new Vector2(320, 32), new Vector2(0, 0));
+
+            Text toast = NewText(hud, "Toast", "", 24, TextAnchor.MiddleCenter, Accent);
+            Place(toast.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 190), new Vector2(1200, 40));
+
+            // story popup
+            RectTransform storyRoot = NewRect("Story", hud);
+            Place(storyRoot, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), new Vector2(1300, 110));
+            Image storyBg = NewImage(storyRoot, "Background", new Color(0f, 0f, 0f, 0.55f), a.S("ui_white"));
+            Stretch(storyBg.rectTransform);
+            Text storyText = NewText(storyRoot, "Text", "", 28, TextAnchor.MiddleCenter, TextColor, FontStyle.Italic);
+            Stretch(storyText.rectTransform, 16);
+            var storyGroup = storyRoot.gameObject.AddComponent<CanvasGroup>();
+            storyGroup.blocksRaycasts = false;
+            var story = storyRoot.gameObject.AddComponent<StoryPopup>();
+            Set(story, "source", r.Collection);
+            Set(story, "group", storyGroup);
+            Set(story, "label", storyText);
+
+            // hint panel
+            RectTransform hintHolder = NewRect("Hints", hud);
+            Stretch(hintHolder);
+            Image hintBg = NewImage(hintHolder, "Hint", new Color(0.02f, 0.02f, 0.05f, 0.8f), a.S("ui_white"));
+            Place(hintBg.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 100), new Vector2(1250, 64));
+            Text hintText = NewText(hintBg.rectTransform, "Text", "", 25, TextAnchor.MiddleCenter, TextColor);
+            Stretch(hintText.rectTransform, 10);
+            var hint = hintHolder.gameObject.AddComponent<HintPanel>();
+            Set(hint, "root", hintBg.gameObject);
+            Set(hint, "label", hintText);
+
+            // interaction prompt
+            RectTransform promptHolder = NewRect("Prompt", hud);
+            Stretch(promptHolder);
+            Image promptBg = NewImage(promptHolder, "Box", new Color(0f, 0f, 0f, 0.75f), a.S("ui_white"));
+            promptBg.rectTransform.sizeDelta = new Vector2(460, 40);
+            promptBg.rectTransform.pivot = new Vector2(0.5f, 0f);
+            Text promptText = NewText(promptBg.rectTransform, "Text", "", 21, TextAnchor.MiddleCenter, Accent);
+            Stretch(promptText.rectTransform, 4);
+            var prompt = promptHolder.gameObject.AddComponent<InteractionPromptUI>();
+            Set(prompt, "interactor", r.Interactor);
+            Set(prompt, "root", promptBg.rectTransform);
+            Set(prompt, "label", promptText);
+
+            var hudController = hud.gameObject.AddComponent<HUDController>();
+            Set(hudController, "hope", r.Hope);
+            Set(hudController, "collection", r.Collection);
+            Set(hudController, "clock", r.Clock);
+            Set(hudController, "flare", r.Flare);
+            Set(hudController, "status", r.Status);
+            Set(hudController, "checkpoints", r.Checkpoints);
+            Set(hudController, "hopeFill", barFill);
+            Set(hudController, "hopeLabel", hopeLabel);
+            Set(hudController, "memoriesText", memories);
+            Set(hudController, "clockText", clock);
+            Set(hudController, "flareCooldownFill", flareFill);
+            Set(hudController, "heavyIndicator", heavy.gameObject);
+            Set(hudController, "toastText", toast);
+
+            // ---------- menus ----------
+            SettingsPanel settings = BuildSettings(canvas.transform);
+
+            UIPanel pause = MenuPanel(canvas.transform, "Pause Menu", "Duraklatıldı", null, out RectTransform pauseList);
+            Button resume = NewButton(pauseList, "Devam et");
+            Button pauseSettings = NewButton(pauseList, "Ayarlar");
+            Button pauseRestart = NewButton(pauseList, "Bölümü yeniden başlat");
+            Button pauseMenu = NewButton(pauseList, "Ana menü");
+            Set(pause, "firstSelected", resume);
+
+            UIPanel rest = MenuPanel(canvas.transform, "Rest Screen", "Biraz dinlen.",
+                "Işığın söndü. Bu da geçecek.\nNefes al... ve son yaktığın lambadan devam et.", out RectTransform restList);
+            Button cont = NewButton(restList, "Son lambadan devam et");
+            Button restRestart = NewButton(restList, "Bölümü yeniden başlat");
+            Button restMenu = NewButton(restList, "Ana menü");
+            Set(rest, "firstSelected", cont);
+
+            UIPanel victory = MenuPanel(canvas.transform, "Victory Screen", "Sabah oldu.", victoryText, out RectTransform victoryList,
+                new Color(0.35f, 0.2f, 0.2f, 0.85f));
+            Button victoryMenu = NewButton(victoryList, "Ana menü");
+            Set(victory, "firstSelected", victoryMenu);
+
+            var menus = canvas.gameObject.AddComponent<GameMenusUI>();
+            Set(menus, "gameState", r.GameState);
+            Set(menus, "pausePanel", pause);
+            Set(menus, "resumeButton", resume);
+            Set(menus, "pauseSettingsButton", pauseSettings);
+            Set(menus, "pauseRestartButton", pauseRestart);
+            Set(menus, "pauseMenuButton", pauseMenu);
+            Set(menus, "restPanel", rest);
+            Set(menus, "continueButton", cont);
+            Set(menus, "restRestartButton", restRestart);
+            Set(menus, "restMenuButton", restMenu);
+            Set(menus, "victoryPanel", victory);
+            Set(menus, "victoryMenuButton", victoryMenu);
+            Set(menus, "settings", settings);
+            Set(menus, "hudRoot", hud.gameObject);
+
+            return hint;
+        }
+
+        // =====================================================================
+        // Main menu
+        // =====================================================================
+
+        public static void BuildMainMenu(GameAssets a, string firstLevel)
+        {
+            Init(a);
+            Canvas canvas = NewCanvas("UI");
+            NewEventSystem();
+
+            SettingsPanel settings = BuildSettings(canvas.transform);
+
+            UIPanel main = MenuPanel(canvas.transform, "Main Menu", "SABAH OLACAK", "bir gece, bir şehir, bir umut", out RectTransform list,
+                new Color(0f, 0f, 0f, 0.35f));
+            Button start = NewButton(list, "Başla");
+            Button settingsButton = NewButton(list, "Ayarlar");
+            Button controls = NewButton(list, "Kontroller");
+            Button credits = NewButton(list, "Emeği geçenler");
+            Button quit = NewButton(list, "Çıkış");
+            Set(main, "firstSelected", start);
+
+            UIPanel controlsPanel = MenuPanel(canvas.transform, "Controls", "Kontroller",
+                "Yürü:  WASD / Yön tuşları / Sol çubuk\n" +
+                "Atıl (dash):  Space / A tuşu\n" +
+                "Işık patlaması:  F / Sol tık / X tuşu\n" +
+                "Işığını kıs (gizlen):  Sol Shift basılı / LT\n" +
+                "Etkileşim (lamba, kapı):  E / Y tuşu\n" +
+                "Duraklat:  Esc / P / Start\n\n" +
+                "Umudun hem canın hem ışığın. Lambalar güvenli alanlardır.", out RectTransform controlsList);
+            Button controlsBack = NewButton(controlsList, "Geri");
+            Set(controlsPanel, "firstSelected", controlsBack);
+
+            UIPanel creditsPanel = MenuPanel(canvas.transform, "Credits", "Emeği geçenler",
+                "Tasarım ve programlama: [Adın Soyadın]\n" +
+                "CSE 4213 Game Programming - Final Projesi\n\n" +
+                "Tüm görseller, sesler ve müzik kod ile üretildi.\n" +
+                "Unity 6.3 LTS, URP 2D, Input System.\n\n" +
+                "Yalnız değilsin. Zor zamanlarda birine ulaşmak güçlü olmaktır.", out RectTransform creditsList);
+            Button creditsBack = NewButton(creditsList, "Geri");
+            Set(creditsPanel, "firstSelected", creditsBack);
+
+            var menu = canvas.gameObject.AddComponent<MainMenuUI>();
+            Set(menu, "firstLevelScene", firstLevel);
+            Set(menu, "mainPanel", main);
+            Set(menu, "startButton", start);
+            Set(menu, "settingsButton", settingsButton);
+            Set(menu, "controlsButton", controls);
+            Set(menu, "creditsButton", credits);
+            Set(menu, "quitButton", quit);
+            Set(menu, "settings", settings);
+            Set(menu, "controlsPanel", controlsPanel);
+            Set(menu, "controlsBackButton", controlsBack);
+            Set(menu, "creditsPanel", creditsPanel);
+            Set(menu, "creditsBackButton", creditsBack);
+        }
+
+        // =====================================================================
+        // Building blocks
+        // =====================================================================
+
+        static SettingsPanel BuildSettings(Transform canvas)
+        {
+            UIPanel panel = MenuPanel(canvas, "Settings", "Ayarlar", null, out RectTransform list);
+            Slider music = LabeledSlider(list, "Müzik");
+            Slider sfx = LabeledSlider(list, "Efektler");
+            Button back = NewButton(list, "Geri");
+            Set(panel, "firstSelected", music);
+
+            var settings = panel.gameObject.AddComponent<SettingsPanel>();
+            Set(settings, "musicSlider", music);
+            Set(settings, "sfxSlider", sfx);
+            Set(settings, "backButton", back);
+            return settings;
+        }
+
+        static UIPanel MenuPanel(Transform canvas, string name, string title, string body, out RectTransform list, Color? overlay = null)
+        {
+            Image bg = NewImage(canvas, name, overlay ?? Panel, null);
+            Stretch(bg.rectTransform);
+            bg.gameObject.AddComponent<CanvasGroup>();
+            var panel = bg.gameObject.AddComponent<UIPanel>();
+
+            RectTransform column = NewRect("Column", bg.rectTransform);
+            Place(column, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 900));
+            var layout = column.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 14;
+            layout.childControlHeight = false;
+            layout.childControlWidth = false;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = false;
+
+            Text titleText = NewText(column, "Title", title, 64, TextAnchor.MiddleCenter, Accent, FontStyle.Bold);
+            titleText.rectTransform.sizeDelta = new Vector2(900, 90);
+            if (!string.IsNullOrEmpty(body))
+            {
+                Text bodyText = NewText(column, "Body", body, 26, TextAnchor.MiddleCenter, TextColor);
+                int lines = body.Split('\n').Length;
+                bodyText.rectTransform.sizeDelta = new Vector2(900, 36 * lines + 30);
+            }
+            list = column;
+            return panel;
+        }
+
+        static Canvas NewCanvas(string name)
+        {
+            var go = new GameObject(name);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            go.AddComponent<GraphicRaycaster>();
+            return canvas;
+        }
+
+        static void NewEventSystem()
+        {
+            var go = new GameObject("EventSystem");
+            go.AddComponent<EventSystem>();
+            var module = go.AddComponent<InputSystemUIInputModule>();
+            module.AssignDefaultActions();
+        }
+
+        static RectTransform NewRect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            go.layer = LayerMask.NameToLayer("UI");
+            return (RectTransform)go.transform;
+        }
+
+        static RectTransform Stretch(RectTransform rt, float inset = 0f)
+        {
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(inset, inset);
+            rt.offsetMax = new Vector2(-inset, -inset);
+            return rt;
+        }
+
+        static void Place(RectTransform rt, Vector2 anchorMin, Vector2 anchorMax, Vector2 position, Vector2 size, Vector2? pivot = null)
+        {
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot ?? anchorMin;
+            rt.anchoredPosition = position;
+            rt.sizeDelta = size;
+        }
+
+        static Text NewText(Transform parent, string name, string text, int size, TextAnchor align, Color color, FontStyle style = FontStyle.Normal)
+        {
+            RectTransform rt = NewRect(name, parent);
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.text = text;
+            t.fontSize = size;
+            t.alignment = align;
+            t.color = color;
+            t.fontStyle = style;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var shadow = rt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0, 0, 0, 0.8f);
+            shadow.effectDistance = new Vector2(2, -2);
+            return t;
+        }
+
+        static Image NewImage(Transform parent, string name, Color color, Sprite sprite)
+        {
+            RectTransform rt = NewRect(name, parent);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = color;
+            img.sprite = sprite;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static Button NewButton(Transform parent, string label)
+        {
+            Image bg = NewImage(parent, "Button - " + label, Color.white, AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"));
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = true;
+            bg.rectTransform.sizeDelta = new Vector2(520, 62);
+
+            var button = bg.gameObject.AddComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.normalColor = new Color(0.14f, 0.13f, 0.2f, 0.95f);
+            colors.highlightedColor = new Color(0.45f, 0.36f, 0.2f, 1f);
+            colors.selectedColor = new Color(0.55f, 0.43f, 0.22f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.62f, 0.3f, 1f);
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+
+            Text text = NewText(bg.rectTransform, "Text", label, 28, TextAnchor.MiddleCenter, TextColor);
+            Stretch(text.rectTransform);
+
+            var click = bg.gameObject.AddComponent<UIClickSound>();
+            Set(click, "selectClip", assets.A("ui_select"));
+            Set(click, "pressClip", assets.A("ui_press"));
+            return button;
+        }
+
+        static Slider LabeledSlider(Transform parent, string label)
+        {
+            RectTransform row = NewRect("Row - " + label, parent);
+            row.sizeDelta = new Vector2(620, 56);
+            Text text = NewText(row, "Label", label, 26, TextAnchor.MiddleLeft, TextColor);
+            Place(text.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, new Vector2(180, 50), new Vector2(0, 0.5f));
+
+            var resources = new DefaultControls.Resources
+            {
+                standard = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"),
+                background = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd"),
+                knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"),
+            };
+            GameObject sliderGo = DefaultControls.CreateSlider(resources);
+            sliderGo.name = "Slider";
+            sliderGo.transform.SetParent(row, false);
+            var srt = (RectTransform)sliderGo.transform;
+            Place(srt, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(200, 0), new Vector2(400, 30), new Vector2(0, 0.5f));
+            foreach (Transform t in sliderGo.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = LayerMask.NameToLayer("UI");
+
+            var slider = sliderGo.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 0.7f;
+            ColorBlock colors = slider.colors;
+            colors.selectedColor = Accent;
+            colors.highlightedColor = Accent;
+            slider.colors = colors;
+            Image fill = slider.fillRect != null ? slider.fillRect.GetComponent<Image>() : null;
+            if (fill != null) fill.color = Accent;
+
+            var click = sliderGo.AddComponent<UIClickSound>();
+            Set(click, "selectClip", assets.A("ui_select"));
+            Set(click, "pressClip", assets.A("ui_press"));
+            return slider;
+        }
+    }
+}

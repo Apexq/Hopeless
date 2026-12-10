@@ -1,0 +1,67 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Hopeless.Player
+{
+    /// <summary>
+    /// The only class that touches the Input System. Gameplay scripts read Move/DimHeld
+    /// or subscribe to the button events, so keyboard and gamepad work the same everywhere.
+    /// </summary>
+    public class PlayerInputReader : MonoBehaviour
+    {
+        [SerializeField] InputActionAsset actions;
+        [SerializeField] string actionMapName = "Player";
+
+        InputActionMap map;
+        InputAction move, dash, flare, dim, interact, pause;
+        bool gameplayEnabled = true;
+
+        public Vector2 Move => gameplayEnabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+        public bool DimHeld => gameplayEnabled && dim != null && dim.IsPressed();
+
+        public event Action DashPressed;
+        public event Action FlarePressed;
+        public event Action InteractPressed;
+        public event Action PausePressed;
+
+        void Awake()
+        {
+            // Instantiate so that two scenes never share (and double-enable) the same asset.
+            InputActionAsset instance = Instantiate(actions);
+            map = instance.FindActionMap(actionMapName, throwIfNotFound: true);
+            move = map.FindAction("Move", true);
+            dash = map.FindAction("Dash", true);
+            flare = map.FindAction("Flare", true);
+            dim = map.FindAction("Dim", true);
+            interact = map.FindAction("Interact", true);
+            pause = map.FindAction("Pause", true);
+        }
+
+        void OnEnable()
+        {
+            dash.performed += OnDash;
+            flare.performed += OnFlare;
+            interact.performed += OnInteract;
+            pause.performed += OnPause;
+            map.Enable();
+        }
+
+        void OnDisable()
+        {
+            dash.performed -= OnDash;
+            flare.performed -= OnFlare;
+            interact.performed -= OnInteract;
+            pause.performed -= OnPause;
+            map.Disable();
+        }
+
+        /// <summary>Called by GameStateManager. Pause still works so the menu can be closed.</summary>
+        public void SetGameplayEnabled(bool enabled) => gameplayEnabled = enabled;
+
+        void OnDash(InputAction.CallbackContext _) { if (gameplayEnabled) DashPressed?.Invoke(); }
+        void OnFlare(InputAction.CallbackContext _) { if (gameplayEnabled) FlarePressed?.Invoke(); }
+        void OnInteract(InputAction.CallbackContext _) { if (gameplayEnabled) InteractPressed?.Invoke(); }
+        void OnPause(InputAction.CallbackContext _) => PausePressed?.Invoke();
+    }
+}

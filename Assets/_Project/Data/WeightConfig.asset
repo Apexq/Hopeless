@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d37e856b3faea84bbfd133f44404ffa, type: 3}
+  m_Name: WeightConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Hopeless.AI.Weight.WeightConfig
+  patrolSpeed: 1
+  chaseSpeed: 2.2
+  acceleration: 10
+  pathProfile:
+    avoidLight: 0
+    lightPenalty: 4
+  repathInterval: 0.25
+  waypointWaitTime: 2
+  wanderRadius: 3
+  viewDistance: 6.5
+  viewAngle: 140
+  lightVisibilityFactor: 0.6
+  closeSenseRadius: 1.5
+  awarenessGainPerSecond: 1.6
+  awarenessDecayPerSecond: 0.35
+  suspiciousThreshold: 0.3
+  hearingMultiplier: 0.8
+  memoryDuration: 4
+  investigateLookTime: 2.5
+  fleeSpeed: 3.2
+  fleeDuration: 4
+  fleeDistance: 8
+  preferredMinDistance: 3.5
+  preferredMaxDistance: 6
+  tooCloseDistance: 2.2
+  fireCooldown: 2.2
+  windupTime: 0.55
+  projectileSpeed: 6.5
+  aimPrediction: 0.5
+  projectileDamage: 5
+  heavinessDuration: 3
+  maxHealth: 3
+  fleeAtHealth: 1
+  alertRadius: 11
+  healthRegenInterval: 6
