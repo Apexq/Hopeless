@@ -19,6 +19,9 @@ namespace Hopeless.EditorTools
         const string Data = EditorUtil.Root + "/Data";
         const string Gen = EditorUtil.Generated;
 
+        public const string VolumeProfilePath = Gen + "/HopeVolumeProfile.asset";
+        public static string TilePath(string name) => $"{Gen}/Tiles/{name}.asset";
+
         public static void CreateAll(GameAssets a)
         {
             CreateMaterials(a);
@@ -49,20 +52,20 @@ namespace Hopeless.EditorTools
 
             a.WhisperConfig = LoadOrCreate<WhisperConfig>(Data + "/WhisperConfig.asset", c =>
             {
-                c.patrolSpeed = 1.5f; c.chaseSpeed = 3.3f; c.acceleration = 14f;
+                c.patrolSpeed = 1.7f; c.chaseSpeed = 3.8f; c.acceleration = 16f;
                 c.pathProfile = new PathProfile { avoidLight = true };
-                c.viewDistance = 4.5f; c.viewAngle = 110f; c.lightVisibilityFactor = 0.8f; c.closeSenseRadius = 1.2f;
-                c.awarenessGainPerSecond = 2f; c.awarenessDecayPerSecond = 0.35f;
-                c.memoryDuration = 3f; c.investigateLookTime = 2.5f;
-                c.fleeSpeed = 4f; c.fleeDuration = 2.5f; c.fleeDistance = 6f;
+                c.viewDistance = 5f; c.viewAngle = 110f; c.lightVisibilityFactor = 0.8f; c.closeSenseRadius = 1.2f;
+                c.awarenessGainPerSecond = 2.6f; c.awarenessDecayPerSecond = 0.3f;
+                c.memoryDuration = 5f; c.investigateLookTime = 2.5f;
+                c.fleeSpeed = 4f; c.fleeDuration = 2f; c.fleeDistance = 6f;
             });
 
             a.WeightConfig = LoadOrCreate<WeightConfig>(Data + "/WeightConfig.asset", c =>
             {
-                c.patrolSpeed = 1f; c.chaseSpeed = 2.2f; c.acceleration = 10f;
+                c.patrolSpeed = 1.2f; c.chaseSpeed = 2.6f; c.acceleration = 10f;
                 c.pathProfile = new PathProfile { avoidLight = false, lightPenalty = 4f };
                 c.viewDistance = 6.5f; c.viewAngle = 140f; c.lightVisibilityFactor = 0.6f; c.closeSenseRadius = 1.5f;
-                c.awarenessGainPerSecond = 1.6f; c.hearingMultiplier = 0.8f; c.memoryDuration = 4f;
+                c.awarenessGainPerSecond = 1.6f; c.hearingMultiplier = 0.8f; c.memoryDuration = 6f;
                 c.wanderRadius = 3f; c.waypointWaitTime = 2f;
                 c.fleeSpeed = 3.2f; c.fleeDuration = 4f; c.fleeDistance = 8f;
             });
@@ -90,13 +93,13 @@ namespace Hopeless.EditorTools
             var tile = ScriptableObject.CreateInstance<Tile>();
             tile.sprite = a.S(spriteName);
             tile.colliderType = collider;
-            return EditorUtil.SaveAsset(tile, $"{Gen}/Tiles/{spriteName}.asset");
+            return EditorUtil.SaveAsset(tile, TilePath(spriteName));
         }
 
         static void CreateVolumeProfile(GameAssets a)
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            EditorUtil.SaveAsset(profile, Gen + "/HopeVolumeProfile.asset");
+            EditorUtil.SaveAsset(profile, VolumeProfilePath);
 
             var color = profile.Add<ColorAdjustments>(true);
             color.saturation.value = 0f;

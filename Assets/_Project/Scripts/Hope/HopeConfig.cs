@@ -20,9 +20,11 @@ namespace Hopeless.Hope
     {
         [Header("Amount")]
         public float maxHope = 100f;
-        public float startHope = 70f;
+        public float startHope = 60f;
         [Tooltip("Hope slowly fades on its own, per second.")]
-        public float passiveDrainPerSecond = 0.35f;
+        public float passiveDrainPerSecond = 0.9f;
+        [Tooltip("Lamps and the cat only restore hope up to this (normalized). Real hope comes from memories and messages.")]
+        [Range(0f, 1f)] public float regenCap = 0.7f;
 
         [Header("Tiers (normalized)")]
         [Range(0f, 1f)] public float heavyThreshold = 0.3f;

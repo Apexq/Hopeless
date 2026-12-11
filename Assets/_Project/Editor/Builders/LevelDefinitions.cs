@@ -31,6 +31,7 @@ namespace Hopeless.EditorTools
 
         public int StartMinutes, EndMinutes;
         public int DoorRequiredMemories = 2;
+        public float WaveInterval = 38f;   // calm seconds between despair waves
         public float AmbientIntensity = 0.16f;
         public float[] AmbientColor = { 0.45f, 0.5f, 0.85f };
         public bool Dawn;                 // light slowly turns to morning as you progress
@@ -54,7 +55,7 @@ namespace Hopeless.EditorTools
         public const string Level2 = "Level2_Sokak";
 
         public const string VictoryText =
-            "Kapı açılıyor. Sıcak bir ışık. Ece gülümsüyor: \"Gelmene sevindim.\"\n" +
+            "Kapı açılıyor. Sıcak bir ışık. Ece gülümsüyor: \"Alihan... Gelmene sevindim.\"\n" +
             "Sabah oldu. Yalnız değilsin.\n\n" +
             "Zor zamanlarda bir arkadaşına, ailene ya da bir uzmana ulaşmak güçlü olmaktır.";
 
@@ -97,18 +98,20 @@ namespace Hopeless.EditorTools
                 StartMinutes = 3 * 60,
                 EndMinutes = 3 * 60 + 40,
                 DoorRequiredMemories = 2,
+                WaveInterval = 45f,
                 AmbientIntensity = 0.16f,
-                IntroLines = new[] { "03:00. Uyuyamıyorum. Yine.", "Telefon titriyor..." },
+                IntroLines = new[] { "Ben Alihan. Saat 03:00 ve yine uyuyamıyorum.", "Telefon titriyor..." },
                 MemoryTexts = new[]
                 {
                     "Bir fotoğraf: ikimiz, geçen yaz, sahilde. Gülüyormuşum.",
-                    "Annemin notu: \"Yemeğin fırında. Seni seviyorum.\"",
+                    "Annemin notu: \"Alihan, yemeğin fırında. Seni seviyorum.\"",
                     "Eski bir konser bileti. O gece sesim kısılana kadar şarkı söylemiştik.",
                 },
-                MessageTexts = new[] { "Ece: \"Uyanık mısın? Ben de uyuyamıyorum. Gelsene.\"" },
+                MessageTexts = new[] { "Ece: \"Alihan, uyanık mısın? Ben de uyuyamıyorum. Gelsene.\"" },
             };
 
             def.Enemy('F', 12, 13, (10, 12), (16, 15), (12, 15));                       // trapped behind glass
+            def.Enemy('F', 20, 14, (19, 14), (23, 14), (23, 11), (19, 11));             // living room patrol
             def.Enemy('F', 32, 10, (28, 9), (37, 9), (37, 14), (28, 14));               // kitchen patrol
 
             def.Hints['1'] = "[WASD / Sol çubuk] Yürü";
@@ -167,7 +170,8 @@ namespace Hopeless.EditorTools
                 TableSprite = "bench",
                 StartMinutes = 4 * 60,
                 EndMinutes = 5 * 60 + 50,
-                DoorRequiredMemories = 2,
+                DoorRequiredMemories = 3,
+                WaveInterval = 35f,
                 AmbientIntensity = 0.12f,
                 Dawn = true,
                 IntroLines = new[] { "04:00. Sokak lambalarının çoğu sönük.", "Ece'nin evi parkın ve alt geçidin ötesinde." },
@@ -179,12 +183,13 @@ namespace Hopeless.EditorTools
                 },
                 MessageTexts = new[]
                 {
-                    "Ece: \"Yoldasın değil mi? Acele etme. Çay koydum.\"",
+                    "Ece: \"Alihan, yoldasın değil mi? Acele etme. Çay koydum.\"",
                     "Ece: \"Bazen ben de böyle hissediyorum. Konuşunca hafifliyor.\"",
                 },
             };
 
             def.Enemy('F', 14, 12, (6, 11), (22, 11), (22, 14), (6, 14));               // street
+            def.Enemy('F', 33, 14, (34, 14), (34, 10), (31, 7), (30, 17));               // park, west
             def.Enemy('F', 44, 10, (40, 6), (48, 6), (49, 10));                          // park, north
             def.Enemy('A', 42, 16, (38, 17), (47, 15));                                  // park, south
             def.Enemy('F', 56, 9, (53, 9), (64, 9));                                     // underpass top

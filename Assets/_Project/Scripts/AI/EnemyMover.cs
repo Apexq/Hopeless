@@ -16,6 +16,7 @@ namespace Hopeless.AI
     {
         const int MaxSmoothLookahead = 6;
         const float ArriveDistance = 0.12f;
+        const float PartialRetryInterval = 0.7f;
 
         [SerializeField] bool drawPath = true;
 
@@ -29,6 +30,7 @@ namespace Hopeless.AI
         Vector2 finalTarget;
         float nextRepathTime;
         bool hasDestination;
+        bool partialPath;      // the goal is unreachable right now: we walk as close as possible
 
         // stuck detection
         Vector2 stuckCheckPosition;
@@ -68,6 +70,13 @@ namespace Hopeless.AI
             Vector2 exactTarget = Grid.IsAllowed(Grid.WorldToCell(target), config.pathProfile) ? target : Grid.CellToWorld(cell);
             bool goalChanged = cell != goalCell;
 
+            if (!goalChanged && partialPath)
+            {
+                // Try again now and then: a door may have opened or a box may have moved.
+                if (Time.time >= nextRepathTime) Repath();
+                return;
+            }
+
             if (!goalChanged && !PathFailed)
             {
                 // Same cell as before: just follow the exact point inside it, no new search.
@@ -91,6 +100,7 @@ namespace Hopeless.AI
         public void Stop()
         {
             hasDestination = false;
+            partialPath = false;
             path.Clear();
             HasArrived = true;
             goalCell = new Vector2Int(int.MinValue, int.MinValue);
@@ -108,7 +118,14 @@ namespace Hopeless.AI
             pathfinder ??= new AStarPathfinder(Grid);
 
             Vector2Int start = Grid.WorldToCell(body.position);
-            PathFailed = !pathfinder.FindPath(start, goalCell, config.pathProfile, path);
+            bool reached = pathfinder.FindPath(start, goalCell, config.pathProfile, path);
+            PathFailed = path.Count == 0;
+            partialPath = !reached && !PathFailed;
+            if (partialPath)
+            {
+                finalTarget = Grid.CellToWorld(path[path.Count - 1]);
+                nextRepathTime = Time.time + PartialRetryInterval;
+            }
             pathIndex = path.Count > 1 ? 1 : 0;
             hasDestination = !PathFailed;
             HasArrived = PathFailed;

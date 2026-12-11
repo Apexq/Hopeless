@@ -34,6 +34,7 @@ namespace Hopeless.EditorTools
         public static string BuildLevel(GameAssets a, LevelDefinition def)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            a.ReloadAfterNewScene();
             LevelLayout map = def.Map;
 
             // ---------- tilemaps ----------
@@ -51,6 +52,8 @@ namespace Hopeless.EditorTools
                 string tile = c == 'O' ? def.PitTile : FloorTile(def, map.FloorUnder(x, y));
                 floor.SetTile(TileOf(x, y), a.Tiles[tile]);
             }
+            RequireTiles(floor, def.SceneName);
+            RequireTiles(walls, def.SceneName);
             AddWallColliders(walls.gameObject);
 
             // ---------- systems ----------
@@ -71,6 +74,7 @@ namespace Hopeless.EditorTools
             // ---------- player ----------
             (int x, int y) start = map.Find('P')[0];
             GameObject player = Spawn(a.Prefabs["Player"], WorldOf(start));
+            player.name = "Alihan (Player)";
             var hope = player.GetComponent<HopeSystem>();
             var motor = player.GetComponent<PlayerMotor>();
 
@@ -95,6 +99,11 @@ namespace Hopeless.EditorTools
             Set(intro, "tracker", collection);
             Set(intro, "lines", def.IntroLines);
 
+            var wave = systems.AddComponent<DespairWave>();
+            Set(wave, "hope", hope);
+            Set(wave, "warningClip", a.A("weight_alert"));
+            Set(wave, "interval", def.WaveInterval);
+
             // ---------- camera, light, post-processing ----------
             Rect bounds = new Rect(-2f, -map.Height - 1f, map.Width + 4f, map.Height + 4f);
             Camera cam = NewCamera(new Color(0.02f, 0.02f, 0.04f));
@@ -111,7 +120,9 @@ namespace Hopeless.EditorTools
             var volume = volumeGo.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.sharedProfile = a.VolumeProfile;
-            Set(volumeGo.AddComponent<HopePostProcessing>(), "hope", hope);
+            var post = volumeGo.AddComponent<HopePostProcessing>();
+            Set(post, "hope", hope);
+            Set(post, "wave", wave);
 
             // ---------- level progress / dawn ----------
             (int x, int y) exitCell = map.Find('E')[0];
@@ -145,6 +156,7 @@ namespace Hopeless.EditorTools
                 Interactor = player.GetComponent<PlayerInteractor>(),
                 Checkpoints = checkpoints,
                 GameState = gameState,
+                Wave = wave,
             };
             HintPanel hints = UIFactory.BuildGameUI(a, refs, LevelDefinitions.VictoryText);
 
@@ -197,6 +209,7 @@ namespace Hopeless.EditorTools
         public static string BuildMainMenu(GameAssets a)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            a.ReloadAfterNewScene();
 
             // A small lit corner of a room with a sleeping cat, behind the menu.
             var gridGo = new GameObject("Grid");
@@ -264,6 +277,13 @@ namespace Hopeless.EditorTools
             renderer.mode = TilemapRenderer.Mode.Chunk;
             renderer.sharedMaterial = a.SpriteLit;
             return tilemap;
+        }
+
+        /// <summary>An empty map means no walls and no pathfinding, so stop the build instead of saving it.</summary>
+        static void RequireTiles(Tilemap tilemap, string scene)
+        {
+            if (tilemap.GetUsedTilesCount() == 0)
+                throw new System.InvalidOperationException($"{scene}: tilemap '{tilemap.name}' is empty.");
         }
 
         static void AddWallColliders(GameObject walls)

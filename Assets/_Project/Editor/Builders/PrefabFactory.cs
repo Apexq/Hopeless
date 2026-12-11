@@ -357,7 +357,7 @@ namespace Hopeless.EditorTools
             regenCol.isTrigger = true;
             regenCol.radius = 2.6f;
             var zone = regen.AddComponent<HopeRegenZone>();
-            Set(zone, "hopePerSecond", 6f);
+            Set(zone, "hopePerSecond", 5f);
             regen.SetActive(false);
 
             LoopingSoundEmitter hum = LoopSound(root, a.A("lamp_hum"), 0.25f, 5f);

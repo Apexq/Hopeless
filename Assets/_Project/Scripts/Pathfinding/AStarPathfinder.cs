@@ -35,7 +35,8 @@ namespace Hopeless.Pathfinding
         public AStarPathfinder(PathGrid grid) => this.grid = grid;
 
         /// <summary>
-        /// Fills 'result' with cells from start to goal (inclusive). Returns false if no path exists.
+        /// Fills 'result' with cells from start to goal (inclusive). Returns false if the goal can't be reached;
+        /// 'result' then leads to the reachable cell closest to the goal (e.g. up to the glass the player is behind).
         /// </summary>
         public bool FindPath(Vector2Int start, Vector2Int goal, in PathProfile profile, List<Vector2Int> result)
         {
@@ -52,6 +53,9 @@ namespace Hopeless.Pathfinding
             Visit(startIndex, 0f, -1);
             open.Push(startIndex, Heuristic(start, goal));
 
+            int closest = startIndex;
+            float closestDistance = Heuristic(start, goal);
+
             while (open.Count > 0)
             {
                 int current = open.Pop();
@@ -65,6 +69,9 @@ namespace Hopeless.Pathfinding
                 }
 
                 Vector2Int c = grid.FromIndex(current);
+                float toGoal = Heuristic(c, goal);
+                if (toGoal < closestDistance) { closestDistance = toGoal; closest = current; }
+
                 for (int i = 0; i < Directions.Length; i++)
                 {
                     Vector2Int d = Directions[i];
@@ -91,6 +98,8 @@ namespace Hopeless.Pathfinding
                     open.Push(ni, tentative + Heuristic(n, goal));
                 }
             }
+
+            BuildPath(closest, result);
             return false;
         }
 

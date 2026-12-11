@@ -469,7 +469,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59ecd071eb4930e4e8c5a65d9f9dd9e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hopeless.World.HopeRegenZone
-  hopePerSecond: 6
+  hopePerSecond: 5
   enterClip: {fileID: 0}
   loop: {fileID: 0}
 --- !u!1 &7826878734055019090

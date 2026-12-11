@@ -13,13 +13,13 @@ namespace Hopeless.AI.Weight
         public float tooCloseDistance = 2.2f;
 
         [Header("Attack")]
-        public float fireCooldown = 2.2f;
+        public float fireCooldown = 1.8f;
         [Tooltip("Telegraph time before the shot: the eye glows so the player can react.")]
         public float windupTime = 0.55f;
         public float projectileSpeed = 6.5f;
         [Tooltip("0 = aim at the player, 1 = fully predict where they are going.")]
         [Range(0f, 1f)] public float aimPrediction = 0.5f;
-        public float projectileDamage = 5f;
+        public float projectileDamage = 8f;
         public float heavinessDuration = 3f;
 
         [Header("Health")]

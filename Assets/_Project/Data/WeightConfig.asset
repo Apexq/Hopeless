@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d37e856b3faea84bbfd133f44404ffa, type: 3}
   m_Name: WeightConfig
   m_EditorClassIdentifier: Assembly-CSharp::Hopeless.AI.Weight.WeightConfig
-  patrolSpeed: 1
-  chaseSpeed: 2.2
+  patrolSpeed: 1.2
+  chaseSpeed: 2.6
   acceleration: 10
   pathProfile:
     avoidLight: 0
@@ -29,7 +29,7 @@ MonoBehaviour:
   awarenessDecayPerSecond: 0.35
   suspiciousThreshold: 0.3
   hearingMultiplier: 0.8
-  memoryDuration: 4
+  memoryDuration: 6
   investigateLookTime: 2.5
   fleeSpeed: 3.2
   fleeDuration: 4
@@ -37,11 +37,11 @@ MonoBehaviour:
   preferredMinDistance: 3.5
   preferredMaxDistance: 6
   tooCloseDistance: 2.2
-  fireCooldown: 2.2
+  fireCooldown: 1.8
   windupTime: 0.55
   projectileSpeed: 6.5
   aimPrediction: 0.5
-  projectileDamage: 5
+  projectileDamage: 8
   heavinessDuration: 3
   maxHealth: 3
   fleeAtHealth: 1

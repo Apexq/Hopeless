@@ -36,7 +36,7 @@ namespace Hopeless.Core
         [SerializeField] string nextSceneName;
         [SerializeField] string mainMenuSceneName = "MainMenu";
         [Tooltip("Hope the player gets back when continuing from a lamp.")]
-        [SerializeField, Range(10f, 100f)] float hopeAfterRest = 55f;
+        [SerializeField, Range(10f, 100f)] float hopeAfterRest = 45f;
 
         public GameState State { get; private set; } = GameState.Playing;
         public bool IsPlaying => State == GameState.Playing;

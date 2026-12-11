@@ -22,6 +22,13 @@ namespace Hopeless.EditorTools
 
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
+            Build();
+            EditorUtility.DisplayDialog("Sabah Olacak", "Kurulum tamamlandı. MainMenu sahnesi açık: Play'e basarak oynayabilirsin.", "Tamam");
+        }
+
+        /// <summary>The actual work, without any dialogs (can also run from the command line).</summary>
+        public static void Build()
+        {
             try
             {
                 Step("Proje ayarları", 0.05f);
@@ -53,7 +60,6 @@ namespace Hopeless.EditorTools
                 AssetDatabase.SaveAssets();
                 EditorSceneManager.OpenScene(scenes[0]);
                 Debug.Log("[Hopeless] Kurulum tamam. MainMenu sahnesinde Play'e bas.");
-                EditorUtility.DisplayDialog("Sabah Olacak", "Kurulum tamamlandı. MainMenu sahnesi açık: Play'e basarak oynayabilirsin.", "Tamam");
             }
             finally
             {

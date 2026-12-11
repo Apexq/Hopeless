@@ -2,7 +2,7 @@
 
 CSE 4213 Game Programming final projesi. **Track: 2D (top-down)**, Unity 6.3 LTS, URP 2D Renderer, Input System.
 
-Saat 03:00. Genç bir karakter uyuyamıyor ve umutsuzluk gölgeler hâlinde odasına doluyor. Telefonuna arkadaşı Ece'den bir mesaj geliyor: "Gelsene." Oyuncu, sönük şehirde Ece'nin evine ulaşmaya çalışır. **Umut** hem canın hem de ışığındır. Umut azaldıkça dünya grileşir, müzik boğuklaşır, adımların yavaşlar ve atılışın kısalır.
+Saat 03:00. **Alihan** uyuyamıyor ve umutsuzluk gölgeler hâlinde odasına doluyor. Telefonuna arkadaşı Ece'den bir mesaj geliyor: "Gelsene." Oyuncu, sönük şehirde Ece'nin evine ulaşmaya çalışır. **Umut** hem canın hem de ışığındır. Umut azaldıkça dünya grileşir, müzik boğuklaşır, adımların yavaşlar ve atılışın kısalır.
 
 ## Kurulum ve Çalıştırma
 
@@ -24,7 +24,9 @@ Saat 03:00. Genç bir karakter uyuyamıyor ve umutsuzluk gölgeler hâlinde odas
 
 ## Oynanış
 
-- **Lambalar** yakılabilir. Işığı "Fısıltı" gölgelerinin yolunu keser, yanında umut dolar ve son yakılan lamba kontrol noktası olur.
+- **Umut kendiliğinden azalır** (saniyede 0,9). Oyalanmak da bir risktir.
+- **Umutsuzluk dalgası** düzenli aralıklarla gelir. Önce bir boru sesi uyarır, sonra umut hızla düşer ve karanlıktaysan yakındaki gölgeler yerini sezer. Yanan bir lambanın ışığı dalgadan korur.
+- **Lambalar** yakılabilir. Işığı "Fısıltı" gölgelerinin yolunu keser, yanında umut en fazla %70'e kadar dolar ve son yakılan lamba kontrol noktası olur.
 - **Anılar** (fotoğraf, not, bilet) umut verir ve hikâyeyi anlatır. Kapılar belirli sayıda anı ister.
 - **Mesajlar** Ece'den gelir ve büyük miktarda umut verir. **Kedinin** yanında durmak da umut verir.
 - **Kırık zemin / çukur**: üstünden atılarak geçilir. Umudun azsa atılışın kısalır ve geçemezsin.
@@ -36,8 +38,8 @@ Saat 03:00. Genç bir karakter uyuyamıyor ve umutsuzluk gölgeler hâlinde odas
 
 | Kriter | Nerede / Nasıl |
 |---|---|
-| **Core gameplay & mechanics** | Umut sistemi (`Scripts/Hope/HopeSystem.cs`, `HopeConfig.cs`); hareket, atılış ve input buffer (`Player/PlayerMotor.cs`); ışık patlaması (`PlayerFlare.cs`); ışığı kısma ve gizlilik (`PlayerDim.cs`, `PlayerNoiseEmitter.cs`); lamba, kontrol noktası, kapı, anı, çukur (`Scripts/World/`) |
-| **NPC / AI (25)** | Durum makinesi `AI/StateMachine.cs`; ortak temel `AI/EnemyBrain.cs` (Devriye, Şüphelen, Kaç). **Algı** `AI/Perception2D.cs`: görüş konisi, raycast ile görüş hattı, oyuncunun ışık yarıçapına bağlı görünürlük, 0..1 farkındalık, duyma (`Core/NoiseSystem.cs`), hafıza. **Yol bulma** `Pathfinding/AStarPathfinder.cs`: Tilemap ızgarasında 8 yönlü A*, binary heap, köşe kesmeme, yol yumuşatma; ışıklı hücreler Fısıltılar için yasak, Ağırlık için cezalı (`PathGrid.cs`); itilebilir kutular ve kapılar dinamik engel. **Fısıltı** (`AI/Whisper/`): kovala, oyuncuya yapış ve umudunu emer, ışıktan kaçar. **Ağırlık** (`AI/Weight/`): mesafe korur, ateş hattı olan nokta seçer, hedefin ilerisine nişan alıp fırlatır, canı azalınca yardım çağırır ve kaçar. Sahne görünümünde durum etiketleri ve yol gizmo'ları görülebilir. |
+| **Core gameplay & mechanics** | Umut sistemi (`Scripts/Hope/HopeSystem.cs`, `HopeConfig.cs`); hareket, atılış ve input buffer (`Player/PlayerMotor.cs`); ışık patlaması (`PlayerFlare.cs`); ışığı kısma ve gizlilik (`PlayerDim.cs`, `PlayerNoiseEmitter.cs`); lamba, kontrol noktası, kapı, anı, çukur (`Scripts/World/`); umutsuzluk dalgası (`World/DespairWave.cs`) |
+| **NPC / AI (25)** | Durum makinesi `AI/StateMachine.cs`; ortak temel `AI/EnemyBrain.cs` (Devriye, Şüphelen, Kaç). **Algı** `AI/Perception2D.cs`: görüş konisi, raycast ile görüş hattı, oyuncunun ışık yarıçapına bağlı görünürlük, 0..1 farkındalık, duyma (`Core/NoiseSystem.cs`), hafıza. **Yol bulma** `Pathfinding/AStarPathfinder.cs`: Tilemap ızgarasında 8 yönlü A*, binary heap, köşe kesmeme, yol yumuşatma, hedefe ulaşılamıyorsa en yakın noktaya gitme; ışıklı hücreler Fısıltılar için yasak, Ağırlık için cezalı (`PathGrid.cs`); itilebilir kutular ve kapılar dinamik engel. **Fısıltı** (`AI/Whisper/`): oyuncunun gideceği yere koşup önünü keser, görünce yakındaki düşmanları çağırır (sürü avı), yapışıp umudunu emer, ışıktan kaçar. **Ağırlık** (`AI/Weight/`): mesafe korur, ateş hattı olan nokta seçer, hedefin ilerisine nişan alıp fırlatır, canı azalınca yardım çağırır ve kaçar. Sahne görünümünde durum etiketleri ve yol gizmo'ları görülebilir. |
 | **Level design** | Karakter ızgarasıyla tanımlı 2 bölüm (`Editor/Builders/LevelDefinitions.cs`): öğretici akış, cam arkasındaki gölge (görüşü öğretir), seçimli lamba yakma, umuda bağlı çukur geçişi |
 | **Game feel / juice** | Ekran sarsıntısı (`CameraSystem/CameraShake.cs`), hit-stop (`Core/HitStop.cs`), parçacıklar, atılış izi, ileriye bakan kamera, vuruşta beyaz parlama, ivme eğrileri |
 | **Audio** | Müzik ve 20+ efekt (kodla sentezlendi); umuda bağlı low-pass filtre ve kalp atışı (`Hope/HopeAudio.cs`); mesafe ve pan ile konumsal SFX (`Audio/AudioManager.cs`) |

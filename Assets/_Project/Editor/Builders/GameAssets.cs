@@ -3,6 +3,7 @@ using Hopeless.AI.Weight;
 using Hopeless.AI.Whisper;
 using Hopeless.Hope;
 using Hopeless.Player;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -28,6 +29,20 @@ namespace Hopeless.EditorTools
         public InputActionAsset InputActions;
         public RuntimeAnimatorController PlayerAnimator;
         public UnityEngine.Rendering.VolumeProfile VolumeProfile;
+
+        /// <summary>
+        /// Opening a new scene unloads ScriptableObjects nobody in the scene uses yet (tiles, the volume
+        /// profile), which would leave us placing empty tiles. So we load them again after every NewScene.
+        /// </summary>
+        public void ReloadAfterNewScene()
+        {
+            foreach (string name in new List<string>(Tiles.Keys))
+            {
+                Tiles[name] = AssetDatabase.LoadAssetAtPath<TileBase>(AssetFactory.TilePath(name));
+                if (Tiles[name] == null) throw new System.InvalidOperationException($"Tile '{name}' could not be loaded.");
+            }
+            VolumeProfile = AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(AssetFactory.VolumeProfilePath);
+        }
 
         public Sprite S(string name) => Sprites[name];
         public AudioClip A(string name) => Clips[name];

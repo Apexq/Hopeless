@@ -33,6 +33,7 @@ namespace Hopeless.EditorTools
             public PlayerInteractor Interactor;
             public CheckpointTracker Checkpoints;
             public GameStateManager GameState;
+            public DespairWave Wave;
         }
 
         static void Init(GameAssets a)
@@ -56,7 +57,7 @@ namespace Hopeless.EditorTools
 
             RectTransform hopeGroup = NewRect("Hope", hud);
             Place(hopeGroup, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -34), new Vector2(380, 90));
-            Text hopeLabel = NewText(hopeGroup, "Label", "UMUT", 22, TextAnchor.UpperLeft, Accent);
+            Text hopeLabel = NewText(hopeGroup, "Label", "ALİHAN", 22, TextAnchor.UpperLeft, Accent);
             Place(hopeLabel.rectTransform, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(380, 30));
             Image barBg = NewImage(hopeGroup, "Bar", new Color(0f, 0f, 0f, 0.65f), a.S("ui_white"));
             Place(barBg.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, -32), new Vector2(360, 20));
@@ -131,6 +132,7 @@ namespace Hopeless.EditorTools
             Set(hudController, "flare", r.Flare);
             Set(hudController, "status", r.Status);
             Set(hudController, "checkpoints", r.Checkpoints);
+            Set(hudController, "wave", r.Wave);
             Set(hudController, "hopeFill", barFill);
             Set(hudController, "hopeLabel", hopeLabel);
             Set(hudController, "memoriesText", memories);
@@ -150,7 +152,7 @@ namespace Hopeless.EditorTools
             Set(pause, "firstSelected", resume);
 
             UIPanel rest = MenuPanel(canvas.transform, "Rest Screen", "Biraz dinlen.",
-                "Işığın söndü. Bu da geçecek.\nNefes al... ve son yaktığın lambadan devam et.", out RectTransform restList);
+                "Işığın söndü, Alihan. Bu da geçecek.\nNefes al... ve son yaktığın lambadan devam et.", out RectTransform restList);
             Button cont = NewButton(restList, "Son lambadan devam et");
             Button restRestart = NewButton(restList, "Bölümü yeniden başlat");
             Button restMenu = NewButton(restList, "Ana menü");
@@ -192,7 +194,7 @@ namespace Hopeless.EditorTools
 
             SettingsPanel settings = BuildSettings(canvas.transform);
 
-            UIPanel main = MenuPanel(canvas.transform, "Main Menu", "SABAH OLACAK", "bir gece, bir şehir, bir umut", out RectTransform list,
+            UIPanel main = MenuPanel(canvas.transform, "Main Menu", "SABAH OLACAK", "Alihan'ın en uzun gecesi", out RectTransform list,
                 new Color(0f, 0f, 0f, 0.35f));
             Button start = NewButton(list, "Başla");
             Button settingsButton = NewButton(list, "Ayarlar");
@@ -208,7 +210,8 @@ namespace Hopeless.EditorTools
                 "Işığını kıs (gizlen):  Sol Shift basılı / LT\n" +
                 "Etkileşim (lamba, kapı):  E / Y tuşu\n" +
                 "Duraklat:  Esc / P / Start\n\n" +
-                "Umudun hem canın hem ışığın. Lambalar güvenli alanlardır.", out RectTransform controlsList);
+                "Alihan'ın umudu hem canı hem ışığı ve durmadan azalır.\n" +
+                "Umutsuzluk dalgası gelince yanan bir lambaya sığın.", out RectTransform controlsList);
             Button controlsBack = NewButton(controlsList, "Geri");
             Set(controlsPanel, "firstSelected", controlsBack);
 

@@ -20,6 +20,7 @@ namespace Hopeless.UI
         [SerializeField] PlayerFlare flare;
         [SerializeField] PlayerStatusEffects status;
         [SerializeField] CheckpointTracker checkpoints;
+        [SerializeField] DespairWave wave;
 
         [Header("Widgets")]
         [SerializeField] Image hopeFill;
@@ -45,6 +46,7 @@ namespace Hopeless.UI
             if (flare != null) flare.OnFlare += StartFlareCooldown;
             if (status != null) status.OnHeavyChanged += UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached += ShowCheckpointToast;
+            if (wave != null) wave.OnPhaseChanged += ShowWaveToast;
         }
 
         void OnDisable()
@@ -55,6 +57,7 @@ namespace Hopeless.UI
             if (flare != null) flare.OnFlare -= StartFlareCooldown;
             if (status != null) status.OnHeavyChanged -= UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached -= ShowCheckpointToast;
+            if (wave != null) wave.OnPhaseChanged -= ShowWaveToast;
         }
 
         void Start()
@@ -75,7 +78,7 @@ namespace Hopeless.UI
             Color c = tier == HopeTier.Hopeful ? hopefulColor : tier == HopeTier.Tired ? tiredColor : heavyColor;
             if (hopeFill != null) hopeFill.color = c;
             if (hopeLabel != null)
-                hopeLabel.text = tier == HopeTier.Hopeful ? "UMUT - umutlu" : tier == HopeTier.Tired ? "UMUT - yorgun" : "UMUT - ağır";
+                hopeLabel.text = tier == HopeTier.Hopeful ? "ALİHAN - umutlu" : tier == HopeTier.Tired ? "ALİHAN - yorgun" : "ALİHAN - ağır";
         }
 
         void UpdateMemories(int have, int total)
@@ -105,11 +108,19 @@ namespace Hopeless.UI
             if (flareCooldownFill != null) flareCooldownFill.fillAmount = 1f;
         }
 
-        void ShowCheckpointToast()
+        void ShowCheckpointToast() => ShowToast("Lamba yandı - burası güvenli. Burada nefes alabilirsin.");
+
+        void ShowWaveToast(WavePhase phase)
+        {
+            if (phase == WavePhase.Warning) ShowToast("Umutsuzluk dalgası geliyor... Yanan bir lambaya sığın!");
+            else if (phase == WavePhase.Active && !wave.IsSheltered) ShowToast("Dalga üstünden geçiyor. Gölgeler seni hissetti!");
+        }
+
+        void ShowToast(string message)
         {
             if (toastText == null) return;
             if (toastRoutine != null) StopCoroutine(toastRoutine);
-            toastRoutine = StartCoroutine(Toast("Lamba yandı - burası güvenli. Burada nefes alabilirsin."));
+            toastRoutine = StartCoroutine(Toast(message));
         }
 
         IEnumerator Toast(string message)

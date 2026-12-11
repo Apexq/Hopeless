@@ -32,6 +32,9 @@ namespace Hopeless.Hope
         /// <summary>Set by PlayerMotor while dashing (i-frames).</summary>
         public bool DamageBlocked { get; set; }
 
+        /// <summary>Set by DespairWave while a wave hits the player.</summary>
+        public float ExtraDrainPerSecond { get; set; }
+
         /// <summary>(normalized value) - fires whenever hope changes.</summary>
         public event Action<float> OnHopeChanged;
         public event Action<HopeTier> OnTierChanged;
@@ -53,9 +56,14 @@ namespace Hopeless.Hope
         {
             if (depleted) return;
 
-            float delta = -config.passiveDrainPerSecond;
-            if (IsRegenerating) delta += regenPerSecond;
-            Change(delta * Time.deltaTime);
+            float delta = -(config.passiveDrainPerSecond + ExtraDrainPerSecond) * Time.deltaTime;
+
+            // Resting (lamp, cat) helps, but only up to the cap.
+            float cap = config.regenCap * config.maxHope;
+            if (IsRegenerating && current <= cap)
+                delta = Mathf.Min(delta + regenPerSecond * Time.deltaTime, cap - current);
+
+            Change(delta);
         }
 
         /// <summary>Damage from enemies. Ignored during dash i-frames or right after respawning.</summary>

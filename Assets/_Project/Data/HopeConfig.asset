@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: HopeConfig
   m_EditorClassIdentifier: Assembly-CSharp::Hopeless.Hope.HopeConfig
   maxHope: 100
-  startHope: 70
-  passiveDrainPerSecond: 0.35
+  startHope: 60
+  passiveDrainPerSecond: 0.9
+  regenCap: 0.7
   heavyThreshold: 0.3
   hopefulThreshold: 0.7
   moveSpeedMultiplier:

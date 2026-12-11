@@ -7,6 +7,7 @@ namespace Hopeless.AI.Whisper
     /// Fısıltı - a melee shadow.
     ///   Devriye (patrol) -> Şüphelen (investigate a noise) -> Kovala (chase) -> Sarıl (latch, drain hope)
     ///   Any state -> Kaç (flee) when hit by a light burst or when a lamp lights up its cell.
+    /// On spotting the player it also calls the whispers around it (pack hunting).
     /// Whispers can never enter light (their PathProfile forbids lit cells), so lamps are safe zones.
     /// </summary>
     public class WhisperBrain : EnemyBrain
@@ -20,6 +21,7 @@ namespace Hopeless.AI.Whisper
         public WhisperLatchState Latch { get; private set; }
 
         public float LatchReadyTime { get; set; }
+        float nextPackCall;
 
         public override bool IsHunting => Machine.Current == Chase || Machine.Current == Latch;
         public override bool IsHolding => Machine.Current == Latch;
@@ -44,6 +46,18 @@ namespace Hopeless.AI.Whisper
         public override void OnPlayerSpotted()
         {
             if (Machine.Current != Chase) Machine.ChangeState(Chase);
+            CallPack();
+        }
+
+        /// <summary>
+        /// Tells nearby enemies where the player is. Only a whisper that really sees the player calls,
+        /// otherwise one call would trigger the next and wake up the whole level.
+        /// </summary>
+        void CallPack()
+        {
+            if (!Perception.CanSeePlayer || Time.time < nextPackCall) return;
+            nextPackCall = Time.time + config.packCallCooldown;
+            NoiseSystem.Emit(Position, config.packCallRadius, NoiseType.Alert, gameObject, Perception.PlayerPosition);
         }
 
         public override void OnFleeFinished()

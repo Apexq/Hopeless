@@ -1,3 +1,4 @@
+using Hopeless.World;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -13,11 +14,16 @@ namespace Hopeless.Hope
     {
         [SerializeField] HopeSystem hope;
         [SerializeField] float easeSpeed = 2.5f;
+        [Header("Despair wave")]
+        [SerializeField] DespairWave wave;
+        [Tooltip("Extra vignette while a wave is active (half of it during the warning).")]
+        [SerializeField] float waveVignette = 0.22f;
 
         ColorAdjustments colorAdjustments;
         Vignette vignette;
         float targetHope = 1f;
         float shownHope = 1f;
+        float shownWave;
 
         void Awake()
         {
@@ -41,7 +47,9 @@ namespace Hopeless.Hope
 
         void Update()
         {
-            if (Mathf.Approximately(shownHope, targetHope)) return;
+            float targetWave = wave == null || wave.Phase == WavePhase.Calm ? 0f : wave.Phase == WavePhase.Warning ? 0.5f : 1f;
+            if (Mathf.Approximately(shownHope, targetHope) && Mathf.Approximately(shownWave, targetWave)) return;
+            shownWave = Mathf.MoveTowards(shownWave, targetWave, Time.unscaledDeltaTime);
             shownHope = Mathf.MoveTowards(shownHope, targetHope, easeSpeed * Time.unscaledDeltaTime);
             Apply();
         }
@@ -57,7 +65,7 @@ namespace Hopeless.Hope
             if (vignette != null)
             {
                 vignette.intensity.overrideState = true;
-                vignette.intensity.value = cfg.vignetteIntensity.Evaluate(shownHope);
+                vignette.intensity.value = Mathf.Clamp01(cfg.vignetteIntensity.Evaluate(shownHope) + waveVignette * shownWave);
             }
         }
     }

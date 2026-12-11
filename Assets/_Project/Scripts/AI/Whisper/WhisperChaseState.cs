@@ -49,11 +49,25 @@ namespace Hopeless.AI.Whisper
                 return;
             }
 
-            Vector2 target = senses.CanSeePlayer ? senses.PlayerPosition : senses.LastKnownPlayerPosition;
-            brain.Mover.SetDestination(target);
+            brain.Mover.SetDestination(senses.CanSeePlayer ? InterceptPoint() : senses.LastKnownPlayerPosition);
 
             if (senses.CanSeePlayer && CanGrab())
                 brain.Machine.ChangeState(brain.Latch);
+        }
+
+        /// <summary>
+        /// Aim a little ahead of a running player instead of at their back. The lead shrinks when close,
+        /// and is dropped if it points into a wall.
+        /// </summary>
+        Vector2 InterceptPoint()
+        {
+            Vector2 player = brain.Perception.PlayerPosition;
+            PathGrid grid = PathGrid.Instance;
+            if (brain.PlayerMotor == null || grid == null) return player;
+
+            float lead = brain.Config.interceptTime * Mathf.Clamp01(brain.Perception.DistanceToPlayer / 3f);
+            Vector2 ahead = player + Vector2.ClampMagnitude(brain.PlayerMotor.Velocity, 5f) * lead;
+            return grid.IsAllowed(grid.WorldToCell(ahead), brain.Mover.Profile) ? ahead : player;
         }
 
         bool CanGrab()
