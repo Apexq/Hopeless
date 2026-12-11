@@ -1,0 +1,83 @@
+using System;
+using Hopeless.Audio;
+using Hopeless.Core;
+using Hopeless.World;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace Hopeless.Hope
+{
+    /// <summary>
+    /// The voices in Alihan's head. The lower the hope, the more often and the louder they speak,
+    /// from the left or the right ear. A murmuring crowd loop fades in underneath.
+    /// WhisperTextUI listens to OnWhisper and shows the same words on screen.
+    /// </summary>
+    public class DespairWhispers : MonoBehaviour
+    {
+        [SerializeField] HopeSystem hope;
+        [SerializeField] DespairWave wave;
+        [Tooltip("Looping murmur that gets louder as hope falls.")]
+        [SerializeField] AudioSource crowdSource;
+        [Tooltip("What the voices say in this level. clips[i] is the recording of lines[i].")]
+        [SerializeField] string[] lines;
+        [SerializeField] AudioClip[] clips;
+
+        [Header("When (normalized hope)")]
+        [Tooltip("The voices are silent above this hope.")]
+        [SerializeField, Range(0f, 1f)] float startBelow = 0.65f;
+        [Tooltip("Seconds between whispers: just below the threshold / at zero hope.")]
+        [SerializeField] float rareInterval = 13f;
+        [SerializeField] float frequentInterval = 3.5f;
+
+        [Header("Volume")]
+        [SerializeField, Range(0f, 1f)] float quietVolume = 0.35f;
+        [SerializeField, Range(0f, 1f)] float loudVolume = 0.95f;
+        [SerializeField, Range(0f, 1f)] float crowdVolume = 0.5f;
+
+        float timer = 5f;
+        int lastLine = -1;
+
+        /// <summary>0 = silent, 1 = no hope left. A despair wave makes the voices bolder.</summary>
+        public float Strength
+        {
+            get
+            {
+                float s = Mathf.Clamp01(1f - hope.Normalized / startBelow);
+                if (wave != null && wave.Phase == WavePhase.Active) s = Mathf.Max(s, 0.6f);
+                return s;
+            }
+        }
+
+        /// <summary>(words, pan -1..1, strength 0..1)</summary>
+        public event Action<string, float, float> OnWhisper;
+
+        void Update()
+        {
+            float strength = Strength;
+            if (crowdSource != null)
+                crowdSource.volume = Mathf.MoveTowards(crowdSource.volume,
+                    strength * crowdVolume * GameSettings.SfxVolume, 0.4f * Time.unscaledDeltaTime);
+
+            if (strength <= 0f || lines.Length == 0) return;
+
+            // The clock runs faster the less hope there is, so a sudden drop is heard right away.
+            timer -= Time.deltaTime * (rareInterval / Mathf.Lerp(rareInterval, frequentInterval, strength));
+            if (timer > 0f) return;
+            timer = rareInterval * Random.Range(0.75f, 1.25f);
+            Speak(strength);
+        }
+
+        void Speak(float strength)
+        {
+            // Any line except the one we just heard.
+            int i = Random.Range(0, lines.Length);
+            if (i == lastLine) i = (i + 1) % lines.Length;
+            lastLine = i;
+
+            float pan = Random.Range(0.35f, 0.9f) * (Random.value < 0.5f ? -1f : 1f);
+            if (AudioManager.Instance != null && i < clips.Length)
+                AudioManager.Instance.PlaySfxPanned(clips[i], Mathf.Lerp(quietVolume, loudVolume, strength), pan);
+            OnWhisper?.Invoke(lines[i], pan, strength);
+        }
+    }
+}

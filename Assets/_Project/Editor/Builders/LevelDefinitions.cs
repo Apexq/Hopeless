@@ -36,6 +36,11 @@ namespace Hopeless.EditorTools
         public float[] AmbientColor = { 0.45f, 0.5f, 0.85f };
         public bool Dawn;                 // light slowly turns to morning as you progress
 
+        // --- story ---
+        public string ChapterTitle;
+        public string[] IntroPages = new string[0];   // full-screen pages before the level
+        public string[] OutroPages = new string[0];   // full-screen pages after reaching the exit
+        public string[] WhisperLines = new string[0]; // what the voices say when hope is low (also spoken aloud)
         public string[] IntroLines;
         public string[] MemoryTexts;      // in reading order of the 'M' cells
         public string[] MessageTexts;     // in reading order of the 'S' cells
@@ -52,11 +57,15 @@ namespace Hopeless.EditorTools
     {
         public const string MainMenu = "MainMenu";
         public const string Level1 = "Level1_Ev";
-        public const string Level2 = "Level2_Sokak";
+        public const string Level2 = "Level2_Okul";
+        public const string Level3 = "Level3_Metro";
+        public const string Level4 = "Level4_Sokak";
+
+        /// <summary>Every level in play order.</summary>
+        public static LevelDefinition[] All() => new[] { Home(), School(), Metro(), Street() };
 
         public const string VictoryText =
-            "Kapı açılıyor. Sıcak bir ışık. Ece gülümsüyor: \"Alihan... Gelmene sevindim.\"\n" +
-            "Sabah oldu. Yalnız değilsin.\n\n" +
+            "Umutsuzluk yok olmadı. Ama artık onunla tek başına değilsin.\n\n" +
             "Zor zamanlarda bir arkadaşına, ailene ya da bir uzmana ulaşmak güçlü olmaktır.";
 
         // =====================================================================
@@ -100,14 +109,22 @@ namespace Hopeless.EditorTools
                 DoorRequiredMemories = 2,
                 WaveInterval = 45f,
                 AmbientIntensity = 0.16f,
-                IntroLines = new[] { "Ben Alihan. Saat 03:00 ve yine uyuyamıyorum.", "Telefon titriyor..." },
+                ChapterTitle = "1. Bölüm: Ev",
+                IntroPages = new[]
+                {
+                    "Ben küçükken elektrikler sık kesilirdi.\nDedem her seferinde aynı eski feneri yakar, aynı şeyi söylerdi:\n\n\"Korkma Alihan. Sabah olacak.\"",
+                    "Dedemi geçen kış kaybettik.\nBaharda sınavım kötü geçti. Herkes bir yere gitti, ben kaldım.\n\nTelefonlara çıkmamaya başladım. Önce bir gün. Sonra bir hafta. Sonra üç ay.",
+                    "Saat 03:00. Annem gece nöbetinde. Ev sessiz olmalıydı.\n\nAma karanlıkta biri fısıldıyor.\nVe sesi benim sesime çok benziyor.",
+                },
+                WhisperLines = new[] { "Yalnızsın...", "Yine yapamadın.", "Kimse aramaz artık.", "Geri dön, saklan.", "Geç kaldın.", "Seni duyan yok." },
+                IntroLines = new[] { "Yine uyuyamıyorum.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
                 MemoryTexts = new[]
                 {
-                    "Bir fotoğraf: ikimiz, geçen yaz, sahilde. Gülüyormuşum.",
-                    "Annemin notu: \"Alihan, yemeğin fırında. Seni seviyorum.\"",
-                    "Eski bir konser bileti. O gece sesim kısılana kadar şarkı söylemiştik.",
+                    "Bir fotoğraf: Ece ve ben, geçen yaz, sahilde. Gülüyormuşum. Bu da bendim.",
+                    "Annemin notu: \"Alihan, yemeğin fırında. Konuşmak istersen beni uyandır. Saat kaç olursa olsun.\"",
+                    "Dedemin feneri. Pili çoktan bitmiş. Yine de yanıma alıyorum.",
                 },
-                MessageTexts = new[] { "Ece: \"Alihan, uyanık mısın? Ben de uyuyamıyorum. Gelsene.\"" },
+                MessageTexts = new[] { "Ece: \"Alihan, uyanık mısın? Üç aydır yazıyorum, kızgın değilim. Uyuyamıyorum. Gelsene.\"" },
             };
 
             def.Enemy('F', 12, 13, (10, 12), (16, 15), (12, 15));                       // trapped behind glass
@@ -119,12 +136,179 @@ namespace Hopeless.EditorTools
             def.Hints['3'] = "Gölgeler ışığını görür. [Shift / LT] basılı tut: ışığını kıs, sessizce yürü";
             def.Hints['4'] = "[E / Y] Lambayı yak - ışık gölgeleri uzak tutar ve yanında nefes alırsın";
             def.Hints['5'] = "[F / Sol tık / X] Işık patlaması: gölgeleri iter ama umut harcar ve ses çıkarır";
-            def.Hints['6'] = "Merdivenden in. Ece'nin evi birkaç sokak ötede.";
+            def.Hints['6'] = "Merdivenden in. Ece'nin evi şehrin öbür ucunda ama yol var.";
             return def;
         }
 
         // =====================================================================
-        // Level 2 - Sokak (street -> park -> underpass -> Ece's street). Dawn comes as you progress.
+        // Level 2 - Okul (the old high school). One long corridor, rooms on both sides, two ways around the pit.
+        // =====================================================================
+        public static LevelDefinition School()
+        {
+            var m = new LevelLayout(62, 34);
+
+            // Back yard (start) and the back door into the corridor.
+            m.Fill(2, 20, 8, 7, ';').Fill(5, 17, 1, 3, '.').Put(4, 24, 'P').Put(8, 21, 'l').Put(5, 21, '1');
+            m.Put(2, 26, 'b').Put(3, 26, 'b').Put(9, 26, 'b');
+
+            // Main corridor with a collapsed floor (2 wide) in the middle.
+            m.Fill(2, 14, 56, 3, '.').Fill(31, 14, 2, 3, 'O');
+            m.Put(16, 14, 'L').Put(29, 14, 'L').Put(46, 14, 'L').Put(18, 16, 'S').Put(27, 15, '2');
+
+            // Two classrooms: rows of desks to hide behind.
+            m.Fill(3, 4, 12, 8, '.').Fill(8, 12, 1, 2, '.').Put(13, 4, 'M').Put(9, 11, '3');
+            m.Fill(18, 4, 12, 8, '.').Fill(23, 12, 1, 2, '.').Put(28, 4, 'M').Put(19, 4, 'L');
+            foreach (int row in new[] { 6, 9 })
+                foreach (int x in new[] { 5, 9, 20, 25 }) m.Fill(x, row, 2, 1, 'T');
+
+            // Gym: the long way around the pit. Boxes can block a chaser.
+            m.Fill(20, 20, 24, 10, ',').Fill(26, 17, 1, 3, '.').Fill(39, 17, 1, 3, '.');
+            m.Put(30, 24, 'B').Put(33, 22, 'B').Put(35, 26, 'B').Put(32, 29, 'L').Put(21, 28, 'M').Put(42, 28, 'C');
+
+            // Library: narrow aisles between the shelves.
+            m.Fill(35, 3, 14, 9, ',').Fill(42, 12, 1, 2, '.').Put(35, 4, 'M').Put(48, 4, 'S');
+            foreach (int x in new[] { 37, 40, 44, 47 }) m.Fill(x, 5, 1, 5, 'T');
+
+            // Teachers' room, and the front door.
+            m.Fill(52, 5, 6, 7, '.').Fill(54, 12, 1, 2, '.').Put(56, 6, 'L').Put(53, 6, 'T').Put(53, 7, 'T');
+            m.Put(54, 17, 'D').Fill(50, 18, 9, 7, '.').Put(52, 19, 'l').Put(57, 23, 'E');
+
+            var def = new LevelDefinition
+            {
+                SceneName = Level2,
+                NextScene = Level3,
+                Map = m,
+                FloorMain = "floor_school",
+                FloorAlt = "floor_wood",
+                Wall = "wall_interior",
+                PitTile = "pit_floor",
+                StartMinutes = 3 * 60 + 40,
+                EndMinutes = 4 * 60 + 15,
+                DoorRequiredMemories = 3,
+                WaveInterval = 42f,
+                AmbientIntensity = 0.14f,
+                ChapterTitle = "2. Bölüm: Okul",
+                IntroPages = new[]
+                {
+                    "Metroya giden en kısa yol eski lisemizin içinden geçiyor.\nArka kapının kilidi hep bozuktu. Bunu bir tek Ece'yle ben bilirdik.",
+                    "Bu koridorlarda bana \"çok parlak bir öğrenci\" derlerdi.\n\nIşığın sönerse ne yapacağını kimse anlatmadı.\nBen de kimseye sormadım.",
+                },
+                WhisperLines = new[] { "Herkes geçti, sen kaldın.", "Adını bile unuttular.", "Boşuna çalıştın.", "Sen busun işte.", "Seni beklemediler.", "Sınıfta kaldın." },
+                IntroLines = new[] { "Koridor hatırladığımdan daha uzun.", "Ön kapıdan çıkmalıyım. Ama önce burada bıraktıklarımı bulmalıyım." },
+                MemoryTexts = new[]
+                {
+                    "Sıranın altındaki yazı: \"Alihan + Ece = çılgın bilim insanları\". Roketimiz üç metre uçmuştu.",
+                    "Karnem. Hep notlara bakmıştım. Altında bir not varmış: \"Soru sormaktan hiç korkmuyor.\"",
+                    "Kütüphane kartım. Son kitap: \"Deniz Fenerleri\". Dedem için almıştım.",
+                    "Takım fotoğrafı. Finali kaybetmiştik. Yine de herkes birbirine sarılmış.",
+                },
+                MessageTexts = new[]
+                {
+                    "Ece: \"Sınavdan sonra seni aradım ama ne diyeceğimi bilemedim. Keşke 'bilmiyorum' deseydim.\"",
+                    "Ece: \"Okulun orada mısın? Roketi hatırladın mı? Üç metre ama uçtu.\"",
+                },
+            };
+
+            def.Enemy('F', 12, 10, (12, 11), (4, 8), (12, 5));                           // classroom 1
+            def.Enemy('F', 25, 15, (14, 15), (29, 15));                                  // corridor, left
+            def.Enemy('F', 42, 10, (42, 10), (38, 4), (46, 4), (36, 11));                // library
+            def.Enemy('A', 33, 26, (25, 23), (40, 27));                                  // gym
+            def.Enemy('F', 50, 15, (36, 15), (56, 15));                                  // corridor, right
+
+            def.Hints['1'] = "Umudun azaldıkça gördüğün çember daralır. Anılar ve lambalar onu yeniden açar.";
+            def.Hints['2'] = "Zemin çökmüş. Umudun yüksekse atılarak geç, değilse spor salonundan dolaş.";
+            def.Hints['3'] = "Sıralar gölgelerin yolunu uzatır. Etraflarında dönerek kurtulabilirsin.";
+            return def;
+        }
+
+        // =====================================================================
+        // Level 3 - Metro. Two platforms with the track pit between them; each is blocked somewhere,
+        // so you have to change sides: first over a walkway, later with a dash.
+        // =====================================================================
+        public static LevelDefinition Metro()
+        {
+            var m = new LevelLayout(74, 36);
+
+            // Ticket hall, turnstiles with one opening, stairs down.
+            m.Fill(2, 2, 18, 8, '.').Put(4, 5, 'P').Put(3, 3, 'l').Put(9, 3, 'S').Put(6, 6, '1');
+            m.Fill(13, 2, 1, 8, 'T').Fill(13, 5, 1, 2, '.');
+            m.Fill(17, 10, 2, 4, '.');
+
+            // Platform A (north), tracks, platform B (south).
+            m.Fill(2, 14, 70, 4, ',').Fill(2, 18, 70, 2, 'O').Fill(2, 20, 56, 4, ',');
+            m.Fill(36, 14, 3, 4, '#');                           // platform A has collapsed here
+            m.Fill(29, 18, 2, 2, '.').Put(27, 16, '2');          // walkway over the tracks
+            m.Put(3, 16, 'M').Put(21, 14, 'L').Put(33, 14, 'L').Put(42, 14, 'L').Put(59, 14, 'L');
+            m.Put(24, 23, 'L').Put(47, 23, 'L').Put(46, 21, '3');
+            foreach (int x in new[] { 10, 26, 46, 54 }) m.Fill(x, 14, 2, 1, 'T');      // benches
+            foreach (int x in new[] { 18, 40, 52 }) m.Fill(x, 23, 2, 1, 'T');
+
+            // Below platform B: machine room and staff room.
+            m.Fill(8, 27, 16, 7, '.').Fill(14, 24, 1, 3, '.').Put(22, 32, 'M').Put(12, 29, 'B').Put(17, 31, 'B').Put(9, 32, 'L');
+            m.Fill(30, 27, 14, 7, '.').Fill(36, 24, 1, 3, '.').Put(31, 32, 'M').Put(42, 32, 'C').Put(38, 29, 'T').Put(39, 29, 'T');
+
+            // Above platform A: the lost property office.
+            m.Fill(44, 4, 14, 7, '.').Fill(50, 11, 1, 3, '.').Put(56, 5, 'M').Put(46, 5, 'S')
+             .Fill(48, 6, 1, 3, 'T').Fill(53, 6, 1, 3, 'T');
+
+            // The way up.
+            m.Put(64, 13, 'D').Fill(61, 5, 9, 8, '.').Put(62, 11, 'l').Put(68, 6, 'E').Put(63, 15, '4');
+
+            var def = new LevelDefinition
+            {
+                SceneName = Level3,
+                NextScene = Level4,
+                Map = m,
+                FloorMain = "floor_metro",
+                FloorAlt = "floor_sidewalk",
+                Wall = "wall_metro",
+                PitTile = "pit_street",
+                TableSprite = "bench",
+                StartMinutes = 4 * 60 + 15,
+                EndMinutes = 4 * 60 + 50,
+                DoorRequiredMemories = 3,
+                WaveInterval = 38f,
+                AmbientIntensity = 0.11f,
+                ChapterTitle = "3. Bölüm: Metro",
+                IntroPages = new[]
+                {
+                    "Son tren saatler önce gitti. Ama istasyonun öbür çıkışı Ece'nin mahallesine açılıyor.",
+                    "Dedemle her pazar buradan binerdik. Tünele girince elimi tutardı.\n\n\"Tüneller biter,\" derdi. \"Bunu bilmek için sonunu görmen gerekmez.\"",
+                    "Fısıltılar burada daha yüksek. İlk kez dikkatle dinliyorum.\n\nBu cümleleri tanıyorum.\nHepsini ben kurdum.",
+                },
+                WhisperLines = new[] { "Son tren gitti.", "Bu tünelin sonu yok.", "Deden artık yok.", "Sesimizi tanıdın mı?", "Ece seni unuttu.", "Sessiz ol, saklan." },
+                IntroLines = new[] { "Burada ışıklar bile yorgun.", "Karşı çıkışa ulaşmalıyım." },
+                MemoryTexts = new[]
+                {
+                    "Kayıp eşya bürosunda dedemin atkısı. Kışın aramıştık. Biri bulup saklamış.",
+                    "İki kişilik eski bir metro bileti. Arkasında dedemin yazısı: \"Dönüşte simit.\"",
+                    "Anneme yazıp göndermediğim mesaj: \"İyi değilim.\" İki kelime. Üç aydır taslaklarda.",
+                    "Duvarda bir yazı: \"Ben de buradan geçtim. Geçiyor.\" Altına onlarca kişi imza atmış.",
+                },
+                MessageTexts = new[]
+                {
+                    "Ece: \"Dedenin cenazesinde hiç konuşmadın. Anlatmak istersen dinlerim. İstemezsen yanında otururum.\"",
+                    "Ece: \"Işığı açık bıraktım. Görürsün.\"",
+                },
+            };
+
+            def.Enemy('F', 12, 16, (6, 16), (26, 16));                                   // platform A, left
+            def.Enemy('F', 28, 22, (20, 21), (34, 22));                                  // platform B, at the walkway
+            def.Enemy('F', 16, 29, (10, 28), (21, 29), (20, 33));                        // machine room
+            def.Enemy('A', 44, 22, (39, 21), (54, 22));                                  // platform B, right
+            def.Enemy('F', 50, 16, (41, 16), (58, 16));                                  // platform A, middle
+            def.Enemy('F', 51, 8, (51, 9), (46, 9), (55, 9));                            // lost property
+            def.Enemy('A', 66, 16, (61, 16), (70, 16));                                  // guards the way up
+
+            def.Hints['1'] = "Fısıltıların sıklığı ne kadar umudun kaldığını söyler. Yükselirse bir lamba ara.";
+            def.Hints['2'] = "Peron ileride çökmüş. Bakım geçidinden karşı perona geç.";
+            def.Hints['3'] = "Geçit yok. Lambada umudunu topla, sonra rayların üstünden atıl.";
+            def.Hints['4'] = "Yukarısı Ece'nin mahallesi. Kapı için 3 anı gerekiyor.";
+            return def;
+        }
+
+        // =====================================================================
+        // Level 4 - Sokak (street -> park -> underpass -> Ece's street). Dawn comes as you progress.
         // =====================================================================
         public static LevelDefinition Street()
         {
@@ -160,7 +344,7 @@ namespace Hopeless.EditorTools
 
             var def = new LevelDefinition
             {
-                SceneName = Level2,
+                SceneName = Level4,
                 NextScene = "",
                 Map = m,
                 FloorMain = "floor_asphalt",
@@ -168,23 +352,37 @@ namespace Hopeless.EditorTools
                 Wall = "wall_brick",
                 PitTile = "pit_street",
                 TableSprite = "bench",
-                StartMinutes = 4 * 60,
+                StartMinutes = 4 * 60 + 50,
                 EndMinutes = 5 * 60 + 50,
                 DoorRequiredMemories = 3,
                 WaveInterval = 35f,
                 AmbientIntensity = 0.12f,
                 Dawn = true,
-                IntroLines = new[] { "04:00. Sokak lambalarının çoğu sönük.", "Ece'nin evi parkın ve alt geçidin ötesinde." },
+                ChapterTitle = "4. Bölüm: Sokak",
+                IntroPages = new[]
+                {
+                    "Yeryüzüne çıktım. Hava soğuk ama temiz.\n\nGölgeler hâlâ peşimde. Artık onlardan nefret etmiyorum.\nSöyleyemediğim cümleler onlar. Birine söylersem belki susarlar.",
+                    "Ece'nin evi parkın ve alt geçidin ötesinde.\n\nGökyüzünün bir kenarı çok hafif ağarıyor.\nDedem haklıymış galiba.",
+                },
+                OutroPages = new[]
+                {
+                    "Kapıyı çalıyorum. Elim titriyor.\n\nKapı hemen açılıyor, sanki Ece bütün gece arkasında beklemiş.",
+                    "Ece: \"Geldin.\"\n\nBen: \"İyi değilim, Ece. Uzun zamandır iyi değilim.\"\n\nÜç aydır ilk kez yüksek sesle söylüyorum.",
+                    "Ece: \"Biliyorum. Ben de bu gece iyi değildim.\nGelmeseydin sabaha kadar ağlayacaktım.\"\n\nMeğer o da karanlıkta beni bekliyormuş. Işık iki tarafa da lazımmış.",
+                    "Annemi aradık. Öğleden sonra üçümüz birlikte bir uzmanla konuşmaya gideceğiz.\n\nDedemin fenerini pencerenin önüne koydum. Yakmaya gerek kalmadı.\n\nSabah oldu.",
+                },
+                WhisperLines = new[] { "Kapıyı açmayacak.", "Ona ne diyeceksin?", "Çok geç kaldın.", "Biz senin sesiniz.", "Dön artık.", "Yoruldun, biz de yorulduk." },
+                IntroLines = new[] { "04:50. Sokak lambalarının çoğu sönük.", "Son birkaç sokak." },
                 MemoryTexts = new[]
                 {
-                    "Ece'yle çocukken yaptığımız bileklik. Hâlâ kopmamış.",
+                    "Ece'yle çocukken yaptığımız bileklik. \"Koparsa yenisini yaparız\" demiştik. Hâlâ kopmamış.",
                     "Kendi el yazımla bir not: \"Bugün zor olabilir. Yarın yeni bir gün.\"",
-                    "Kardeşimin çizdiği resim: ben, kocaman bir güneşin altında.",
+                    "Dedemin saati. Hep beş dakika ileriydi: \"Sabaha biraz daha yakın olalım diye.\"",
                 },
                 MessageTexts = new[]
                 {
                     "Ece: \"Alihan, yoldasın değil mi? Acele etme. Çay koydum.\"",
-                    "Ece: \"Bazen ben de böyle hissediyorum. Konuşunca hafifliyor.\"",
+                    "Ece: \"Sana söylemedim ama bazen ben de böyle hissediyorum. Konuşunca hafifliyor.\"",
                 },
             };
 

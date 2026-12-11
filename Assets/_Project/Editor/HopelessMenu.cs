@@ -15,7 +15,7 @@ namespace Hopeless.EditorTools
         public static void BuildEverything()
         {
             if (!EditorUtility.DisplayDialog("Sabah Olacak - Kurulum",
-                    "Katmanlar, görseller, sesler, prefab'lar ve 3 sahne (MainMenu, Level1_Ev, Level2_Sokak) oluşturulacak.\n\n" +
+                    "Katmanlar, görseller, sesler, prefab'lar ve sahneler (ana menü ve tüm bölümler) oluşturulacak.\n\n" +
                     "Daha önce üretilmiş dosyalar ve bu sahneler yeniden yazılır. Devam edilsin mi?",
                     "Kur", "İptal"))
                 return;
@@ -48,10 +48,11 @@ namespace Hopeless.EditorTools
                 var scenes = new List<string>();
                 Step("Ana menü sahnesi", 0.7f);
                 scenes.Add(SceneFactory.BuildMainMenu(assets));
-                Step("Bölüm 1: Ev", 0.8f);
-                scenes.Add(SceneFactory.BuildLevel(assets, LevelDefinitions.Home()));
-                Step("Bölüm 2: Sokak", 0.9f);
-                scenes.Add(SceneFactory.BuildLevel(assets, LevelDefinitions.Street()));
+                foreach (LevelDefinition level in LevelDefinitions.All())
+                {
+                    Step(level.ChapterTitle, 0.75f + 0.06f * scenes.Count);
+                    scenes.Add(SceneFactory.BuildLevel(assets, level));
+                }
 
                 var buildScenes = new List<EditorBuildSettingsScene>();
                 foreach (string s in scenes) buildScenes.Add(new EditorBuildSettingsScene(s, true));
@@ -70,8 +71,7 @@ namespace Hopeless.EditorTools
         [MenuItem("Hopeless/Haritaları Konsola Yaz", priority = 20)]
         public static void PrintMaps()
         {
-            Debug.Log(LevelDefinitions.Home().Map.ToAscii());
-            Debug.Log(LevelDefinitions.Street().Map.ToAscii());
+            foreach (LevelDefinition level in LevelDefinitions.All()) Debug.Log(level.ChapterTitle + "\n" + level.Map.ToAscii());
         }
 
         static void Step(string label, float progress) => EditorUtility.DisplayProgressBar("Sabah Olacak - Kurulum", label, progress);

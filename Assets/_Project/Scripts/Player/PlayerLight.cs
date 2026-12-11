@@ -25,6 +25,8 @@ namespace Hopeless.Player
         float flashBoost;
 
         public float Radius { get; private set; }
+        /// <summary>1 at the start of a light burst, fading to 0. DespairVision opens the view with it.</summary>
+        public float FlashAmount => flashBoost;
 
         void Start()
         {

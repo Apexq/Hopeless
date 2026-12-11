@@ -42,6 +42,9 @@ namespace Hopeless.EditorTools
             var particle = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
             particle.mainTexture = a.S("particle_soft").texture;
             a.ParticleMaterial = EditorUtil.SaveAsset(particle, Gen + "/Materials/ParticleGlow.mat");
+
+            var vision = new Material(AssetDatabase.LoadAssetAtPath<Shader>(EditorUtil.Root + "/Shaders/DespairVision.shader"));
+            a.VisionMaterial = EditorUtil.SaveAsset(vision, Gen + "/Materials/DespairVision.mat");
         }
 
         static void CreateConfigs(GameAssets a)
@@ -82,8 +85,8 @@ namespace Hopeless.EditorTools
 
         static void CreateTiles(GameAssets a)
         {
-            string[] floors = { "floor_wood", "floor_carpet", "floor_asphalt", "floor_sidewalk", "floor_grass", "pit_floor", "pit_street" };
-            string[] walls = { "wall_interior", "wall_brick" };
+            string[] floors = { "floor_wood", "floor_carpet", "floor_asphalt", "floor_sidewalk", "floor_grass", "floor_school", "floor_metro", "pit_floor", "pit_street" };
+            string[] walls = { "wall_interior", "wall_brick", "wall_metro" };
             foreach (string f in floors) a.Tiles[f] = MakeTile(a, f, Tile.ColliderType.None);
             foreach (string w in walls) a.Tiles[w] = MakeTile(a, w, Tile.ColliderType.Grid);
         }

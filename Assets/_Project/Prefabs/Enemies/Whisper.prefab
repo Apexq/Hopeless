@@ -480,6 +480,7 @@ MonoBehaviour:
   playerStatus: {fileID: 0}
   patrolPoints: []
   config: {fileID: 11400000, guid: eff92f1f0bfab1543bd6fbfb3d2b6c16, type: 2}
+  spottedClip: {fileID: 8300000, guid: 1b134e00a0771e442911ccff5c095d21, type: 3}
 --- !u!114 &1665604850652359958
 MonoBehaviour:
   m_ObjectHideFlags: 0

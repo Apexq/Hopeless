@@ -19,7 +19,7 @@ using static Hopeless.EditorTools.EditorUtil;
 
 namespace Hopeless.EditorTools
 {
-    /// <summary>Builds the three scenes from the level definitions and the generated assets.</summary>
+    /// <summary>Builds the main menu and every level from the level definitions and the generated assets.</summary>
     public static class SceneFactory
     {
         public const string SceneFolder = Root + "/Scenes";
@@ -104,6 +104,18 @@ namespace Hopeless.EditorTools
             Set(wave, "warningClip", a.A("weight_alert"));
             Set(wave, "interval", def.WaveInterval);
 
+            var crowd = systems.AddComponent<AudioSource>();
+            crowd.clip = a.A("whisper_crowd");
+            crowd.loop = true;
+            crowd.playOnAwake = true;
+            crowd.volume = 0f;
+            var whispers = systems.AddComponent<DespairWhispers>();
+            Set(whispers, "hope", hope);
+            Set(whispers, "wave", wave);
+            Set(whispers, "crowdSource", crowd);
+            Set(whispers, "lines", def.WhisperLines);
+            Set(whispers, "clips", def.WhisperLines.Select((_, i) => a.A(SoundGenerator.VoiceName(def, i))).ToArray());
+
             // ---------- camera, light, post-processing ----------
             Rect bounds = new Rect(-2f, -map.Height - 1f, map.Width + 4f, map.Height + 4f);
             Camera cam = NewCamera(new Color(0.02f, 0.02f, 0.04f));
@@ -123,6 +135,20 @@ namespace Hopeless.EditorTools
             var post = volumeGo.AddComponent<HopePostProcessing>();
             Set(post, "hope", hope);
             Set(post, "wave", wave);
+
+            // ---------- the shrinking circle of view ----------
+            GameObject vision = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            vision.name = "Despair Vision";
+            Object.DestroyImmediate(vision.GetComponent<Collider>());
+            var visionRenderer = vision.GetComponent<MeshRenderer>();
+            visionRenderer.sharedMaterial = a.VisionMaterial;
+            visionRenderer.sortingLayerID = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            visionRenderer.sortingOrder = 1000; // in front of the whole world, behind the (overlay) UI
+            var despairVision = vision.AddComponent<DespairVision>();
+            Set(despairVision, "hope", hope);
+            Set(despairVision, "playerLight", player.GetComponent<PlayerLight>());
+            Set(despairVision, "wave", wave);
+            Set(despairVision, "targetCamera", cam);
 
             // ---------- level progress / dawn ----------
             (int x, int y) exitCell = map.Find('E')[0];
@@ -157,8 +183,9 @@ namespace Hopeless.EditorTools
                 Checkpoints = checkpoints,
                 GameState = gameState,
                 Wave = wave,
+                Whispers = whispers,
             };
-            HintPanel hints = UIFactory.BuildGameUI(a, refs, LevelDefinitions.VictoryText);
+            HintPanel hints = UIFactory.BuildGameUI(a, refs, def);
 
             // ---------- world objects ----------
             var world = new GameObject("World").transform;

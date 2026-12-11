@@ -87,6 +87,9 @@ namespace Hopeless.Audio
             Play(clip, volume, pitchVariation, 0f);
         }
 
+        /// <summary>Non-positional sound placed in one ear (-1 left .. 1 right), for the voices in Alihan's head.</summary>
+        public void PlaySfxPanned(AudioClip clip, float volume, float pan) => Play(clip, volume, 0.06f, pan);
+
         /// <summary>
         /// Positional sound for a 2D game: volume fades with distance from the camera,
         /// and the sound is panned left/right depending on where it happened.

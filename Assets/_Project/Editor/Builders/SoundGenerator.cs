@@ -44,6 +44,17 @@ namespace Hopeless.EditorTools
                 ["ui_press"] = Bells(new[] { 660f, 990f }, 0.05f, 0.25f),
             };
 
+            // The voices: every whispered line of every level, the shadows calling his name, and the crowd loop.
+            var allLines = new List<string>();
+            foreach (LevelDefinition level in LevelDefinitions.All())
+                for (int i = 0; i < level.WhisperLines.Length; i++)
+                {
+                    sounds[VoiceName(level, i)] = WhisperSynth.Speak(level.WhisperLines[i], allLines.Count + 1);
+                    allLines.Add(level.WhisperLines[i]);
+                }
+            sounds["voice_alihan"] = WhisperSynth.Speak("Alihan", 77, 1.5f, 0.85f);
+            sounds["whisper_crowd"] = WhisperSynth.Crowd(allLines.ToArray(), 14f);
+
             foreach (var kv in sounds) WriteWav($"{Folder}/{kv.Key}.wav", kv.Value);
             AssetDatabase.Refresh();
 
@@ -52,6 +63,9 @@ namespace Hopeless.EditorTools
                 clips[name] = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
             return clips;
         }
+
+        /// <summary>Clip name of a level's i-th whisper line.</summary>
+        public static string VoiceName(LevelDefinition level, int i) => $"voice_{level.SceneName}_{i}";
 
         // ---------------- building blocks ----------------
 

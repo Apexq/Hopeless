@@ -22,7 +22,14 @@ namespace Hopeless.UI
         void Awake() => group.alpha = 0f;
 
         void OnEnable() { if (source != null) source.OnStoryText += Enqueue; }
-        void OnDisable() { if (source != null) source.OnStoryText -= Enqueue; }
+        void OnDisable()
+        {
+            if (source != null) source.OnStoryText -= Enqueue;
+            // Hiding the HUD stops our coroutine halfway, so start clean next time.
+            queue.Clear();
+            running = false;
+            group.alpha = 0f;
+        }
 
         public void Enqueue(string text)
         {

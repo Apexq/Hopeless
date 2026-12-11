@@ -4,12 +4,14 @@ using UnityEngine.UI;
 
 namespace Hopeless.UI
 {
-    /// <summary>Main menu: start, settings, controls, credits, quit.</summary>
+    /// <summary>Main menu: continue, start, settings, controls, credits, quit.</summary>
     public class MainMenuUI : MonoBehaviour
     {
         [SerializeField] string firstLevelScene = "Level1_Ev";
 
         [SerializeField] UIPanel mainPanel;
+        [Tooltip("Only visible if there is a saved level.")]
+        [SerializeField] Button continueButton;
         [SerializeField] Button startButton;
         [SerializeField] Button settingsButton;
         [SerializeField] Button controlsButton;
@@ -25,6 +27,8 @@ namespace Hopeless.UI
         void Awake()
         {
             Time.timeScale = 1f;
+            continueButton.gameObject.SetActive(GameProgress.HasSave);
+            continueButton.onClick.AddListener(() => SceneLoader.Load(GameProgress.LastLevel));
             startButton.onClick.AddListener(() => SceneLoader.Load(firstLevelScene));
             settingsButton.onClick.AddListener(() => { mainPanel.Hide(); settings.Open(mainPanel.Show); });
             controlsButton.onClick.AddListener(() => Swap(mainPanel, controlsPanel));

@@ -39,6 +39,10 @@ namespace Hopeless.Hope
         [Header("How hope changes the world")]
         [Tooltip("Radius of the player's light in world units.")]
         public AnimationCurve lightRadius = new AnimationCurve(new Keyframe(0f, 1.6f), new Keyframe(0.3f, 2.6f), new Keyframe(1f, 5f));
+        [Tooltip("Radius (world units) of the circle Alihan can see. The screen is about 23 x 13 units.")]
+        public AnimationCurve visionRadius = new AnimationCurve(new Keyframe(0f, 1.7f), new Keyframe(0.3f, 3f), new Keyframe(0.5f, 4.6f), new Keyframe(0.7f, 7.2f), new Keyframe(1f, 15f));
+        [Tooltip("How black it is outside that circle (0 = clear, 1 = fully black).")]
+        public AnimationCurve visionDarkness = new AnimationCurve(new Keyframe(0f, 0.985f), new Keyframe(0.3f, 0.95f), new Keyframe(0.5f, 0.9f), new Keyframe(0.7f, 0.78f), new Keyframe(1f, 0.3f));
         [Tooltip("URP Color Adjustments saturation (-100 = grey).")]
         public AnimationCurve saturation = new AnimationCurve(new Keyframe(0f, -95f), new Keyframe(0.3f, -70f), new Keyframe(0.7f, -10f), new Keyframe(1f, 10f));
         public AnimationCurve vignetteIntensity = new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.3f, 0.42f), new Keyframe(1f, 0.22f));

@@ -34,6 +34,7 @@ namespace Hopeless.EditorTools
             public CheckpointTracker Checkpoints;
             public GameStateManager GameState;
             public DespairWave Wave;
+            public DespairWhispers Whispers;
         }
 
         static void Init(GameAssets a)
@@ -46,7 +47,7 @@ namespace Hopeless.EditorTools
         // In-game
         // =====================================================================
 
-        public static HintPanel BuildGameUI(GameAssets a, GameRefs r, string victoryText)
+        public static HintPanel BuildGameUI(GameAssets a, GameRefs r, LevelDefinition def)
         {
             Init(a);
             Canvas canvas = NewCanvas("UI");
@@ -54,6 +55,18 @@ namespace Hopeless.EditorTools
 
             // ---------- HUD ----------
             RectTransform hud = Stretch(NewRect("HUD", canvas.transform));
+
+            // whispered words (first child, so every other HUD element is drawn over them)
+            RectTransform whisperRoot = Stretch(NewRect("Whispers", hud));
+            var whisperLabels = new Text[4];
+            for (int i = 0; i < whisperLabels.Length; i++)
+            {
+                whisperLabels[i] = NewText(whisperRoot, "Whisper " + i, "", 30, TextAnchor.MiddleCenter, Color.clear, FontStyle.Italic);
+                Place(whisperLabels[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(640, 60));
+            }
+            var whisperText = whisperRoot.gameObject.AddComponent<WhisperTextUI>();
+            Set(whisperText, "source", r.Whispers);
+            Set(whisperText, "labels", whisperLabels);
 
             RectTransform hopeGroup = NewRect("Hope", hud);
             Place(hopeGroup, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -34), new Vector2(380, 90));
@@ -158,7 +171,7 @@ namespace Hopeless.EditorTools
             Button restMenu = NewButton(restList, "Ana menü");
             Set(rest, "firstSelected", cont);
 
-            UIPanel victory = MenuPanel(canvas.transform, "Victory Screen", "Sabah oldu.", victoryText, out RectTransform victoryList,
+            UIPanel victory = MenuPanel(canvas.transform, "Victory Screen", "Sabah oldu.", LevelDefinitions.VictoryText, out RectTransform victoryList,
                 new Color(0.35f, 0.2f, 0.2f, 0.85f));
             Button victoryMenu = NewButton(victoryList, "Ana menü");
             Set(victory, "firstSelected", victoryMenu);
@@ -179,7 +192,29 @@ namespace Hopeless.EditorTools
             Set(menus, "settings", settings);
             Set(menus, "hudRoot", hud.gameObject);
 
+            BuildStoryCard(canvas.transform, r.GameState, def);
             return hint;
+        }
+
+        /// <summary>Full-screen chapter pages. Added last, so it covers everything else.</summary>
+        static void BuildStoryCard(Transform canvas, GameStateManager gameState, LevelDefinition def)
+        {
+            UIPanel panel = MenuPanel(canvas, "Story Card", def.ChapterTitle, null, out RectTransform column, new Color(0.01f, 0.01f, 0.025f, 1f));
+            panel.GetComponent<Image>().raycastTarget = true;
+            Text page = NewText(column, "Page", "", 32, TextAnchor.MiddleCenter, TextColor);
+            page.rectTransform.sizeDelta = new Vector2(1250, 330);
+            page.lineSpacing = 1.25f;
+            Button next = NewButton(column, "Devam  (Enter)");
+            Set(panel, "firstSelected", next);
+
+            var card = panel.gameObject.AddComponent<StoryCardUI>();
+            Set(card, "gameState", gameState);
+            Set(card, "titleText", column.Find("Title").GetComponent<Text>());
+            Set(card, "pageText", page);
+            Set(card, "nextButton", next);
+            Set(card, "chapterTitle", def.ChapterTitle);
+            Set(card, "introPages", def.IntroPages);
+            Set(card, "outroPages", def.OutroPages);
         }
 
         // =====================================================================
@@ -196,7 +231,8 @@ namespace Hopeless.EditorTools
 
             UIPanel main = MenuPanel(canvas.transform, "Main Menu", "SABAH OLACAK", "Alihan'ın en uzun gecesi", out RectTransform list,
                 new Color(0f, 0f, 0f, 0.35f));
-            Button start = NewButton(list, "Başla");
+            Button continueGame = NewButton(list, "Devam et");
+            Button start = NewButton(list, "Yeni oyun");
             Button settingsButton = NewButton(list, "Ayarlar");
             Button controls = NewButton(list, "Kontroller");
             Button credits = NewButton(list, "Emeği geçenler");
@@ -211,6 +247,7 @@ namespace Hopeless.EditorTools
                 "Etkileşim (lamba, kapı):  E / Y tuşu\n" +
                 "Duraklat:  Esc / P / Start\n\n" +
                 "Alihan'ın umudu hem canı hem ışığı ve durmadan azalır.\n" +
+                "Azaldıkça gördüğün çember daralır ve fısıltılar yükselir.\n" +
                 "Umutsuzluk dalgası gelince yanan bir lambaya sığın.", out RectTransform controlsList);
             Button controlsBack = NewButton(controlsList, "Geri");
             Set(controlsPanel, "firstSelected", controlsBack);
@@ -227,6 +264,7 @@ namespace Hopeless.EditorTools
             var menu = canvas.gameObject.AddComponent<MainMenuUI>();
             Set(menu, "firstLevelScene", firstLevel);
             Set(menu, "mainPanel", main);
+            Set(menu, "continueButton", continueGame);
             Set(menu, "startButton", start);
             Set(menu, "settingsButton", settingsButton);
             Set(menu, "controlsButton", controls);

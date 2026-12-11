@@ -47,6 +47,7 @@ namespace Hopeless.UI
             if (status != null) status.OnHeavyChanged += UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached += ShowCheckpointToast;
             if (wave != null) wave.OnPhaseChanged += ShowWaveToast;
+            Refresh();
         }
 
         void OnDisable()
@@ -58,14 +59,21 @@ namespace Hopeless.UI
             if (status != null) status.OnHeavyChanged -= UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached -= ShowCheckpointToast;
             if (wave != null) wave.OnPhaseChanged -= ShowWaveToast;
+            if (toastText != null) toastText.text = ""; // its coroutine stops with the HUD
         }
 
         void Start()
         {
-            if (hope != null) { UpdateHope(hope.Normalized); UpdateTier(hope.Tier); }
-            if (heavyIndicator != null) heavyIndicator.SetActive(false);
-            if (flareCooldownFill != null) flareCooldownFill.fillAmount = 1f;
+            Refresh();
             if (toastText != null) toastText.text = "";
+        }
+
+        /// <summary>The HUD is hidden on menu screens and misses events meanwhile, so read everything once when it returns.</summary>
+        void Refresh()
+        {
+            if (hope != null) { UpdateHope(hope.Normalized); UpdateTier(hope.Tier); }
+            UpdateHeavy(status != null && status.IsHeavy);
+            if (flare != null) StartFlareCooldown();
         }
 
         void UpdateHope(float normalized)

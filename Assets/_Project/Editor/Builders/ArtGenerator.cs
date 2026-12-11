@@ -30,7 +30,10 @@ namespace Hopeless.EditorTools
             Add("floor_asphalt", FloorAsphalt());
             Add("floor_sidewalk", FloorSidewalk());
             Add("floor_grass", FloorGrass());
+            Add("floor_school", FloorSchool());
+            Add("floor_metro", FloorMetro());
             Add("wall_interior", WallInterior());
+            Add("wall_metro", WallMetro());
             Add("wall_brick", WallBrick());
             Add("pit_floor", PitTile(Rgb(80, 66, 58)));
             Add("pit_street", PitTile(Rgb(70, 72, 78)));
@@ -143,6 +146,27 @@ namespace Hopeless.EditorTools
             return p;
         }
 
+        /// <summary>Worn linoleum: a quiet two-tone checker.</summary>
+        static PixelPainter FloorSchool()
+        {
+            var p = new PixelPainter(16, 16, 19);
+            p.FillNoise(Rgb(104, 112, 104), 0.02f);
+            p.Rect(8, 0, 8, 8, Rgb(88, 96, 92));
+            p.Rect(0, 8, 8, 8, Rgb(88, 96, 92));
+            p.Set(3, 5, Rgb(76, 82, 80)); p.Set(4, 5, Rgb(76, 82, 80)); p.Set(12, 11, Rgb(76, 82, 80));
+            return p;
+        }
+
+        static PixelPainter FloorMetro()
+        {
+            var p = new PixelPainter(16, 16, 20);
+            p.FillNoise(Rgb(84, 88, 100), 0.025f);
+            p.Rect(0, 0, 16, 1, Rgb(62, 66, 78));
+            p.Rect(0, 0, 1, 16, Rgb(62, 66, 78));
+            for (int i = 0; i < 6; i++) p.Set(1 + (int)(p.Rand() * 14), 1 + (int)(p.Rand() * 14), Rgb(104, 108, 120));
+            return p;
+        }
+
         static PixelPainter FloorGrass()
         {
             var p = new PixelPainter(16, 16, 15);
@@ -163,6 +187,19 @@ namespace Hopeless.EditorTools
             p.Rect(0, 10, 16, 6, Rgb(88, 78, 98));         // front face
             p.Rect(0, 10, 16, 1, Rgb(64, 56, 74));
             p.Rect(0, 15, 16, 1, Rgb(54, 46, 62));
+            return p;
+        }
+
+        /// <summary>Small glazed station tiles with one coloured stripe.</summary>
+        static PixelPainter WallMetro()
+        {
+            var p = new PixelPainter(16, 16, 22);
+            p.FillNoise(Rgb(112, 124, 130), 0.02f);
+            Color joint = Rgb(80, 90, 98);
+            for (int y = 3; y < 16; y += 4) p.Rect(0, y, 16, 1, joint);
+            for (int x = 3; x < 16; x += 4) p.Rect(x, 0, 1, 16, joint);
+            p.Rect(0, 8, 16, 3, Rgb(54, 92, 108));
+            p.Rect(0, 15, 16, 1, Rgb(50, 56, 66));
             return p;
         }
 

@@ -21,6 +21,7 @@ namespace Hopeless.EditorTools
         public Material SpriteLit;
         public Material SpriteUnlit;
         public Material ParticleMaterial;
+        public Material VisionMaterial;
 
         public HopeConfig HopeConfig;
         public PlayerMovementConfig MovementConfig;

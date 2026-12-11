@@ -16,9 +16,12 @@ namespace Hopeless.Core
         CanvasGroup fade;
         bool busy;
 
-        public static void Load(string sceneName) => GetInstance().StartLoad(sceneName);
+        /// <summary>True if the current level was restarted, not entered for the first time.</summary>
+        public static bool IsReload { get; private set; }
 
-        public static void Reload() => Load(SceneManager.GetActiveScene().name);
+        public static void Load(string sceneName) => GetInstance().StartLoad(sceneName, false);
+
+        public static void Reload() => GetInstance().StartLoad(SceneManager.GetActiveScene().name, true);
 
         static SceneLoader GetInstance()
         {
@@ -50,9 +53,10 @@ namespace Hopeless.Core
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
-        void StartLoad(string sceneName)
+        void StartLoad(string sceneName, bool reload)
         {
             if (busy) return;
+            IsReload = reload;
             StartCoroutine(LoadRoutine(sceneName));
         }
 
@@ -83,6 +87,10 @@ namespace Hopeless.Core
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => instance = null;
+        static void ResetStatics()
+        {
+            instance = null;
+            IsReload = false;
+        }
     }
 }

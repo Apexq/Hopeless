@@ -267,6 +267,7 @@ namespace Hopeless.EditorTools
 
             var brain = root.AddComponent<WhisperBrain>();
             Set(brain, "config", a.WhisperConfig);
+            Set(brain, "spottedClip", a.A("voice_alihan"));
 
             var visuals = root.AddComponent<EnemyVisuals>();
             WireVisuals(a, visuals, brain, body, eyes, icon, loop, null, null);

@@ -1,3 +1,4 @@
+using Hopeless.Audio;
 using Hopeless.Core;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ namespace Hopeless.AI.Whisper
     public class WhisperBrain : EnemyBrain
     {
         [SerializeField] WhisperConfig config;
+        [Tooltip("Whispers Alihan's name when it spots him.")]
+        [SerializeField] AudioClip spottedClip;
 
         public WhisperConfig Config => config;
         public override EnemyConfig BaseConfig => config;
@@ -57,6 +60,7 @@ namespace Hopeless.AI.Whisper
         {
             if (!Perception.CanSeePlayer || Time.time < nextPackCall) return;
             nextPackCall = Time.time + config.packCallCooldown;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfxAt(spottedClip, Position, 0.9f);
             NoiseSystem.Emit(Position, config.packCallRadius, NoiseType.Alert, gameObject, Perception.PlayerPosition);
         }
 

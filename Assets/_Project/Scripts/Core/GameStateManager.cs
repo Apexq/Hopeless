@@ -10,6 +10,8 @@ namespace Hopeless.Core
     {
         Playing,
         Paused,
+        /// <summary>Story pages are on screen (chapter opening or ending); the game is frozen.</summary>
+        Story,
         /// <summary>Hope reached zero. The "Biraz dinlen" screen is shown.</summary>
         Resting,
         LevelComplete,
@@ -43,12 +45,16 @@ namespace Hopeless.Core
         public bool IsFinalLevel => string.IsNullOrEmpty(nextSceneName);
 
         public event Action<GameState, GameState> OnStateChanged; // (previous, current)
+        /// <summary>The exit was reached and this level has an ending to show. Whoever shows it calls FinishLevel().</summary>
+        public event Action OnOutro;
 
         void Awake()
         {
             Instance = this;
             Time.timeScale = 1f;
         }
+
+        void Start() => GameProgress.Save(gameObject.scene.name);
 
         void OnEnable()
         {
@@ -81,8 +87,27 @@ namespace Hopeless.Core
         {
             if (State != GameState.Playing) return;
 
+            if (OnOutro == null) { FinishLevel(); return; }
+            SetState(GameState.Story);
+            OnOutro.Invoke();
+        }
+
+        public void BeginStory()
+        {
+            if (State == GameState.Playing) SetState(GameState.Story);
+        }
+
+        public void EndStory()
+        {
+            if (State == GameState.Story) SetState(GameState.Playing);
+        }
+
+        /// <summary>Goes to the next level, or to the victory screen after the last one.</summary>
+        public void FinishLevel()
+        {
             if (IsFinalLevel)
             {
+                GameProgress.Clear();
                 SetState(GameState.Victory);
             }
             else

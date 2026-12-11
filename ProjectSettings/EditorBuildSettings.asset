@@ -12,8 +12,14 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/Level1_Ev.unity
     guid: 5774708cd3a89a144b8169b34477ce26
   - enabled: 1
-    path: Assets/_Project/Scenes/Level2_Sokak.unity
-    guid: 24a6a99b661370541b69a9fa6f36acdc
+    path: Assets/_Project/Scenes/Level2_Okul.unity
+    guid: 473801ad53c88f648b77498f25722f41
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level3_Metro.unity
+    guid: 70bcd24aefde0bd46a8312a44b92f371
+  - enabled: 1
+    path: Assets/_Project/Scenes/Level4_Sokak.unity
+    guid: 907f566740b406f419af3d979aac026c
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
