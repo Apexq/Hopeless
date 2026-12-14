@@ -497,7 +497,11 @@ namespace Hopeless.EditorTools
             Set(prologue, "eceShadow", a.S("ece_shadow"));
             Set(prologue, "sparks", sparks);
             Set(prologue, "skidMarks", skid);
-            Set(prologue, "crashX", roadEnd - 6f);
+            // The side road of the crossroads: the ':' cells above the main road.
+            int mainRoadTop = map.Find('N')[0].y - 1;
+            float carX = (float)map.Find(':').Where(c => c.y < mainRoadTop).Average(c => c.x) + 0.5f;
+            Set(prologue, "carX", carX);
+            Set(prologue, "crashX", carX - 1f);
             Set(prologue, "headlight", headlight);
             Set(prologue, "headlightGlow", glow);
             Set(prologue, "shadowEyes", eyes);

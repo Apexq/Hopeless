@@ -79,10 +79,14 @@ namespace Hopeless.World
         [SerializeField] AudioSource rainSound;
         [Tooltip("The end of the road (x).")]
         [SerializeField] float roadEndX;
-        [Tooltip("The crossroads where the car hits the bike (x). The bike waits a few steps before it.")]
+        [Tooltip("The middle of the side road (x): the car comes down it.")]
+        [SerializeField] float carX;
+        [Tooltip("Where the car hits the bike (x), just before the side road's middle. The bike waits a few steps before it.")]
         [SerializeField] float crashX;
         [Tooltip("It slides away so it always stays this far in front of you.")]
         [SerializeField] float lead = 5f;
+        [Tooltip("You can never get closer than this: always one step too late.")]
+        [SerializeField] float minimumGap = 2.4f;
         [SerializeField] float slideSpeed = 3.8f;
         [Tooltip("If the player never reaches it, the crash comes anyway after this many seconds.")]
         [SerializeField] float dreamTimeout = 28f;
@@ -226,6 +230,7 @@ namespace Hopeless.World
                     story.ShowStory(dreamLines[1]);
                 }
                 bike.x = Mathf.MoveTowards(bike.x, target, slideSpeed * Time.deltaTime);
+                bike.x = Mathf.Min(Mathf.Max(bike.x, me.x + minimumGap), WaitX); // even a dash never reaches it
                 motorbike.transform.position = bike;
 
                 // The engine idles: the headlight trembles with it, and it is louder up close.
@@ -251,16 +256,20 @@ namespace Hopeless.World
             float roadY = motorbike.transform.position.y;
 
             // a) "Alihan... yavaşla." Ece's voice alone; the bike stays just out of reach.
+            //    If he still pushes on until the bike has no room left, it takes off right then.
             if (music != null) music.SetMusicDuck(0.15f);
             engine.volume *= 0.5f;
             Voice(warningWords, warningVoice, 1f, 0.3f);
+            float lastWait = crashX - 4f;
             for (float t = 0f; t < 3.3f; t += Time.deltaTime)
             {
                 HoldHope(dreamHope);
                 LookAtCrash();
                 Vector3 p = motorbike.transform.position;
-                p.x = Mathf.MoveTowards(p.x, Mathf.Clamp(player.transform.position.x + 1.8f, p.x, WaitX + 1f), slideSpeed * Time.deltaTime);
+                float me = player.transform.position.x;
+                p.x = Mathf.Min(Mathf.Max(p.x, me + minimumGap), lastWait);
                 motorbike.transform.position = p;
+                if (p.x >= lastWait && me > p.x - minimumGap) break;
                 yield return null;
             }
 
@@ -279,8 +288,14 @@ namespace Hopeless.World
                 LookAtCrash();
                 float k = t / run;
                 Vector3 p = motorbike.transform.position;
-                p.x = Mathf.Lerp(launchX, crashX, Mathf.Pow(k, 1.6f)); // faster and faster
+                p.x = Mathf.Lerp(launchX, crashX, Mathf.Pow(k, 1.3f)); // faster and faster
+                p.x = Mathf.Min(Mathf.Max(p.x, player.transform.position.x + minimumGap), crashX); // still out of reach
                 motorbike.transform.position = p;
+                if (p.x >= crashX)                    // pushed all the way to the crossroads: the car is there now
+                {
+                    if (!braked) Say(brakes, 0.8f);
+                    break;
+                }
                 PlaceCar(roadY + Mathf.Lerp(9f, 0.6f, k), 1f);         // the car reaches the road at the impact
                 if (!honked && t > 0.3f) { honked = true; Say(horn, 0.8f); }
                 if (!braked && t > 0.8f) { braked = true; Say(brakes, 0.8f); }
@@ -317,7 +332,7 @@ namespace Hopeless.World
                 bike.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -150f, eased)); // spinning as it slides
                 bike.localScale = Vector3.Lerp(standing, fallen, Mathf.Clamp01(k * 5f));
                 emission.rateOverTime = sparkRate * (1f - k);
-                PlaceCar(roadY + Mathf.Lerp(0.6f, -9f, Mathf.Clamp01(k * 1.4f)), 1f - k); // the car is gone
+                PlaceCar(roadY + Mathf.Lerp(0.6f, -7.5f, Mathf.Clamp01(k * 1.4f)), 1f - k); // the car drives on
                 bool on = Random.value > 0.25f;
                 headlight.intensity = on ? baseHeadlight : baseHeadlight * 0.2f;
                 headlightGlow.enabled = on;
@@ -344,18 +359,18 @@ namespace Hopeless.World
             yield return Hold(0.8f);
         }
 
-        /// <summary>The car's headlights cross the road just ahead of the crossroads.</summary>
+        /// <summary>The car's headlights, coming down the side road of the crossroads.</summary>
         void PlaceCar(float y, float alpha)
         {
             for (int i = 0; i < carLights.Length; i++)
             {
-                carLights[i].transform.position = new Vector3(crashX + 0.9f + (i == 0 ? -0.45f : 0.45f), y, 0f);
+                carLights[i].transform.position = new Vector3(carX + (i == 0 ? -0.45f : 0.45f), y, 0f);
                 carLights[i].transform.localScale = Vector3.one * 3.2f;
                 Color c = carLights[i].color;
                 c.a = alpha;
                 carLights[i].color = c;
             }
-            carLight.transform.position = new Vector3(crashX + 0.9f, y, 0f);
+            carLight.transform.position = new Vector3(carX, y, 0f);
             carLight.intensity = 3.5f * alpha;
         }
 

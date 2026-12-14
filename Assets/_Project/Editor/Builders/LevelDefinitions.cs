@@ -85,14 +85,16 @@ namespace Hopeless.EditorTools
         // =====================================================================
         public static LevelDefinition Home()
         {
-            var m = new LevelLayout(40, 38);
+            var m = new LevelLayout(40, 50);
 
             // Bedroom (start): carpet, a lit lamp, the first message.
             m.Fill(1, 1, 8, 7, ',').Put(6, 2, 'l').Put(3, 4, 'P').Put(5, 4, '1').Put(2, 6, 'S').Put(2, 3, 'Z');
 
-            // The nightmare: the same hallway, but it never ends. Walled off and far enough below the house
-            // that the camera never shows both; only the opening scene uses it.
-            m.Fill(2, 33, 36, 3, ':').Put(3, 34, 'N').Put(11, 34, 'G');
+            // The nightmare: a wet road at night with a crossroads (the side road runs down to the map edge),
+            // where the car comes from. Walled off and far enough below the house that the camera never shows
+            // both; only the opening scene uses it.
+            m.Fill(2, 41, 36, 3, ':').Put(3, 42, 'N').Put(11, 42, 'G');
+            m.Fill(29, 33, 3, 17, ':');
 
             // Hallway with a broken floor (1-wide pit) - learn to dash.
             m.Fill(10, 3, 21, 3, '.').Put(9, 4, '.').Fill(15, 3, 1, 3, 'O').Put(12, 4, '2');
