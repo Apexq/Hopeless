@@ -35,6 +35,7 @@ namespace Hopeless.EditorTools
         public float AmbientIntensity = 0.16f;
         public float[] AmbientColor = { 0.45f, 0.5f, 0.85f };
         public bool Dawn;                 // light slowly turns to morning as you progress
+        public NightmareScene Nightmare;  // only the first level opens with one
 
         // --- story ---
         public string ChapterTitle;
@@ -51,6 +52,15 @@ namespace Hopeless.EditorTools
             Enemies.Add(new EnemySpawn(type, x, y, route));
             return this;
         }
+    }
+
+    /// <summary>Texts of the playable nightmare the game opens with (see NightmarePrologue).</summary>
+    public class NightmareScene
+    {
+        public string[] Lines;      // [0] at the start, [1] when the grandfather slips away, [2] when his light goes out
+        public string GrandpaVoice; // said in the grandfather's whisper
+        public string ShadowVoice;  // what the darkness answers
+        public string WakeLine;     // first thought after waking up
     }
 
     public static class LevelDefinitions
@@ -73,10 +83,14 @@ namespace Hopeless.EditorTools
         // =====================================================================
         public static LevelDefinition Home()
         {
-            var m = new LevelLayout(40, 24);
+            var m = new LevelLayout(40, 38);
 
             // Bedroom (start): carpet, a lit lamp, the first message.
-            m.Fill(1, 1, 8, 7, ',').Put(6, 2, 'l').Put(3, 4, 'P').Put(5, 4, '1').Put(2, 6, 'S');
+            m.Fill(1, 1, 8, 7, ',').Put(6, 2, 'l').Put(3, 4, 'P').Put(5, 4, '1').Put(2, 6, 'S').Put(2, 3, 'Z');
+
+            // The nightmare: the same hallway, but it never ends. Walled off and far enough below the house
+            // that the camera never shows both; only the opening scene uses it.
+            m.Fill(2, 33, 36, 3, ':').Put(3, 34, 'N').Put(11, 34, 'G');
 
             // Hallway with a broken floor (1-wide pit) - learn to dash.
             m.Fill(10, 3, 21, 3, '.').Put(9, 4, '.').Fill(15, 3, 1, 3, 'O').Put(12, 4, '2');
@@ -110,14 +124,22 @@ namespace Hopeless.EditorTools
                 WaveInterval = 45f,
                 AmbientIntensity = 0.16f,
                 ChapterTitle = "1. Bölüm: Ev",
+                Nightmare = new NightmareScene
+                {
+                    Lines = new[] { "Dede...? Sen misin?", "Dede, bekle! Gitme!", "DEDE!" },
+                    GrandpaVoice = "Korkma Alihan. Sabah olacak.",
+                    ShadowVoice = "Sabah olmayacak.",
+                    WakeLine = "...Rüyaydı. Yine aynı rüya.",
+                },
                 IntroPages = new[]
                 {
+                    "Hep aynı rüya.\nDedem koridorun sonunda, elinde o eski fenerle bekliyor. Ben koştukça uzaklaşıyor.\n\nSonra fener sönüyor. Ve karanlık bana dedemin sesiyle konuşuyor.",
                     "Ben küçükken elektrikler sık kesilirdi.\nDedem her seferinde aynı eski feneri yakar, aynı şeyi söylerdi:\n\n\"Korkma Alihan. Sabah olacak.\"",
                     "Dedemi geçen kış kaybettik.\nBaharda sınavım kötü geçti. Herkes bir yere gitti, ben kaldım.\n\nTelefonlara çıkmamaya başladım. Önce bir gün. Sonra bir hafta. Sonra üç ay.",
-                    "Saat 03:00. Annem gece nöbetinde. Ev sessiz olmalıydı.\n\nAma karanlıkta biri fısıldıyor.\nVe sesi benim sesime çok benziyor.",
+                    "Saat 03:00. Annem gece nöbetinde. Ter içinde uyandım ama karanlık uyanmadı.\n\nHâlâ biri fısıldıyor.\nVe sesi benim sesime çok benziyor.",
                 },
                 WhisperLines = new[] { "Yalnızsın...", "Yine yapamadın.", "Kimse aramaz artık.", "Geri dön, saklan.", "Geç kaldın.", "Seni duyan yok." },
-                IntroLines = new[] { "Yine uyuyamıyorum.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
+                IntroLines = new[] { "Kalbim hâlâ küt küt atıyor. Artık uyuyamam.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
                 MemoryTexts = new[]
                 {
                     "Bir fotoğraf: Ece ve ben, geçen yaz, sahilde. Gülüyormuşum. Bu da bendim.",

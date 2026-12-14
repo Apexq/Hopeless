@@ -13,6 +13,7 @@ namespace Hopeless.EditorTools
     ///   M  memory          S  message          D  door         E  exit
     ///   B  pushable box    O  pit              C  cat
     ///   T  table/bench     g  glass            b  bush
+    ///   Z  bed (top cell)  :  nightmare floor  N  nightmare start   G  grandfather (nightmare)
     ///   1-9 tutorial hint (3x3 trigger, the cell itself is floor)
     /// Enemies are listed separately in LevelDefinition (with their patrol routes).
     /// </summary>
@@ -44,7 +45,7 @@ namespace Hopeless.EditorTools
 
         public LevelLayout Put(int x, int y, char c) => Fill(x, y, 1, 1, c);
 
-        public static bool IsFloorChar(char c) => c == '.' || c == ',' || c == ';';
+        public static bool IsFloorChar(char c) => c == '.' || c == ',' || c == ';' || c == ':';
         public bool IsEmpty(int x, int y) => this[x, y] == ' ';
 
         /// <summary>
@@ -107,7 +108,7 @@ namespace Hopeless.EditorTools
         public bool IsWalkable(int x, int y)
         {
             char c = this[x, y];
-            return c != ' ' && c != '#' && c != 'T' && c != 'g' && c != 'b' && c != 'O';
+            return c != ' ' && c != '#' && c != 'T' && c != 'g' && c != 'b' && c != 'O' && c != 'Z';
         }
 
         /// <summary>Text dump with walls drawn, handy for checking a map in the Console.</summary>

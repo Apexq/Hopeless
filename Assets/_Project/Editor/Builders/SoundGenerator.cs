@@ -42,6 +42,11 @@ namespace Hopeless.EditorTools
                 ["meow"] = Meow(),
                 ["ui_select"] = Tick(1200f, 0.05f, 0.25f),
                 ["ui_press"] = Bells(new[] { 660f, 990f }, 0.05f, 0.25f),
+                // the opening nightmare
+                ["music_nightmare"] = MusicNightmare(),
+                ["nightmare_sting"] = Sting(5f),
+                ["lantern_out"] = LanternOut(),
+                ["wake_gasp"] = WakeGasp(),
             };
 
             // The voices: every whispered line of every level, the shadows calling his name, and the crowd loop.
@@ -54,6 +59,11 @@ namespace Hopeless.EditorTools
                 }
             sounds["voice_alihan"] = WhisperSynth.Speak("Alihan", 77, 1.5f, 0.85f);
             sounds["whisper_crowd"] = WhisperSynth.Crowd(allLines.ToArray(), 14f);
+
+            // The nightmare: the grandfather (older, deeper, slower), then the darkness answering in a stretched voice.
+            NightmareScene dream = LevelDefinitions.Home().Nightmare;
+            sounds["voice_grandpa"] = WhisperSynth.Speak(dream.GrandpaVoice, 501, 1.1f, 1.08f);
+            sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
 
             foreach (var kv in sounds) WriteWav($"{Folder}/{kv.Key}.wav", kv.Value);
             AssetDatabase.Refresh();
@@ -128,6 +138,46 @@ namespace Hopeless.EditorTools
 
         static float Note(int midi) => 440f * Mathf.Pow(2f, (midi - 69) / 12f);
 
+        /// <summary>Low-pass for loops: filters two copies back to back and keeps the second, so the end flows into the start.</summary>
+        static void PeriodicLowPass(float[] b, float cutoff)
+        {
+            var twice = new float[b.Length * 2];
+            b.CopyTo(twice, 0);
+            b.CopyTo(twice, b.Length);
+            LowPass(twice, _ => cutoff);
+            Array.Copy(twice, b.Length, b, 0, b.Length);
+        }
+
+        /// <summary>Plays a sound slower (lower and longer), by reading it with a smaller step.</summary>
+        static float[] Slow(float[] b, float speed)
+        {
+            var result = new float[(int)(b.Length / speed)];
+            for (int i = 0; i < result.Length; i++)
+            {
+                float pos = i * speed;
+                int a = Mathf.Min((int)pos, b.Length - 2);
+                result[i] = Mathf.Lerp(b[a], b[a + 1], pos - a);
+            }
+            Normalize(result, 0.85f);
+            return result;
+        }
+
+        /// <summary>Two-pole resonator: lets a narrow band around a frequency through (a "formant" of a breath).</summary>
+        struct Band
+        {
+            float y1, y2;
+
+            public float Run(float x, float freq, float bandwidth)
+            {
+                float r = Mathf.Exp(-Mathf.PI * bandwidth / Rate);
+                float angle = 2f * Mathf.PI * freq / Rate;
+                float y = (1f - r) * 2f * Mathf.Sin(angle) * x + 2f * r * Mathf.Cos(angle) * y1 - r * r * y2;
+                y2 = y1;
+                y1 = y;
+                return y;
+            }
+        }
+
         // ---------------- music ----------------
 
         static float[] MusicNight()
@@ -171,6 +221,140 @@ namespace Hopeless.EditorTools
 
             LowPass(b, _ => 3500f);
             Normalize(b, 0.8f);
+            return b;
+        }
+
+        /// <summary>
+        /// The nightmare loop (20 s): three low tones that beat against each other, two high tones a
+        /// half step apart, a cold wind and far metallic hits. Every frequency fits a whole number of
+        /// cycles into 20 s, so the loop has no seam.
+        /// </summary>
+        static float[] MusicNightmare()
+        {
+            const float length = 20f;
+            float[] drone = Buffer(length), wind = Buffer(length), b = Buffer(length);
+            float[] low = { 55f, 58.25f, 82.4f };
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                for (int v = 0; v < low.Length; v++)
+                {
+                    float s = 0f;
+                    for (int h = 1; h <= 6; h++) s += Sine(low[v] * h, t) / h;
+                    drone[i] += s * (0.6f + 0.4f * Sine((v + 1) / length, t));
+                }
+                b[i] = (Sine(1244.5f, t) + Sine(1318.5f, t)) * 0.02f * (0.5f + 0.5f * Sine(2f / length, t));
+                wind[i] = Noise() * (0.5f + 0.5f * Sine(1f / length, t));
+            }
+            PeriodicLowPass(drone, 700f);
+            PeriodicLowPass(wind, 380f);
+            Normalize(drone, 0.5f);
+            Normalize(wind, 0.3f);
+
+            float[] partials = { 311f, 523f, 847f, 1290f, 1873f };
+            foreach (float hit in new[] { 3.2f, 11.7f, 16.1f })
+                for (int i = 0; i < Rate * 4; i++)
+                {
+                    float t = i / (float)Rate;
+                    float s = 0f;
+                    for (int k = 0; k < partials.Length; k++) s += Sine(partials[k] * (1f - 0.01f * t), t) / (k + 1);
+                    AddWrapped(b, (int)(hit * Rate) + i, s * Mathf.Exp(-t * 1.4f) * Mathf.Min(1f, t * 300f) * 0.12f);
+                }
+
+            for (int i = 0; i < b.Length; i++) b[i] += drone[i] + wind[i];
+            Normalize(b, 0.75f);
+            return b;
+        }
+
+        /// <summary>
+        /// The rising sting of the nightmare: six close tones slide up an octave, shaking faster and
+        /// faster, over a rising wind. It ends at full volume with no fade - the cut is the wake-up.
+        /// </summary>
+        static float[] Sting(float seconds)
+        {
+            float[] tones = Buffer(seconds), riser = Buffer(seconds), b = Buffer(seconds);
+            float[] start = { 220f, 233f, 311f, 330f, 466f, 494f };
+            var phase = new float[start.Length];
+            Band band = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / seconds;
+                float tremolo = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * (4f + 10f * k) * t);
+                for (int v = 0; v < start.Length; v++)
+                {
+                    phase[v] += start[v] * Mathf.Pow(2f, k) / Rate;
+                    tones[i] += Mathf.Sin(2f * Mathf.PI * phase[v]);
+                }
+                tones[i] *= tremolo;
+                riser[i] = band.Run(Noise(), 300f * Mathf.Pow(16f, k), 400f + 1500f * k);
+            }
+            Normalize(tones, 0.6f);
+            Normalize(riser, 0.5f);
+            for (int i = 0; i < b.Length; i++)
+                b[i] = (tones[i] + riser[i]) * Mathf.Pow(i / (float)b.Length, 2.5f);
+            Normalize(b, 0.95f);
+            int tail = (int)(0.004f * Rate);
+            for (int i = 0; i < tail; i++) b[b.Length - 1 - i] *= i / (float)tail;
+            return b;
+        }
+
+        /// <summary>The grandfather's lantern going out: sparse crackles, a soft thump and a glass tick.</summary>
+        static float[] LanternOut()
+        {
+            float[] b = Buffer(0.9f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / 0.9f;
+                if (Rng.NextDouble() < 0.004 * (1f - k) * (1f - k))
+                {
+                    float spark = Noise();
+                    for (int j = 0; j < 60 && i + j < b.Length; j++) b[i + j] += spark * Mathf.Exp(-j / 12f);
+                }
+                b[i] += Sine(70f, t) * Mathf.Exp(-t * 9f) * 0.6f;
+                if (t > 0.05f) b[i] += Sine(3100f, t) * Mathf.Exp(-(t - 0.05f) * 60f) * 0.3f;
+            }
+            LowPass(b, _ => 4000f);
+            Normalize(b, 0.7f);
+            FadeEdges(b, 0.003f);
+            return b;
+        }
+
+        /// <summary>
+        /// Waking up: one sharp gasp, then panting that slowly calms down. Each breath is noise sent
+        /// through two resonators (the mouth shape): breathing in sounds like "hi", breathing out like "ha".
+        /// </summary>
+        static float[] WakeGasp()
+        {
+            float[] b = Buffer(5.6f);
+            (float start, float seconds, float volume, bool inhale)[] breaths =
+            {
+                (0.00f, 0.50f, 1.00f, true),
+                (0.62f, 0.42f, 0.75f, false), (1.12f, 0.34f, 0.60f, true),
+                (1.55f, 0.45f, 0.60f, false), (2.10f, 0.36f, 0.50f, true),
+                (2.55f, 0.50f, 0.50f, false), (3.20f, 0.40f, 0.42f, true),
+                (3.70f, 0.60f, 0.42f, false), (4.50f, 0.45f, 0.30f, true),
+                (5.00f, 0.55f, 0.30f, false),
+            };
+            foreach (var breath in breaths)
+            {
+                Band f1 = default, f2 = default;
+                float previous = 0f;
+                int from = (int)(breath.start * Rate), length = (int)(breath.seconds * Rate);
+                float attack = breath.start == 0f ? 14f : 5f; // the first gasp hits hard
+                for (int i = 0; i < length && from + i < b.Length; i++)
+                {
+                    float k = i / (float)length;
+                    float env = Mathf.Min(1f, k * attack) * Mathf.Min(1f, (1f - k) * 4f);
+                    float x = Noise();
+                    float hiss = x - previous;
+                    previous = x;
+                    float y = breath.inhale
+                        ? f1.Run(x, 500f + 200f * k, 300f) + 0.7f * f2.Run(x, 1700f + 300f * k, 390f) + 0.1f * hiss
+                        : f1.Run(x, 700f - 150f * k, 250f) + 0.7f * f2.Run(x, 1150f - 150f * k, 320f) + 0.05f * hiss;
+                    b[from + i] += y * env * breath.volume;
+                }
+            }
+            Normalize(b, 0.9f);
             return b;
         }
 

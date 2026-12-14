@@ -225,6 +225,11 @@ namespace Hopeless.EditorTools
             foreach (var kv in def.Hints)
                 foreach (var c in map.Find(kv.Key)) Hint(world, c, kv.Value, hints);
 
+            SpriteRenderer bed = null;
+            foreach (var c in map.Find('Z')) bed = Bed(a, world, c);
+            if (def.Nightmare != null)
+                BuildNightmare(a, def, map, player, refs, follow, global, intro, bed);
+
             var enemies = new GameObject("Enemies").transform;
             foreach (EnemySpawn e in def.Enemies) Enemy(a, enemies, e, playerRefs);
 
@@ -294,7 +299,8 @@ namespace Hopeless.EditorTools
             }
         }
 
-        static string FloorTile(LevelDefinition def, char c) => c == ',' ? def.FloorAlt : c == ';' ? def.FloorGrass : def.FloorMain;
+        static string FloorTile(LevelDefinition def, char c) =>
+            c == ',' ? def.FloorAlt : c == ';' ? def.FloorGrass : c == ':' ? "floor_void" : def.FloorMain;
 
         static Tilemap NewTilemap(GameAssets a, GameObject grid, string name, int order, int layer)
         {
@@ -389,6 +395,99 @@ namespace Hopeless.EditorTools
             sr.sprite = a.S(sprite);
             sr.sharedMaterial = a.SpriteLit;
             go.AddComponent<BoxCollider2D>().size = new Vector2(size, size);
+        }
+
+        /// <summary>Alihan's bed: 1x2 tiles, its top at cell c. Solid, so you walk around it.</summary>
+        static SpriteRenderer Bed(GameAssets a, Transform parent, (int x, int y) c)
+        {
+            var go = new GameObject("Bed") { layer = Layer("Obstacles") };
+            go.transform.SetParent(parent, false);
+            go.transform.position = WorldOf(c) + new Vector3(0f, -0.5f, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = a.S("bed");
+            sr.sharedMaterial = a.SpriteLit;
+            sr.sortingOrder = -10; // under the player standing next to it
+            go.AddComponent<BoxCollider2D>().size = new Vector2(0.85f, 1.8f);
+            return sr;
+        }
+
+        /// <summary>
+        /// The playable nightmare the game opens with: the grandfather with his lantern at 'G' in the
+        /// walled-off hallway (':' floor), the player starting at 'N', and the NightmarePrologue that runs it.
+        /// </summary>
+        static void BuildNightmare(GameAssets a, LevelDefinition def, LevelLayout map, GameObject player,
+                                   UIFactory.GameRefs refs, CameraFollow2D follow, Light2D global, LevelIntro intro, SpriteRenderer bed)
+        {
+            var root = new GameObject("Nightmare");
+            var start = new GameObject("Dream Start").transform;
+            start.SetParent(root.transform, false);
+            start.position = WorldOf(map.Find('N')[0]);
+
+            var grandpa = new GameObject("Grandfather");
+            grandpa.transform.SetParent(root.transform, false);
+            grandpa.transform.position = WorldOf(map.Find('G')[0]);
+            var body = grandpa.AddComponent<SpriteRenderer>();
+            body.sprite = a.S("grandpa");
+            body.sharedMaterial = a.SpriteLit;
+            Light2D lantern = PrefabFactory.PointLight(grandpa, "Lantern", new Color(1f, 0.72f, 0.38f), 1.4f, 3.8f, 0.4f, new Vector3(0.3f, -0.15f, 0f));
+
+            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            var glow = new GameObject("Lantern Glow").AddComponent<SpriteRenderer>();
+            glow.transform.SetParent(grandpa.transform, false);
+            glow.transform.localPosition = new Vector3(0.3f, -0.15f, 0f);
+            glow.transform.localScale = Vector3.one * 1.6f;
+            glow.sprite = a.S("particle_soft");
+            glow.color = new Color(1f, 0.75f, 0.4f, 0.55f);
+            glow.sharedMaterial = a.SpriteUnlit;
+            glow.sortingLayerID = top;
+            glow.sortingOrder = 1001; // above the darkness, like a far light in fog
+
+            var eyes = new GameObject("Eyes").AddComponent<SpriteRenderer>();
+            eyes.transform.SetParent(grandpa.transform, false);
+            eyes.sprite = a.S("grandpa_eyes");
+            eyes.sharedMaterial = a.SpriteUnlit;
+            eyes.sortingLayerID = top;
+            eyes.sortingOrder = 1001;
+            eyes.enabled = false;
+
+            float hallwayEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
+            NightmareScene text = def.Nightmare;
+            var prologue = root.AddComponent<NightmarePrologue>();
+            Set(prologue, "player", player.GetComponent<PlayerMotor>());
+            Set(prologue, "hope", refs.Hope);
+            Set(prologue, "input", refs.Input);
+            Set(prologue, "playerSprite", player.transform.Find("Sprite").GetComponent<SpriteRenderer>());
+            Set(prologue, "cameraFollow", follow);
+            Set(prologue, "globalLight", global);
+            Set(prologue, "wave", refs.Wave);
+            Set(prologue, "story", refs.Collection);
+            Set(prologue, "chapterPages", refs.StoryCard);
+            Set(prologue, "levelIntro", intro);
+            Set(prologue, "hiddenHud", refs.DreamHiddenHud);
+            Set(prologue, "screenFlash", refs.ScreenFlash);
+            Set(prologue, "dreamStart", start);
+            Set(prologue, "grandpa", body);
+            Set(prologue, "grandpaShadow", a.S("grandpa_shadow"));
+            Set(prologue, "lantern", lantern);
+            Set(prologue, "lanternGlow", glow);
+            Set(prologue, "grandpaEyes", eyes);
+            Set(prologue, "hallwayEndX", hallwayEnd);
+            Set(prologue, "shadowFrames", new[] { a.S("whisper_0"), a.S("whisper_1"), a.S("whisper_2") });
+            Set(prologue, "shadowEyes", a.S("whisper_eyes"));
+            Set(prologue, "litMaterial", a.SpriteLit);
+            Set(prologue, "unlitMaterial", a.SpriteUnlit);
+            Set(prologue, "bed", bed);
+            Set(prologue, "bedSleeping", a.S("bed_sleeping"));
+            Set(prologue, "bedEmpty", a.S("bed"));
+            Set(prologue, "dreamLines", text.Lines);
+            Set(prologue, "wakeLine", text.WakeLine);
+            Set(prologue, "dreamMusic", a.A("music_nightmare"));
+            Set(prologue, "levelMusic", a.A("music_night"));
+            Set(prologue, "grandpaVoice", a.A("voice_grandpa"));
+            Set(prologue, "shadowVoice", a.A("voice_nightmare"));
+            Set(prologue, "lanternOut", a.A("lantern_out"));
+            Set(prologue, "sting", a.A("nightmare_sting"));
+            Set(prologue, "wakeGasp", a.A("wake_gasp"));
         }
 
         static void Hint(Transform parent, (int x, int y) c, string text, HintPanel panel)

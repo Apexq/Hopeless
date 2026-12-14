@@ -89,7 +89,7 @@ namespace Hopeless.EditorTools
 
         static void CreateTiles(GameAssets a)
         {
-            string[] floors = { "floor_wood", "floor_carpet", "floor_asphalt", "floor_sidewalk", "floor_grass", "floor_school", "floor_metro", "pit_floor", "pit_street" };
+            string[] floors = { "floor_wood", "floor_carpet", "floor_asphalt", "floor_sidewalk", "floor_grass", "floor_school", "floor_metro", "floor_void", "pit_floor", "pit_street" };
             string[] walls = { "wall_interior", "wall_brick", "wall_metro" };
             foreach (string f in floors) a.Tiles[f] = MakeTile(a, f, Tile.ColliderType.None);
             foreach (string w in walls) a.Tiles[w] = MakeTile(a, w, Tile.ColliderType.Grid);

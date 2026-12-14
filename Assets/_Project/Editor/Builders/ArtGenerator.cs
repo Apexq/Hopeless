@@ -35,6 +35,7 @@ namespace Hopeless.EditorTools
             Add("wall_interior", WallInterior());
             Add("wall_metro", WallMetro());
             Add("wall_brick", WallBrick());
+            Add("floor_void", FloorVoid());
             Add("pit_floor", PitTile(Rgb(80, 66, 58)));
             Add("pit_street", PitTile(Rgb(70, 72, 78)));
 
@@ -52,6 +53,11 @@ namespace Hopeless.EditorTools
             Add("memory_photo", Photo());
             Add("message_phone", Phone());
             Add("cat_0", Cat(0));
+            Add("bed", Bed(false));
+            Add("bed_sleeping", Bed(true));
+            Add("grandpa", Grandpa(false));
+            Add("grandpa_shadow", Grandpa(true));
+            Add("grandpa_eyes", GrandpaEyes());
             Add("cat_1", Cat(1));
 
             // ---- player (normal and "heavy" versions) ----
@@ -124,6 +130,18 @@ namespace Hopeless.EditorTools
             p.FillNoise(Rgb(66, 84, 96), 0.02f);
             for (int y = 2; y < 16; y += 4)
             for (int x = (y / 4) % 2 * 2; x < 16; x += 4) p.Set(x, y, Rgb(86, 104, 116));
+            return p;
+        }
+
+        /// <summary>The nightmare floor: the same wooden planks as home, but dark and cracked with red.</summary>
+        static PixelPainter FloorVoid()
+        {
+            var p = new PixelPainter(16, 16, 13);
+            p.FillNoise(Rgb(44, 32, 36), 0.03f);
+            for (int y = 0; y < 16; y += 4) p.Rect(0, y, 16, 1, Rgb(30, 22, 26));
+            p.Line(2, 3, 7, 9, Rgb(112, 30, 38));
+            p.Line(7, 9, 6, 14, Rgb(112, 30, 38));
+            p.Line(7, 9, 13, 11, Rgb(86, 26, 32));
             return p;
         }
 
@@ -256,6 +274,68 @@ namespace Hopeless.EditorTools
             p.Rect(12, 13, 2, 2, Rgb(60, 44, 34));
             p.Rect(5, 5, 3, 2, Rgb(200, 190, 170)); // a cup
             p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Alihan's bed (1x2 tiles), seen from above. Sleeping: his head on the pillow, the blanket over him.</summary>
+        static PixelPainter Bed(bool sleeping)
+        {
+            var p = new PixelPainter(16, 32, 22);
+            Color wood = Rgb(110, 78, 56), woodDark = Rgb(84, 58, 42), sheet = Rgb(206, 206, 216),
+                  blanket = Rgb(66, 86, 136), stripe = Rgb(84, 106, 158);
+            p.Rect(0, 0, 16, 32, wood);
+            p.Rect(0, 0, 16, 4, woodDark);                 // headboard
+            p.Rect(0, 29, 16, 3, woodDark);                // footboard
+            p.Rect(1, 4, 14, 25, sheet);
+            p.Rect(3, 5, 10, 5, Rgb(228, 228, 236));       // pillow
+            int top = sleeping ? 11 : 19;                  // thrown back after waking up
+            p.Rect(1, top, 14, 29 - top, blanket);
+            for (int y = top + 3; y < 29; y += 4) p.Rect(1, y, 14, 1, stripe);
+            p.Rect(1, top, 14, 2, Rgb(222, 222, 232));     // folded edge
+            if (sleeping)
+            {
+                p.Ellipse(8, 19, 4.5f, 8f, stripe);       // his body under the blanket
+                p.Circle(8, 8, 3f, Rgb(232, 192, 160));    // face
+                p.Rect(5, 5, 7, 2, Rgb(52, 40, 44));       // hair
+                p.Set(5, 7, Rgb(52, 40, 44));
+                p.Rect(6, 8, 2, 1, Rgb(90, 60, 60));       // closed eyes
+                p.Rect(9, 8, 2, 1, Rgb(90, 60, 60));
+            }
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>The grandfather with his old lantern; the shadow version is what he turns into in the dream.</summary>
+        static PixelPainter Grandpa(bool shadow)
+        {
+            var p = new PixelPainter(16, 16, 23);
+            Color skin = Rgb(226, 186, 156), hair = Rgb(196, 196, 202), cardigan = Rgb(150, 118, 86),
+                  cardiganDark = Rgb(118, 92, 68), pants = Rgb(84, 70, 60), shoe = Rgb(40, 32, 30);
+            p.Rect(6, 12, 2, 3, pants); p.Rect(6, 15, 2, 1, shoe);
+            p.Rect(9, 12, 2, 3, pants); p.Rect(9, 15, 2, 1, shoe);
+            p.Rect(5, 7, 7, 6, cardigan);
+            p.Rect(8, 7, 1, 6, cardiganDark);              // buttons line
+            p.Rect(4, 8, 1, 4, cardiganDark);
+            p.Rect(12, 8, 1, 3, cardiganDark);
+            p.Circle(8.5f, 4, 3.2f, skin);
+            p.Rect(5, 1, 7, 1, hair);
+            p.Set(5, 2, hair); p.Set(5, 3, hair); p.Set(12, 2, hair); p.Set(12, 3, hair);
+            p.Rect(7, 5, 4, 1, hair);                      // moustache
+            p.Set(7, 4, Rgb(40, 30, 30)); p.Set(10, 4, Rgb(40, 30, 30));
+            // the lantern in his right hand
+            p.Rect(13, 9, 1, 1, Rgb(60, 50, 40));
+            p.Rect(12, 10, 3, 4, Rgb(60, 50, 40));
+            p.Rect(13, 11, 1, 2, Rgb(255, 214, 110));
+            p.Outline(Outline);
+            if (shadow) p.Tint(c => new Color(0.08f, 0.05f, 0.13f, c.a * 0.95f));
+            return p;
+        }
+
+        static PixelPainter GrandpaEyes()
+        {
+            var p = new PixelPainter(16, 16, 24);
+            p.Set(7, 4, Rgb(255, 225, 225));
+            p.Set(10, 4, Rgb(255, 225, 225));
             return p;
         }
 

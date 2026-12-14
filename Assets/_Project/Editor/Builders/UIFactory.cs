@@ -24,7 +24,8 @@ namespace Hopeless.EditorTools
         static readonly Color Accent = new Color(1f, 0.84f, 0.45f);
         static readonly Color Dim = new Color(0.65f, 0.63f, 0.7f);
 
-        public struct GameRefs
+        /// <summary>Scene objects the UI needs (in), and UI parts other builders need back (out).</summary>
+        public class GameRefs
         {
             public HopeSystem Hope;
             public CollectionTracker Collection;
@@ -38,6 +39,11 @@ namespace Hopeless.EditorTools
             public DespairWhispers Whispers;
             public PlayerInputReader Input;
             public Camera Camera;
+
+            // filled in by BuildGameUI
+            public StoryCardUI StoryCard;
+            public Image ScreenFlash;
+            public GameObject[] DreamHiddenHud;
         }
 
         static void Init(GameAssets a)
@@ -197,7 +203,13 @@ namespace Hopeless.EditorTools
             Set(menus, "settings", settings);
             Set(menus, "hudRoot", hud.gameObject);
 
-            BuildStoryCard(canvas.transform, r.GameState, def);
+            r.StoryCard = BuildStoryCard(canvas.transform, r.GameState, def);
+            r.DreamHiddenHud = new[] { hopeGroup.gameObject, clock.gameObject, clockHint.gameObject, flareBg.gameObject, flareLabel.gameObject };
+
+            // Full-screen colour for the nightmare's fade in and white flash. Last child: above everything.
+            r.ScreenFlash = NewImage(canvas.transform, "Screen Flash", Color.clear, a.S("ui_white"));
+            Stretch(r.ScreenFlash.rectTransform);
+            r.ScreenFlash.raycastTarget = false;
             return hint;
         }
 
@@ -231,7 +243,7 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>Full-screen chapter pages. Added last, so it covers everything else.</summary>
-        static void BuildStoryCard(Transform canvas, GameStateManager gameState, LevelDefinition def)
+        static StoryCardUI BuildStoryCard(Transform canvas, GameStateManager gameState, LevelDefinition def)
         {
             UIPanel panel = MenuPanel(canvas, "Story Card", def.ChapterTitle, null, out RectTransform column, new Color(0.01f, 0.01f, 0.025f, 1f));
             panel.GetComponent<Image>().raycastTarget = true;
@@ -249,6 +261,7 @@ namespace Hopeless.EditorTools
             Set(card, "chapterTitle", def.ChapterTitle);
             Set(card, "introPages", def.IntroPages);
             Set(card, "outroPages", def.OutroPages);
+            return card;
         }
 
         // =====================================================================
