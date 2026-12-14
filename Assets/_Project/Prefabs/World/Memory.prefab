@@ -89,6 +89,9 @@ MonoBehaviour:
   tracker: {fileID: 0}
   collectClip: {fileID: 8300000, guid: 174ce8646a6d4414bb264979f148aef5, type: 3}
   collectEffectPrefab: {fileID: 6455730128259295521, guid: 2ee76de49963e564e885bb0297399a69, type: 3}
+  voiceReply: 
+  voiceReplyClip: {fileID: 0}
+  whispers: {fileID: 0}
 --- !u!1 &4805587610989640479
 GameObject:
   m_ObjectHideFlags: 0

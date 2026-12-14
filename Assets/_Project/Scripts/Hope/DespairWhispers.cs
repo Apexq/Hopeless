@@ -80,6 +80,22 @@ namespace Hopeless.Hope
             OnWhisper?.Invoke(words, pan, 1f);
         }
 
+        /// <summary>
+        /// The lying voice answering something (Ece's message, the flowers at the crossroads): the same as Say,
+        /// a moment later, from a random side. Runs here because the thing that asked for it may be gone by then.
+        /// </summary>
+        public void SayLater(string words, AudioClip clip, float delay)
+        {
+            if (string.IsNullOrEmpty(words)) return;
+            StartCoroutine(SayAfter(words, clip, delay));
+        }
+
+        System.Collections.IEnumerator SayAfter(string words, AudioClip clip, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            Say(words, clip, 0.9f, Random.Range(0.4f, 0.8f) * (Random.value < 0.5f ? -1f : 1f));
+        }
+
         void Speak(float strength)
         {
             // Any line except the one we just heard.

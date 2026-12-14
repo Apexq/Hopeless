@@ -201,7 +201,16 @@ namespace Hopeless.EditorTools
                 Pickup(a, "Memory", world, memories[i], collection, def.MemoryTexts[i % def.MemoryTexts.Length]);
             List<(int x, int y)> messages = map.Find('S');
             for (int i = 0; i < messages.Count; i++)
-                Pickup(a, "Message", world, messages[i], collection, def.MessageTexts[i % def.MessageTexts.Length]);
+            {
+                GameObject message = Pickup(a, "Message", world, messages[i], collection, def.MessageTexts[i % def.MessageTexts.Length]);
+                if (i < def.MessageReplies.Length)
+                {
+                    var pickup = message.GetComponent<Pickup>();
+                    Set(pickup, "voiceReply", def.MessageReplies[i]);
+                    Set(pickup, "voiceReplyClip", a.A(SoundGenerator.ReplyName(def, i)));
+                    Set(pickup, "whispers", whispers);
+                }
+            }
 
             foreach (var c in map.Find('D'))
             {
@@ -229,7 +238,7 @@ namespace Hopeless.EditorTools
             foreach (var c in map.Find('Z')) bed = Bed(a, world, c);
             if (def.Nightmare != null)
                 BuildNightmare(a, def, map, player, refs, follow, global, intro, bed);
-            foreach (var c in map.Find('K')) AccidentSite(a, world, c, def.AccidentLine, collection);
+            foreach (var c in map.Find('K')) AccidentSite(a, world, c, def, collection, whispers);
 
             var enemies = new GameObject("Enemies").transform;
             foreach (EnemySpawn e in def.Enemies) Enemy(a, enemies, e, playerRefs);
@@ -368,12 +377,13 @@ namespace Hopeless.EditorTools
             Set(lamp, "checkpoints", checkpoints);
         }
 
-        static void Pickup(GameAssets a, string prefab, Transform parent, (int x, int y) c, CollectionTracker tracker, string text)
+        static GameObject Pickup(GameAssets a, string prefab, Transform parent, (int x, int y) c, CollectionTracker tracker, string text)
         {
             GameObject go = Spawn(a.Prefabs[prefab], WorldOf(c), parent);
             var pickup = go.GetComponent<Pickup>();
             Set(pickup, "tracker", tracker);
             Set(pickup, "storyText", text);
+            return go;
         }
 
         static void PitTrigger(Transform parent, (int x, int y) c)
@@ -654,7 +664,7 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>The crossroads of the accident: skid marks, flowers someone left, and a thought, once.</summary>
-        static void AccidentSite(GameAssets a, Transform parent, (int x, int y) c, string line, CollectionTracker story)
+        static void AccidentSite(GameAssets a, Transform parent, (int x, int y) c, LevelDefinition def, CollectionTracker story, DespairWhispers whispers)
         {
             var root = new GameObject("Accident Crossroads") { layer = Layer("Triggers") };
             root.transform.SetParent(parent, false);
@@ -678,8 +688,14 @@ namespace Hopeless.EditorTools
             col.isTrigger = true;
             col.size = new Vector2(3f, 3f);
             var trigger = root.AddComponent<StoryTrigger>();
-            Set(trigger, "text", line);
+            Set(trigger, "text", def.AccidentLine);
             Set(trigger, "story", story);
+            if (!string.IsNullOrEmpty(def.AccidentReply))
+            {
+                Set(trigger, "voiceReply", def.AccidentReply);
+                Set(trigger, "voiceReplyClip", a.A(SoundGenerator.AccidentReplyName(def)));
+                Set(trigger, "whispers", whispers);
+            }
         }
 
         static void Hint(Transform parent, (int x, int y) c, string text, HintPanel panel)

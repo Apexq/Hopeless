@@ -22,6 +22,12 @@ namespace Hopeless.World
         [SerializeField] AudioClip collectClip;
         [SerializeField] ParticleSystem collectEffectPrefab;
 
+        [Header("The lying voice")]
+        [Tooltip("What the voices say back after you read this (empty = nothing).")]
+        [SerializeField] string voiceReply;
+        [SerializeField] AudioClip voiceReplyClip;
+        [SerializeField] DespairWhispers whispers;
+
         bool collected;
 
         public PickupKind Kind => kind;
@@ -40,6 +46,8 @@ namespace Hopeless.World
                 if (kind == PickupKind.Memory) tracker.AddMemory();
                 tracker.ShowStory(storyText);
             }
+            // Ece writes something kind... and the darkness has an answer ready.
+            if (whispers != null) whispers.SayLater(voiceReply, voiceReplyClip, 2.5f);
 
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx(collectClip);
             if (collectEffectPrefab != null)

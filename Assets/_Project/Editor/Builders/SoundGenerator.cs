@@ -66,6 +66,16 @@ namespace Hopeless.EditorTools
                     allLines.Add(level.WhisperLines[i]);
                 }
             sounds["voice_alihan"] = WhisperSynth.Speak("Alihan", 77, 1.5f, 0.85f);
+
+            // The lying voice: its answers to Ece's messages and to the flowers at the crossroads.
+            int replySeed = 700;
+            foreach (LevelDefinition level in LevelDefinitions.All())
+            {
+                for (int i = 0; i < level.MessageReplies.Length; i++)
+                    sounds[ReplyName(level, i)] = WhisperSynth.Speak(level.MessageReplies[i], replySeed++);
+                if (!string.IsNullOrEmpty(level.AccidentReply))
+                    sounds[AccidentReplyName(level)] = WhisperSynth.Speak(level.AccidentReply, replySeed++);
+            }
             sounds["whisper_crowd"] = WhisperSynth.Crowd(allLines.ToArray(), 14f);
 
             // The nightmare: Ece (a smaller mouth = a higher, younger voice), then the darkness in a stretched voice.
@@ -85,6 +95,8 @@ namespace Hopeless.EditorTools
 
         /// <summary>Clip name of a level's i-th whisper line.</summary>
         public static string VoiceName(LevelDefinition level, int i) => $"voice_{level.SceneName}_{i}";
+        public static string ReplyName(LevelDefinition level, int i) => $"reply_{level.SceneName}_{i}";
+        public static string AccidentReplyName(LevelDefinition level) => $"reply_{level.SceneName}_accident";
 
         // ---------------- building blocks ----------------
 

@@ -37,6 +37,7 @@ namespace Hopeless.EditorTools
         public bool Dawn;                 // light slowly turns to morning as you progress
         public NightmareScene Nightmare;  // only the first level opens with one
         public string AccidentLine;       // shown once at the accident crossroads ('K')
+        public string AccidentReply;      // ...and what the lying voice says about it
 
         // --- story ---
         public string ChapterTitle;
@@ -46,6 +47,7 @@ namespace Hopeless.EditorTools
         public string[] IntroLines;
         public string[] MemoryTexts;      // in reading order of the 'M' cells
         public string[] MessageTexts;     // in reading order of the 'S' cells
+        public string[] MessageReplies = new string[0]; // the lying voice answers each message (same order)
         public readonly Dictionary<char, string> Hints = new Dictionary<char, string>();
 
         public LevelDefinition Enemy(char type, int x, int y, params (int, int)[] route)
@@ -77,7 +79,7 @@ namespace Hopeless.EditorTools
         public static LevelDefinition[] All() => new[] { Home(), School(), Metro(), Street() };
 
         public const string VictoryText =
-            "Umutsuzluk yok olmadı. Ama artık onunla tek başına değilsin.\n\n" +
+            "Umutsuzluk yok olmadı. Ama artık sesini tanıyorum: yalan söylüyor.\nVe onunla tek başıma değilim.\n\n" +
             "Zor zamanlarda bir arkadaşına, ailene ya da bir uzmana ulaşmak güçlü olmaktır.";
 
         // =====================================================================
@@ -144,7 +146,8 @@ namespace Hopeless.EditorTools
                     "O gece acilde nöbetçi hemşire annemdi. Elimi sabaha kadar bırakmadı:\n\"Korkma oğlum. Sabah olacak.\"\n\nSonra sınava alçılı bacakla girdim ve kaldım. Ece'nin yüzüne bakamadım.\nTelefonlara çıkmamaya başladım. Önce bir gün. Sonra bir hafta. Sonra üç ay.",
                     "Saat 03:00. Annem yine gece nöbetinde. Ter içinde uyandım ama karanlık uyanmadı.\n\nHâlâ biri fısıldıyor.\nVe sesi benim sesime çok benziyor.",
                 },
-                WhisperLines = new[] { "Senin yüzünden.", "Daha hızlı, değil mi?", "Ece seni affetmedi.", "Bir daha binemezsin.", "Kimse aramaz artık.", "Saklan." },
+                // The lying voice starts small: guilt, and the first lie about Ece.
+                WhisperLines = new[] { "Senin yüzünden.", "Daha hızlı, değil mi?", "Ece seni affetmedi.", "Bir daha binemezsin.", "Acıdığı için yazıyor.", "Saklan." },
                 IntroLines = new[] { "Bacağım yine sızlıyor. Artık uyuyamam.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
                 MemoryTexts = new[]
                 {
@@ -153,6 +156,7 @@ namespace Hopeless.EditorTools
                     "Askıdaki kaskım. Camı çatlak. Üç aydır ne atabildim ne takabildim.",
                 },
                 MessageTexts = new[] { "Ece: \"Alihan, uyanık mısın? Bileğim iyileşti, bak, kalemi bile tutabiliyorum. Kızgın değilim. Hiç olmadım. Gelsene.\"" },
+                MessageReplies = new[] { "Acıdığı için yazdı. Gitme." },
             };
 
             def.Enemy('F', 12, 13, (10, 12), (16, 15), (12, 15));                       // trapped behind glass
@@ -221,7 +225,7 @@ namespace Hopeless.EditorTools
                     "Metroya giden en kısa yol eski lisemizin içinden geçiyor.\nArka kapının kilidi hep bozuktu. Bunu bir tek Ece'yle ben bilirdik.",
                     "Sınava koltuk değnekleriyle girdim. Soruları okudum ama kafamda hep o fren sesi vardı.\n\nKâğıdı boş verdim. Kimse bir şey sormadı.\nBen de kimseye anlatmadım.",
                 },
-                WhisperLines = new[] { "Herkes biliyor.", "Topal.", "Bir sınavı bile veremedin.", "Ece'nin kolu senin yüzünden.", "Adını unuttular.", "Sınıfta kaldın." },
+                WhisperLines = new[] { "Herkes biliyor.", "Topal.", "Bir sınavı bile veremedin.", "Ece'nin kolu senin yüzünden.", "Seni görmek istemiyor.", "Mesajları eski." },
                 IntroLines = new[] { "Koridor hatırladığımdan daha uzun.", "Ön kapıdan çıkmalıyım. Ama önce burada bıraktıklarımı bulmalıyım." },
                 MemoryTexts = new[]
                 {
@@ -235,6 +239,7 @@ namespace Hopeless.EditorTools
                     "Ece: \"Okulun önünden geçtim. Kuzgun'un park yeri hâlâ boş. Kimse park etmiyor oraya.\"",
                     "Ece: \"Sınavdan sonra seni aradım ama ne diyeceğimi bilemedim. Keşke 'bilmiyorum' deseydim.\"",
                 },
+                MessageReplies = new[] { "Boş. Senin yerin de.", "Bir kere aradı. Bir daha aramadı." },
             };
 
             def.Enemy('F', 12, 10, (12, 11), (4, 8), (12, 5));                           // classroom 1
@@ -302,10 +307,10 @@ namespace Hopeless.EditorTools
                 {
                     "Son tren saatler önce gitti. Ama istasyonun öbür çıkışı Ece'nin mahallesine açılıyor.",
                     "Eskiden bu şehri Kuzgun'la on dakikada geçerdim. Metroya binmezdim bile.\n\nKazadan beri her yere yürüyorum. Yavaş. Herkesin arkasından.",
-                    "Fısıltılar burada daha yüksek. İlk kez dikkatle dinliyorum.\n\nBu cümleleri tanıyorum.\nHepsini ben kurdum.",
+                    "Fısıltılar burada daha yüksek. Artık hep Ece'den bahsediyorlar.\n\nEce'yi aradım. Açmadı.\nYa haklılarsa?",
                 },
-                WhisperLines = new[] { "Kaçıyorsun.", "Bu sefer de yetişemezsin.", "Raylar da ıslak.", "Sesimizi tanıdın mı?", "Ece seni unuttu.", "Sessiz ol, saklan." },
-                IntroLines = new[] { "Burada ışıklar bile yorgun.", "Karşı çıkışa ulaşmalıyım." },
+                WhisperLines = new[] { "Açmayacak.", "Bu sefer de yetişemezsin.", "Raylar da ıslak.", "O numara artık kullanılmıyor.", "Ece o gece kalkmadı.", "Mesajları sen uyduruyorsun." },
+                IntroLines = new[] { "Burada ışıklar bile yorgun.", "Bir daha aradım. Yine açmadı. Karşı çıkışa ulaşmalıyım." },
                 MemoryTexts = new[]
                 {
                     "Kuzgun'un ruhsatı. Sahibi: Alihan. Üç ay önce atmıştım. Biri bulup kayıp eşyaya bırakmış.",
@@ -318,6 +323,7 @@ namespace Hopeless.EditorTools
                     "Annem, sesli mesaj: \"Oğlum, o gece seni sedyede görünce ben de çok korktum. Ama sabah oldu, bak. Sen hâlâ buradasın.\"",
                     "Ece: \"Işığı açık bıraktım. Görürsün.\"",
                 },
+                MessageReplies = new[] { "Annen de yalan söylüyor. Herkes söylüyor.", "Hangi ışık? O evde kimse yok." },
             };
 
             def.Enemy('F', 12, 16, (6, 16), (26, 16));                                   // platform A, left
@@ -390,17 +396,19 @@ namespace Hopeless.EditorTools
                 ChapterTitle = "4. Bölüm: Sokak",
                 IntroPages = new[]
                 {
-                    "Yeryüzüne çıktım. Hava soğuk ama temiz.\n\nGölgeler hâlâ peşimde. Artık onlardan nefret etmiyorum.\nSöyleyemediğim cümleler onlar. Birine söylersem belki susarlar.",
+                    "Yeryüzüne çıktım. Hava soğuk ama temiz.\n\nGölgeler hâlâ peşimde ve artık bağırıyorlar: Ece yok, kapı açılmayacak.\nHer adımda onlara biraz daha inanıyorum.\nYine de yürüyorum.",
                     "Ece'nin evine giden en kısa yol alt geçitten geçiyor.\nO kavşaktan.\n\nGökyüzünün bir kenarı çok hafif ağarıyor. Annem haklıymış galiba.",
                 },
+                // The door opens and every lie of the voice falls apart, one by one.
                 OutroPages = new[]
                 {
-                    "Kapıyı çalıyorum. Elim titriyor.\n\nKapı hemen açılıyor, sanki Ece bütün gece arkasında beklemiş.\nBileğinde ince bir iz var.",
-                    "Ece: \"Üç ay. Seni beklemekten yoruldum ama vazgeçmedim.\"\n\nBen: \"Özür dilerim, Ece. İyi değilim. Uzun zamandır iyi değilim.\"\n\nÜç aydır ilk kez yüksek sesle söylüyorum.",
-                    "Ece: \"O gece 'daha hızlı' diyen bendim Alihan. İkimiz de oradaydık.\nAma ikimiz de buradayız.\"\n\nTelefon çalıyor. Annem: \"Nöbet bitti. Eve gelince kahvaltı yapalım mı?\"\nGökyüzü ağarıyor. \"Sabah oldu anne.\"",
-                    "Birkaç hafta sonra, Usta Rıza'nın tamirhanesi. Kuzgun'un kaputu açık, ellerim yine yağ içinde.\nHer salı bir uzmanla konuşuyorum. Bazen annem ve Ece de geliyor.\n\nKuzgun'u yeniden topluyoruz.\nKendimi de.",
+                    "Kapıyı çalıyorum. Elim titriyor.\nArkamda bütün sesler aynı anda bağırıyor: \"Açmayacak!\"\n\nKapı hemen açılıyor.\nEce. Bileğinde ince bir iz var.\n\nFısıltılar susuyor.",
+                    "Ben: \"Aradım... Açmadın. Sandım ki...\"\nEce: \"Telefonum şarjdaydı. Ben de bütün gece kapının arkasında bekledim.\"\n\nBütün gece yalan söylediler.\nO kadar yüksek sesle konuşmaları bundanmış.",
+                    "Ben: \"Kavşakta çiçekler vardı.\"\nEce: \"Onları ben bırakıyorum. Her ay. O gece ikimiz de ölebilirdik Alihan.\nÖlmedik diye.\"\n\nBen: \"Özür dilerim. İyi değilim. Uzun zamandır iyi değilim.\"\nÜç aydır ilk kez yüksek sesle söylüyorum.",
+                    "Ece: \"O gece 'daha hızlı' diyen bendim. İkimiz de oradaydık.\nAma ikimiz de buradayız.\"\n\nTelefon çalıyor. Annem: \"Nöbet bitti. Eve gelince kahvaltı yapalım mı?\"\nGökyüzü ağarıyor. \"Sabah oldu anne.\"",
+                    "Birkaç hafta sonra, Usta Rıza'nın tamirhanesi. Kuzgun'un kaputu açık, ellerim yine yağ içinde.\nHer salı bir uzmanla konuşuyorum. Sesler bazen hâlâ geliyor.\nArtık ne zaman yalan söylediklerini biliyorum.\n\nKuzgun'u yeniden topluyoruz.\nKendimi de.",
                 },
-                WhisperLines = new[] { "Kapıyı açmayacak.", "Ona ne diyeceksin?", "Yine o kavşak.", "Biz senin sesiyiz.", "Dön artık.", "Yoruldun, biz de yorulduk." },
+                WhisperLines = new[] { "Kapıyı kimse açmayacak.", "Orada kimse yok.", "Çiçekler onun için.", "O gece onu kaybettin.", "Biz hiç yalan söylemedik.", "Dön artık." },
                 IntroLines = new[] { "04:50. Sokak lambalarının çoğu sönük.", "Son birkaç sokak." },
                 MemoryTexts = new[]
                 {
@@ -413,7 +421,9 @@ namespace Hopeless.EditorTools
                     "Ece: \"Alihan, yoldasın değil mi? Acele etme. Çay koydum.\"",
                     "Ece: \"Sana söylemedim ama bazen ben de böyle hissediyorum. Konuşunca hafifliyor.\"",
                 },
-                AccidentLine = "Fren izleri hâlâ duruyor. Burada oldu.\nVe ben hâlâ buradayım.",
+                AccidentLine = "Fren izleri hâlâ duruyor. Burada oldu.\nBiri buraya taze çiçek bırakmış.",
+                AccidentReply = "Çiçekler kimin için sanıyorsun?",
+                MessageReplies = new[] { "Bu mesaj üç ay önceydi. Bak tarihine.", "Onu bu hâle sen getirdin." },
             };
 
             def.Enemy('F', 14, 12, (6, 11), (22, 11), (22, 14), (6, 14));               // street
@@ -427,7 +437,7 @@ namespace Hopeless.EditorTools
 
             def.Hints['7'] = "Çalılar görüşü keser. Ağırlık uzaktan kara düşünceler fırlatır - atılarak içinden geçebilirsin.";
             def.Hints['8'] = "Alt geçit. Lambanın ışığı gölgelerin yolunu keser - nereye ışık yakacağını iyi seç.";
-            def.Hints['9'] = "Ece'nin kapısı. Anıların seni buraya getirdi.";
+            def.Hints['9'] = "Ece'nin kapısı. Penceresinde ışık var... değil mi?";
             return def;
         }
     }
