@@ -12,22 +12,31 @@ using UnityEngine.UI;
 namespace Hopeless.World
 {
     /// <summary>
-    /// The opening of the game: a short, playable nightmare, then Alihan wakes up in his bed.
+    /// The opening of the game: the night of the accident, as a short playable nightmare.
+    /// Then Alihan wakes up in his bed.
     ///
-    ///  1. Dream    - a red, endless hallway. The grandfather waits at the end with his lantern and says
-    ///                "Korkma Alihan. Sabah olacak." Walk to him: he keeps sliding away.
-    ///  2. Collapse - when you reach him, the lantern goes out and he turns into a shadow ("Sabah olmayacak.").
-    ///                Hope is pulled down, so the existing systems react on their own: the circle of view
-    ///                closes, the whispers and the heartbeat get loud. Glowing eyes close in from every side.
-    ///  3. Wake     - a white flash, silence, a gasp. He is in his bed, the screen shakes, he jumps up.
-    ///                Then the chapter pages open and the normal level starts.
+    ///  1. Dream    - a wet, red, endless road in the rain. Kuzgun (his motorbike) waits ahead with its
+    ///                headlight on and the engine running; Ece sits on the back seat and laughs
+    ///                "Hadi Alihan! Daha hızlı!". Walk to them: they keep sliding away.
+    ///  2. Crash    - just as you catch up, Ece says "Alihan... yavaşla." and Kuzgun takes off at full
+    ///                throttle. A car comes out of the crossroads: horn, locked brakes, impact. The bike
+    ///                falls and slides on its side throwing sparks, Ece is thrown onto the road.
+    ///                Then only the rain, and the engine sputtering out.
+    ///  3. Collapse - Ece does not get up... then she does, as a shadow: "Senin yüzünden." Hope is pulled
+    ///                down, so the circle of view closes and the heartbeat gets loud. Glowing eyes close in
+    ///                and the fallen bike's headlight flares up until everything is white.
+    ///  4. Wake     - silence, a gasp. He is in his bed, the screen shakes, he jumps up. Then the chapter
+    ///                pages open and the normal level starts.
     ///
-    /// The hallway is a walled-off part of the level map, so no separate scene is needed.
+    /// Sound design: one thing at a time, in the order things happen, so the player can tell what they
+    /// hear. The music steps back for the voices and is gone before the crash. Every voice has a subtitle.
+    ///
+    /// The road is a walled-off part of the level map, so no separate scene is needed.
     /// "Bölümü yeniden başlat" skips all of this, like it skips the chapter pages.
     /// </summary>
     public class NightmarePrologue : MonoBehaviour
     {
-        public enum Phase { Waiting, Dream, Collapse, Wake, Done }
+        public enum Phase { Waiting, Dream, Crash, Collapse, Wake, Done }
 
         [Header("Scene")]
         [SerializeField] PlayerMotor player;
@@ -35,8 +44,12 @@ namespace Hopeless.World
         [SerializeField] PlayerInputReader input;
         [SerializeField] SpriteRenderer playerSprite;
         [SerializeField] CameraFollow2D cameraFollow;
+        [Tooltip("The circle of view: moved towards the crash so it can be seen.")]
+        [SerializeField] DespairVision vision;
         [SerializeField] Light2D globalLight;
         [SerializeField] DespairWave wave;
+        [Tooltip("Plays the voices with subtitles; its random whispers are kept quiet during the dream.")]
+        [SerializeField] DespairWhispers whispers;
         [Tooltip("Shows the short lines at the top of the screen.")]
         [SerializeField] CollectionTracker story;
         [Tooltip("The chapter pages: started only after waking up.")]
@@ -50,30 +63,47 @@ namespace Hopeless.World
 
         [Header("Dream")]
         [SerializeField] Transform dreamStart;
-        [SerializeField] SpriteRenderer grandpa;
-        [SerializeField] Sprite grandpaShadow;
-        [SerializeField] Light2D lantern;
-        [Tooltip("Lantern glow drawn above the darkness, so it can be seen from far away.")]
-        [SerializeField] SpriteRenderer lanternGlow;
-        [SerializeField] SpriteRenderer grandpaEyes;
-        [Tooltip("The grandfather never goes past this x (the end of the hallway).")]
-        [SerializeField] float hallwayEndX;
-        [Tooltip("He slides away so he always stays this far in front of you.")]
-        [SerializeField] float grandpaLead = 5f;
-        [SerializeField] float grandpaSpeed = 3.8f;
-        [Tooltip("If the player never reaches him, the light goes out anyway after this many seconds.")]
+        [Tooltip("Kuzgun, the motorbike.")]
+        [SerializeField] SpriteRenderer motorbike;
+        [Tooltip("Ece on the back seat (a child of the bike until the crash throws her off).")]
+        [SerializeField] SpriteRenderer ece;
+        [SerializeField] Sprite eceShadow;
+        [SerializeField] Light2D headlight;
+        [Tooltip("Headlight glow drawn above the darkness, so it can be seen from far away.")]
+        [SerializeField] SpriteRenderer headlightGlow;
+        [SerializeField] SpriteRenderer shadowEyes;
+        [Tooltip("Engine idle loop; louder as you get closer.")]
+        [SerializeField] AudioSource engine;
+        [SerializeField] ParticleSystem rain;
+        [Tooltip("The sound of the rain (stops with the dream).")]
+        [SerializeField] AudioSource rainSound;
+        [Tooltip("The end of the road (x).")]
+        [SerializeField] float roadEndX;
+        [Tooltip("The crossroads where the car hits the bike (x). The bike waits a few steps before it.")]
+        [SerializeField] float crashX;
+        [Tooltip("It slides away so it always stays this far in front of you.")]
+        [SerializeField] float lead = 5f;
+        [SerializeField] float slideSpeed = 3.8f;
+        [Tooltip("If the player never reaches it, the crash comes anyway after this many seconds.")]
         [SerializeField] float dreamTimeout = 28f;
-        [Tooltip("Hope is held here during the dream (big enough circle to see him).")]
+        [Tooltip("Hope is held here during the dream (big enough circle to see the motorbike).")]
         [SerializeField] float dreamHope = 72f;
         [SerializeField] Color dreamLightColor = new Color(0.65f, 0.16f, 0.2f);
         [SerializeField] float dreamLightIntensity = 0.32f;
 
+        [Header("Crash")]
+        [Tooltip("The two headlights of the car that comes out of the crossroads.")]
+        [SerializeField] SpriteRenderer[] carLights;
+        [SerializeField] Light2D carLight;
+        [SerializeField] ParticleSystem sparks;
+        [SerializeField] SpriteRenderer skidMarks;
+
         [Header("Collapse")]
         [Tooltip("Same length as the sting sound, which ends exactly at the white flash.")]
-        [SerializeField] float collapseSeconds = 5f;
+        [SerializeField] float collapseSeconds = 4.5f;
         [SerializeField] int shadowCount = 10;
         [SerializeField] Sprite[] shadowFrames;
-        [SerializeField] Sprite shadowEyes;
+        [SerializeField] Sprite eyesSprite;
         [SerializeField] Material litMaterial;
         [SerializeField] Material unlitMaterial;
 
@@ -83,17 +113,28 @@ namespace Hopeless.World
         [SerializeField] Sprite bedEmpty;
 
         [Header("Texts")]
-        [Tooltip("[0] at the start, [1] when he slips away, [2] when his light goes out.")]
+        [Tooltip("[0] at the start, [1] when the motorbike slips away, [2] when Ece does not get up.")]
         [SerializeField] string[] dreamLines;
         [SerializeField] string wakeLine;
+        [Tooltip("Subtitles of the three voices (what callVoice, warningVoice and shadowVoice say).")]
+        [SerializeField] string callWords;
+        [SerializeField] string warningWords;
+        [SerializeField] string shadowWords;
 
         [Header("Sounds")]
         [SerializeField] AudioClip dreamMusic;
         [SerializeField] AudioClip levelMusic;
-        [SerializeField] AudioClip grandpaVoice;
+        [SerializeField] AudioClip callVoice;
+        [SerializeField] AudioClip warningVoice;
         [SerializeField] AudioClip shadowVoice;
-        [SerializeField] AudioClip lanternOut;
+        [SerializeField] AudioClip engineDies;
         [SerializeField] AudioClip sting;
+        [SerializeField] AudioClip horn;
+        [SerializeField] AudioClip brakes;
+        [SerializeField] AudioClip engineRev;
+        [SerializeField] AudioClip crash;
+        [SerializeField] AudioClip scrape;
+        [SerializeField] AudioClip thud;
         [SerializeField] AudioClip wakeGasp;
 
         class Shadow
@@ -135,6 +176,7 @@ namespace Hopeless.World
             yield return null; // let every other Start run first (the checkpoint stays at the bed)
 
             yield return Dream();
+            yield return Crash();
             yield return Collapse();
             yield return Wake(bedside, startHope, normalLight, normalIntensity);
         }
@@ -149,75 +191,250 @@ namespace Hopeless.World
             cameraFollow.SnapToTarget();
             globalLight.color = dreamLightColor;
             globalLight.intensity = dreamLightIntensity;
-            if (AudioManager.Instance != null) AudioManager.Instance.ChangeMusic(dreamMusic);
+            whispers.Silenced = true;   // no random voices: the dream has its own
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.ChangeMusic(dreamMusic);
+                AudioManager.Instance.SetMusicDuck(0.5f);   // a low drone under the rain and the engine
+            }
+            rain.Play();
+            rainSound.volume = 0.35f * AudioManager.SfxVolume;
+            rainSound.Play();
+            engine.Play();
             StartCoroutine(FadeFlash(Color.black, 1f, 0f, 1.8f));
 
-            float baseLantern = lantern.intensity;
+            float baseHeadlight = headlight.intensity;
             bool spoke = false, called = false, slipped = false;
             for (float t = 0f; ; t += Time.deltaTime)
             {
                 HoldHope(dreamHope);
                 Vector2 me = player.transform.position;
-                Vector3 him = grandpa.transform.position;
+                Vector3 bike = motorbike.transform.position;
 
                 if (!called && t > 1.2f) { called = true; story.ShowStory(dreamLines[0]); }
-                if (!spoke && (t > 3f || Vector2.Distance(me, him) < 7f))
+                if (!spoke && (t > 3f || Vector2.Distance(me, bike) < 7f))
                 {
                     spoke = true;
-                    Say(grandpaVoice, 0.9f);
+                    Voice(callWords, callVoice, 0.9f, 0.5f); // from the right, where the motorbike is
                 }
 
-                // Dream logic: the closer you get, the further he is.
-                float target = Mathf.Min(Mathf.Max(him.x, me.x + grandpaLead), hallwayEndX);
-                if (!slipped && target > him.x + 0.05f)
+                // Dream logic: the closer you get, the further it is.
+                float target = Mathf.Min(Mathf.Max(bike.x, me.x + lead), WaitX);
+                if (!slipped && target > bike.x + 0.05f)
                 {
                     slipped = true;
                     story.ShowStory(dreamLines[1]);
                 }
-                him.x = Mathf.MoveTowards(him.x, target, grandpaSpeed * Time.deltaTime);
-                grandpa.transform.position = him;
-                lantern.intensity = baseLantern * (0.85f + 0.15f * Mathf.PerlinNoise(t * 3f, 0f));
+                bike.x = Mathf.MoveTowards(bike.x, target, slideSpeed * Time.deltaTime);
+                motorbike.transform.position = bike;
 
-                bool reached = him.x >= hallwayEndX - 0.05f && Vector2.Distance(me, him) < 2.4f;
+                // The engine idles: the headlight trembles with it, and it is louder up close.
+                headlight.intensity = baseHeadlight * (0.88f + 0.12f * Mathf.PerlinNoise(t * 14f, 0f));
+                engine.volume = Mathf.Lerp(0.7f, 0.15f, Mathf.InverseLerp(2f, 12f, Vector2.Distance(me, bike))) * AudioManager.SfxVolume;
+                engine.panStereo = Mathf.Clamp((bike.x - me.x) / 10f, -0.7f, 0.7f);
+
+                bool reached = bike.x >= WaitX - 0.05f && Vector2.Distance(me, bike) < 2.6f;
                 if (reached || t > dreamTimeout) yield break;
                 yield return null;
             }
         }
 
-        // ------------------------------------------------------------------ 2. collapse
+        // ------------------------------------------------------------------ 2. crash
+
+        /// <summary>Where the bike waits for you, a run-up before the crossroads.</summary>
+        float WaitX => crashX - 6.5f;
+
+        IEnumerator Crash()
+        {
+            Current = Phase.Crash;
+            AudioManager music = AudioManager.Instance;
+            float roadY = motorbike.transform.position.y;
+
+            // a) "Alihan... yavaşla." Ece's voice alone; the bike stays just out of reach.
+            if (music != null) music.SetMusicDuck(0.15f);
+            engine.volume *= 0.5f;
+            Voice(warningWords, warningVoice, 1f, 0.3f);
+            for (float t = 0f; t < 3.3f; t += Time.deltaTime)
+            {
+                HoldHope(dreamHope);
+                LookAtCrash();
+                Vector3 p = motorbike.transform.position;
+                p.x = Mathf.MoveTowards(p.x, Mathf.Clamp(player.transform.position.x + 1.8f, p.x, WaitX + 1f), slideSpeed * Time.deltaTime);
+                motorbike.transform.position = p;
+                yield return null;
+            }
+
+            // b) Full throttle. A car comes out of the crossroads: horn, the brakes lock, too late.
+            engine.Stop();
+            if (music != null) music.StopMusic();
+            Say(engineRev, 0.9f);
+            foreach (SpriteRenderer l in carLights) l.enabled = true;
+            carLight.enabled = true;
+            float launchX = motorbike.transform.position.x;
+            const float run = 1.5f;
+            bool honked = false, braked = false;
+            for (float t = 0f; t < run; t += Time.deltaTime)
+            {
+                HoldHope(dreamHope);
+                LookAtCrash();
+                float k = t / run;
+                Vector3 p = motorbike.transform.position;
+                p.x = Mathf.Lerp(launchX, crashX, Mathf.Pow(k, 1.6f)); // faster and faster
+                motorbike.transform.position = p;
+                PlaceCar(roadY + Mathf.Lerp(9f, 0.6f, k), 1f);         // the car reaches the road at the impact
+                if (!honked && t > 0.3f) { honked = true; Say(horn, 0.8f); }
+                if (!braked && t > 0.8f) { braked = true; Say(brakes, 0.8f); }
+                if (braked) motorbike.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 30f) * 6f); // the back swings
+                yield return null;
+            }
+
+            // c) Impact. The bike falls on its side and slides with sparks; Ece is thrown onto the road.
+            Say(crash, 1f);
+            Say(scrape, 0.8f);
+            CameraShake.Add(1.2f);
+            StartCoroutine(FadeFlash(Color.white, 0.55f, 0f, 0.35f));
+            skidMarks.transform.position = new Vector3(crashX - 1.5f, roadY - 0.95f, 0f);
+            skidMarks.enabled = true;
+            ece.transform.SetParent(transform, true);
+            StartCoroutine(Throw(ece.transform, new Vector3(Mathf.Min(crashX + 4.5f, roadEndX), roadY - 0.3f, 0f)));
+            sparks.Play();
+
+            Transform bike = motorbike.transform;
+            Vector3 slideFrom = bike.position;
+            var slideTo = new Vector3(Mathf.Min(crashX + 3f, roadEndX - 1f), roadY - 0.45f, 0f);
+            Vector3 standing = bike.localScale;
+            var fallen = new Vector3(standing.x, standing.y * 0.55f, standing.z); // flat on the ground
+            ParticleSystem.EmissionModule emission = sparks.emission;
+            float sparkRate = emission.rateOverTime.constant;
+            float baseHeadlight = headlight.intensity;
+            const float slide = 1.5f;
+            for (float t = 0f; t < slide; t += Time.deltaTime)
+            {
+                HoldHope(dreamHope);
+                LookAtCrash();
+                float k = t / slide, eased = 1f - (1f - k) * (1f - k); // slows down
+                bike.position = Vector3.Lerp(slideFrom, slideTo, eased);
+                bike.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -150f, eased)); // spinning as it slides
+                bike.localScale = Vector3.Lerp(standing, fallen, Mathf.Clamp01(k * 5f));
+                emission.rateOverTime = sparkRate * (1f - k);
+                PlaceCar(roadY + Mathf.Lerp(0.6f, -9f, Mathf.Clamp01(k * 1.4f)), 1f - k); // the car is gone
+                bool on = Random.value > 0.25f;
+                headlight.intensity = on ? baseHeadlight : baseHeadlight * 0.2f;
+                headlightGlow.enabled = on;
+                yield return null;
+            }
+            sparks.Stop();
+            foreach (SpriteRenderer l in carLights) l.enabled = false;
+            carLight.enabled = false;
+
+            // d) Only the rain. The fallen engine sputters out, the headlight dims.
+            yield return Hold(0.5f);
+            Say(engineDies, 0.8f);
+            for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+            {
+                HoldHope(dreamHope);
+                LookAtCrash();
+                bool on = Random.value > 0.2f + 0.5f * (t / 1.2f);
+                headlight.intensity = (on ? 1f : 0.2f) * baseHeadlight * Mathf.Lerp(1f, 0.35f, t / 1.2f);
+                headlightGlow.enabled = on;
+                yield return null;
+            }
+            headlight.intensity = baseHeadlight * 0.35f;
+            headlightGlow.enabled = true;
+            yield return Hold(0.8f);
+        }
+
+        /// <summary>The car's headlights cross the road just ahead of the crossroads.</summary>
+        void PlaceCar(float y, float alpha)
+        {
+            for (int i = 0; i < carLights.Length; i++)
+            {
+                carLights[i].transform.position = new Vector3(crashX + 0.9f + (i == 0 ? -0.45f : 0.45f), y, 0f);
+                carLights[i].transform.localScale = Vector3.one * 3.2f;
+                Color c = carLights[i].color;
+                c.a = alpha;
+                carLights[i].color = c;
+            }
+            carLight.transform.position = new Vector3(crashX + 0.9f, y, 0f);
+            carLight.intensity = 3.5f * alpha;
+        }
+
+        /// <summary>Ece flies off in an arc, turning, lands with a thud and slides a little.</summary>
+        IEnumerator Throw(Transform body, Vector3 to)
+        {
+            Vector3 from = body.position;
+            const float flight = 0.75f;
+            for (float t = 0f; t < flight; t += Time.deltaTime)
+            {
+                float k = t / flight;
+                body.position = Vector3.Lerp(from, to, k) + Vector3.up * (4f * k * (1f - k) * 0.8f);
+                body.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -95f, k));
+                yield return null;
+            }
+            Say(thud, 0.7f);
+            CameraShake.Add(0.3f);
+            Vector3 landed = to;
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+            {
+                body.position = Vector3.Lerp(landed, landed + Vector3.right * 0.4f, t / 0.3f);
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// The camera and the circle of view move to between Alihan and the crossroads, and the circle widens,
+        /// so the whole crash is on screen and out of the darkness.
+        /// </summary>
+        void LookAtCrash()
+        {
+            float middle = Mathf.Clamp((crashX + 2f - player.transform.position.x) * 0.5f, 0f, 7f);
+            SetFocus(new Vector2(middle, 0f), Mathf.MoveTowards(vision.ExtraRadius, 3f, Time.deltaTime * 3f));
+        }
+
+        void SetFocus(Vector2 offset, float extraRadius)
+        {
+            cameraFollow.FocusOffset = offset;
+            vision.CenterOffset = offset;
+            vision.ExtraRadius = extraRadius;
+        }
+
+        // ------------------------------------------------------------------ 3. collapse
 
         IEnumerator Collapse()
         {
             Current = Phase.Collapse;
-            story.ShowStory(dreamLines[2]);
-            Say(lanternOut, 1f);
 
-            // The lantern dies with a flicker.
-            float baseLantern = lantern.intensity;
-            for (float t = 0f; t < 0.7f; t += Time.deltaTime)
+            // e) "ECE!" She does not move... then she gets up, as a shadow, with the voice from his head.
+            story.ShowStory(dreamLines[2]);
+            yield return Hold(0.8f);
+            ece.sprite = eceShadow;
+            shadowEyes.enabled = true;
+            Voice(shadowWords, shadowVoice, 1f, 0f);
+            Quaternion lying = ece.transform.rotation;
+            for (float t = 0f; t < 2.4f; t += Time.deltaTime)
             {
                 HoldHope(dreamHope);
-                bool on = Random.value > 0.45f;
-                lantern.intensity = on ? baseLantern : baseLantern * 0.1f;
-                lanternGlow.enabled = on;
+                LookAtCrash();
+                ece.transform.rotation = Quaternion.Slerp(lying, Quaternion.identity, Mathf.SmoothStep(0f, 1f, t / 0.9f));
                 yield return null;
             }
-            lantern.enabled = false;
-            lanternGlow.enabled = false;
-            grandpa.sprite = grandpaShadow;
-            grandpaEyes.enabled = true;
-            Say(shadowVoice, 1f);
+
+            // f) The rising sting. Hope falls (heartbeat, closing circle), the eyes close in,
+            //    and the fallen bike's headlight flares up until everything is white.
             Say(sting, 1f);
             SpawnShadows();
-
-            Vector3 grandpaFrom = grandpa.transform.position;
+            headlightGlow.transform.SetParent(transform, true);   // a round glow, not a squashed one
+            headlightGlow.transform.rotation = Quaternion.identity;
+            Color glowColor = headlightGlow.color;
+            float glowSize = headlightGlow.transform.lossyScale.x, lightRadius = headlight.pointLightOuterRadius;
             float shake = 0f;
             for (float t = 0f; t < collapseSeconds; t += Time.deltaTime)
             {
                 float k = t / collapseSeconds;
-                // Hope falls -> the circle closes, whispers and heartbeat rise (their own systems do that).
                 HoldHope(Mathf.Lerp(dreamHope, 2f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.4f))));
                 globalLight.intensity = Mathf.Lerp(dreamLightIntensity, 0.05f, k);
+                // the view goes back to Alihan, and closes around him
+                SetFocus(Vector2.Lerp(cameraFollow.FocusOffset, Vector2.zero, Time.deltaTime * 2f), Mathf.Lerp(3f, 0f, k * 3f));
 
                 // The shadows keep their place around the player and only close the distance: no escape.
                 Vector2 me = player.transform.position;
@@ -228,7 +445,15 @@ namespace Hopeless.World
                     s.Body.position = me + s.Offset * closing + wobble;
                     s.Sprite.sprite = shadowFrames[(int)(t * 8f + s.Wobble) % shadowFrames.Length];
                 }
-                grandpa.transform.position = Vector3.Lerp(grandpaFrom, me + new Vector2(0.6f, 0.2f), k * k);
+
+                // The headlight: dim at first, then it swells over the last part.
+                float flare = Mathf.Pow(Mathf.InverseLerp(0.55f, 1f, k), 2f);
+                headlightGlow.transform.localScale = Vector3.one * Mathf.Lerp(glowSize, 40f, flare);
+                glowColor.a = Mathf.Lerp(0.6f, 1f, flare);
+                headlightGlow.color = glowColor;
+                headlight.intensity = Mathf.Lerp(0.5f, 8f, flare);
+                headlight.pointLightOuterRadius = Mathf.Lerp(lightRadius, 16f, flare);
+                rainSound.volume = Mathf.Lerp(0.35f, 0.1f, k) * AudioManager.SfxVolume; // the rain steps back too
 
                 // Shake that grows towards the end.
                 shake += Time.deltaTime;
@@ -256,7 +481,7 @@ namespace Hopeless.World
                 // The eyes are drawn above the darkness: you see them long before the bodies.
                 var eyes = new GameObject("Eyes").AddComponent<SpriteRenderer>();
                 eyes.transform.SetParent(body.transform, false);
-                eyes.sprite = shadowEyes;
+                eyes.sprite = eyesSprite;
                 eyes.sharedMaterial = unlitMaterial;
                 eyes.sortingLayerID = eyesLayer;
                 eyes.sortingOrder = 1001;
@@ -277,12 +502,18 @@ namespace Hopeless.World
         {
             Current = Phase.Wake;
 
-            // Hard cut: white screen, the dream is gone.
+            // Hard cut: the headlight becomes a white screen, the dream is gone.
             SetFlash(Color.white, 1f);
             input.SetGameplayEnabled(false);
             foreach (Shadow s in shadows) Destroy(s.Body.gameObject);
             shadows.Clear();
-            grandpa.gameObject.SetActive(false);
+            motorbike.gameObject.SetActive(false);
+            ece.gameObject.SetActive(false);
+            headlightGlow.gameObject.SetActive(false);
+            skidMarks.enabled = false;
+            SetFocus(Vector2.zero, 0f);
+            rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            rainSound.Stop();
 
             player.Teleport(bedside);
             cameraFollow.SnapToTarget();
@@ -291,7 +522,12 @@ namespace Hopeless.World
             globalLight.color = normalLight;
             globalLight.intensity = normalIntensity;
             hope.Restore(startHope, 0f);
-            if (AudioManager.Instance != null) AudioManager.Instance.ChangeMusic(levelMusic);
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.SetMusicDuck(1f);
+                AudioManager.Instance.ChangeMusic(levelMusic);
+            }
+            whispers.Silenced = false;
             Say(wakeGasp, 1f);
             CameraShake.Add(0.9f);
 
@@ -300,7 +536,7 @@ namespace Hopeless.World
             StartCoroutine(FadeFlash(Color.white, 1f, 0f, 0.9f));
             yield return new WaitForSeconds(1.15f);
 
-            // He jumps out of bed.
+            // ...then he jumps out of bed.
             bed.sprite = bedEmpty;
             playerSprite.enabled = true;
             CameraShake.Add(0.5f);
@@ -317,7 +553,7 @@ namespace Hopeless.World
             chapterPages.enabled = true; // its Start opens the chapter pages (the game freezes)
             yield return null;
             while (GameStateManager.Instance != null && !GameStateManager.Instance.IsPlaying) yield return null;
-            levelIntro.enabled = true;   // "Kalbim hâlâ küt küt atıyor..."
+            levelIntro.enabled = true;   // "Bacağım yine sızlıyor..."
         }
 
         IEnumerator Hop()
@@ -341,6 +577,19 @@ namespace Hopeless.World
         static void Say(AudioClip clip, float volume)
         {
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx(clip, volume, 0f);
+        }
+
+        /// <summary>A spoken line: played from the given side, with its words on screen.</summary>
+        void Voice(string words, AudioClip clip, float volume, float pan) => whispers.Say(words, clip, volume, pan);
+
+        /// <summary>Waits, while the dream keeps hope where it is.</summary>
+        IEnumerator Hold(float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                HoldHope(dreamHope);
+                yield return null;
+            }
         }
 
         void SetFlash(Color color, float alpha)

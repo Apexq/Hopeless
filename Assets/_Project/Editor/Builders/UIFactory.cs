@@ -105,7 +105,7 @@ namespace Hopeless.EditorTools
             Stretch(flareFill.rectTransform, 6);
             flareFill.type = Image.Type.Filled;
             flareFill.fillMethod = Image.FillMethod.Radial360;
-            Text flareLabel = NewText(hud, "Flare Label", "[F] Işık patlaması", 20, TextAnchor.MiddleLeft, TextColor);
+            Text flareLabel = NewText(hud, "Flare Label", "[F] Selektör", 20, TextAnchor.MiddleLeft, TextColor);
             Place(flareLabel.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(126, 56), new Vector2(320, 32), new Vector2(0, 0));
 
             Text toast = NewText(hud, "Toast", "", 24, TextAnchor.MiddleCenter, Accent);
@@ -289,7 +289,7 @@ namespace Hopeless.EditorTools
             UIPanel controlsPanel = MenuPanel(canvas.transform, "Controls", "Kontroller",
                 "Yürü:  WASD / Yön tuşları / Sol çubuk\n" +
                 "Atıl (dash):  Space / A tuşu\n" +
-                "Işık patlaması:  F / Sol tık / X tuşu\n" +
+                "Selektör (ışık patlaması):  F / Sol tık / X tuşu\n" +
                 "Işığını kıs (gizlen):  Sol Shift basılı / LT\n" +
                 "Etkileşim (lamba, kapı):  E / Y tuşu\n" +
                 "Duraklat:  Esc / P / Start\n" +

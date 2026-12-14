@@ -13,7 +13,8 @@ namespace Hopeless.EditorTools
     ///   M  memory          S  message          D  door         E  exit
     ///   B  pushable box    O  pit              C  cat
     ///   T  table/bench     g  glass            b  bush
-    ///   Z  bed (top cell)  :  nightmare floor  N  nightmare start   G  grandfather (nightmare)
+    ///   Z  bed (top cell)  :  nightmare road   N  nightmare start   G  Kuzgun the motorbike (nightmare)
+    ///   K  accident crossroads (skid marks, flowers, a thought)
     ///   1-9 tutorial hint (3x3 trigger, the cell itself is floor)
     /// Enemies are listed separately in LevelDefinition (with their patrol routes).
     /// </summary>

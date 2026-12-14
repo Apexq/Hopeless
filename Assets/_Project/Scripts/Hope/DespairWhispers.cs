@@ -48,12 +48,15 @@ namespace Hopeless.Hope
             }
         }
 
+        /// <summary>True during scripted scenes: no random lines, the crowd fades out.</summary>
+        public bool Silenced { get; set; }
+
         /// <summary>(words, pan -1..1, strength 0..1)</summary>
         public event Action<string, float, float> OnWhisper;
 
         void Update()
         {
-            float strength = Strength;
+            float strength = Silenced ? 0f : Strength;
             if (crowdSource != null)
                 crowdSource.volume = Mathf.MoveTowards(crowdSource.volume,
                     strength * crowdVolume * GameSettings.SfxVolume, 0.4f * Time.unscaledDeltaTime);
@@ -65,6 +68,16 @@ namespace Hopeless.Hope
             if (timer > 0f) return;
             timer = rareInterval * Random.Range(0.75f, 1.25f);
             Speak(strength);
+        }
+
+        /// <summary>
+        /// Plays one specific voice line and shows its words like the other whispers
+        /// (used by the nightmare, so every voice the player hears also has a subtitle).
+        /// </summary>
+        public void Say(string words, AudioClip clip, float volume, float pan)
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfxPanned(clip, volume, pan);
+            OnWhisper?.Invoke(words, pan, 1f);
         }
 
         void Speak(float strength)

@@ -65,7 +65,24 @@ namespace Hopeless.Audio
 
         void ApplyVolumes()
         {
-            if (musicSource != null) musicSource.volume = musicBaseVolume * GameSettings.MusicVolume;
+            if (musicSource != null) musicSource.volume = musicBaseVolume * musicDuck * GameSettings.MusicVolume;
+        }
+
+        float musicDuck = 1f;
+
+        /// <summary>Turns the music down (0..1) so one important sound can be heard clearly; 1 = normal.</summary>
+        public void SetMusicDuck(float multiplier)
+        {
+            musicDuck = Mathf.Clamp01(multiplier);
+            ApplyVolumes();
+        }
+
+        /// <summary>Silence (the next ChangeMusic starts it again).</summary>
+        public void StopMusic()
+        {
+            if (musicSource == null) return;
+            musicSource.Stop();
+            musicSource.clip = null;
         }
 
         public void ChangeMusic(AudioClip clip)

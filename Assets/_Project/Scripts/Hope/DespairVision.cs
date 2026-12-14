@@ -41,6 +41,10 @@ namespace Hopeless.Hope
         /// <summary>The radius currently shown, in world units.</summary>
         public float Radius => radius;
 
+        /// <summary>Scripted scenes can move the circle away from Alihan and widen it (the nightmare's crash).</summary>
+        public Vector2 CenterOffset { get; set; }
+        public float ExtraRadius { get; set; }
+
         void Awake() => material = GetComponent<MeshRenderer>().material; // a runtime copy, the asset stays clean
 
         void OnDestroy() => Destroy(material);
@@ -74,8 +78,8 @@ namespace Hopeless.Hope
             transform.localScale = new Vector3(size, size, 1f);
 
             float breath = 1f + Mathf.Sin(Time.time * 2.4f) * breathing * (1f - hope.Normalized);
-            material.SetVector(CenterId, hope.transform.position + new Vector3(0f, 0.2f, 0f));
-            material.SetFloat(RadiusId, radius * breath + playerLight.FlashAmount * flareRadius);
+            material.SetVector(CenterId, hope.transform.position + new Vector3(CenterOffset.x, 0.2f + CenterOffset.y, 0f));
+            material.SetFloat(RadiusId, radius * breath + playerLight.FlashAmount * flareRadius + ExtraRadius);
             material.SetFloat(DarknessId, hope.Config.visionDarkness.Evaluate(hope.Normalized));
         }
     }

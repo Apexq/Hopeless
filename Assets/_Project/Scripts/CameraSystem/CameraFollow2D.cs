@@ -27,6 +27,9 @@ namespace Hopeless.CameraSystem
 
         public Vector3 ShakeOffset { get; set; }
 
+        /// <summary>Looks this far away from the target (smoothly), e.g. towards something happening off screen.</summary>
+        public Vector2 FocusOffset { get; set; }
+
         void Awake() => cam = GetComponent<Camera>();
 
         public void SetBounds(Rect worldBounds) => bounds = worldBounds;
@@ -51,7 +54,7 @@ namespace Hopeless.CameraSystem
                 desiredLead = Vector2.ClampMagnitude(targetBody.linearVelocity / lookAheadReferenceSpeed, 1f) * lookAheadDistance;
             lookAhead = Vector2.SmoothDamp(lookAhead, desiredLead, ref lookAheadVelocity, lookAheadSmoothTime);
 
-            Vector3 desired = target.position + (Vector3)lookAhead;
+            Vector3 desired = target.position + (Vector3)lookAhead + (Vector3)FocusOffset;
             desired = ClampPosition(desired);
             desired.z = transform.position.z;
 

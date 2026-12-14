@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: f4cae6d96a3d0ba438cf9d5971b61a3e
+guid: 7ce318911e5bf824ea2d20e878978c9a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -662846715038371253
-    second: grandpa_eyes_0
+      213: -194818066077126744
+    second: flowers_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,12 +100,12 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: grandpa_eyes_0
+      name: flowers_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 2
         y: 0
-        width: 16
+        width: 13
         height: 16
       alignment: 0
       pivot: {x: 0, y: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b427a91bc681dc6f0800000000000000
-      internalID: -662846715038371253
+      spriteID: 8afe4a7400edb4df0800000000000000
+      internalID: -194818066077126744
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      grandpa_eyes_0: -662846715038371253
+      flowers_0: -194818066077126744
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

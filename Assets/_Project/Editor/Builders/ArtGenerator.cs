@@ -55,9 +55,12 @@ namespace Hopeless.EditorTools
             Add("cat_0", Cat(0));
             Add("bed", Bed(false));
             Add("bed_sleeping", Bed(true));
-            Add("grandpa", Grandpa(false));
-            Add("grandpa_shadow", Grandpa(true));
-            Add("grandpa_eyes", GrandpaEyes());
+            Add("kuzgun", Kuzgun());
+            Add("ece_riding", Ece(false));
+            Add("ece_shadow", Ece(true));
+            Add("ece_eyes", EceEyes());
+            Add("skid_marks", SkidMarks());
+            Add("flowers", Flowers());
             Add("cat_1", Cat(1));
 
             // ---- player (normal and "heavy" versions) ----
@@ -133,15 +136,17 @@ namespace Hopeless.EditorTools
             return p;
         }
 
-        /// <summary>The nightmare floor: the same wooden planks as home, but dark and cracked with red.</summary>
+        /// <summary>The nightmare road: wet night asphalt, puddles that reflect a red light.</summary>
         static PixelPainter FloorVoid()
         {
             var p = new PixelPainter(16, 16, 13);
-            p.FillNoise(Rgb(44, 32, 36), 0.03f);
-            for (int y = 0; y < 16; y += 4) p.Rect(0, y, 16, 1, Rgb(30, 22, 26));
-            p.Line(2, 3, 7, 9, Rgb(112, 30, 38));
-            p.Line(7, 9, 6, 14, Rgb(112, 30, 38));
-            p.Line(7, 9, 13, 11, Rgb(86, 26, 32));
+            p.FillNoise(Rgb(40, 36, 42), 0.04f);
+            p.Ellipse(5, 6, 4f, 1.6f, Rgb(24, 22, 30));
+            p.Ellipse(12, 12, 3f, 1.2f, Rgb(24, 22, 30));
+            p.Rect(4, 5, 1, 3, Rgb(118, 34, 42));          // red light reflected in the puddles
+            p.Rect(6, 6, 1, 2, Rgb(90, 28, 36));
+            p.Rect(12, 11, 1, 2, Rgb(118, 34, 42));
+            p.Set(9, 2, Rgb(70, 66, 74)); p.Set(2, 13, Rgb(70, 66, 74)); p.Set(14, 4, Rgb(70, 66, 74));
             return p;
         }
 
@@ -305,37 +310,102 @@ namespace Hopeless.EditorTools
             return p;
         }
 
-        /// <summary>The grandfather with his old lantern; the shadow version is what he turns into in the dream.</summary>
-        static PixelPainter Grandpa(bool shadow)
+        /// <summary>
+        /// Kuzgun, Alihan's old 125 cc motorbike, seen from the side. The front seat is empty: it is waiting for him.
+        /// Ece is a separate sprite on the same 32x30 canvas, so she sits on the back seat when both are at the
+        /// same position, and can be thrown off in the crash.
+        /// </summary>
+        static PixelPainter Kuzgun()
         {
-            var p = new PixelPainter(16, 16, 23);
-            Color skin = Rgb(226, 186, 156), hair = Rgb(196, 196, 202), cardigan = Rgb(150, 118, 86),
-                  cardiganDark = Rgb(118, 92, 68), pants = Rgb(84, 70, 60), shoe = Rgb(40, 32, 30);
-            p.Rect(6, 12, 2, 3, pants); p.Rect(6, 15, 2, 1, shoe);
-            p.Rect(9, 12, 2, 3, pants); p.Rect(9, 15, 2, 1, shoe);
-            p.Rect(5, 7, 7, 6, cardigan);
-            p.Rect(8, 7, 1, 6, cardiganDark);              // buttons line
-            p.Rect(4, 8, 1, 4, cardiganDark);
-            p.Rect(12, 8, 1, 3, cardiganDark);
-            p.Circle(8.5f, 4, 3.2f, skin);
-            p.Rect(5, 1, 7, 1, hair);
-            p.Set(5, 2, hair); p.Set(5, 3, hair); p.Set(12, 2, hair); p.Set(12, 3, hair);
-            p.Rect(7, 5, 4, 1, hair);                      // moustache
-            p.Set(7, 4, Rgb(40, 30, 30)); p.Set(10, 4, Rgb(40, 30, 30));
-            // the lantern in his right hand
-            p.Rect(13, 9, 1, 1, Rgb(60, 50, 40));
-            p.Rect(12, 10, 3, 4, Rgb(60, 50, 40));
-            p.Rect(13, 11, 1, 2, Rgb(255, 214, 110));
+            var p = new PixelPainter(32, 30, 23);
+            Color tire = Rgb(28, 28, 32), rim = Rgb(150, 150, 164), body = Rgb(46, 46, 60), shine = Rgb(140, 140, 162),
+                  seat = Rgb(52, 40, 40), engine = Rgb(78, 78, 88), chrome = Rgb(160, 160, 172), lamp = Rgb(255, 232, 150);
+            foreach (float x in new[] { 7.5f, 25.5f })
+            {
+                p.Circle(x, 24, 5f, tire);
+                p.Circle(x, 24, 2.6f, rim);
+                p.Circle(x, 24, 1.2f, tire);
+            }
+            p.Rect(3, 17, 9, 2, body);                     // rear fender
+            p.Rect(12, 18, 7, 5, engine);
+            p.Rect(14, 19, 3, 3, shine);
+            p.Line(12, 23, 2, 22, chrome);                 // exhaust
+            p.Line(12, 24, 3, 23, chrome);
+            p.Line(19, 15, 14, 23, body);                  // frame
+            p.Line(20, 15, 15, 23, body);
+            p.Rect(14, 13, 8, 5, body);                    // tank
+            p.Rect(15, 13, 6, 1, shine);
+            p.Rect(4, 15, 11, 2, seat);
+            p.Line(23, 11, 25, 24, chrome);                // fork
+            p.Line(24, 11, 26, 24, chrome);
+            p.Rect(21, 10, 4, 1, body);                    // handlebar
+            p.Rect(20, 9, 2, 1, tire);
+            p.Rect(23, 18, 6, 1, body);                    // front fender
+            p.Rect(26, 12, 3, 3, lamp);                    // headlight
+            p.Rect(2, 16, 2, 2, Rgb(220, 40, 44));         // tail light
+            p.Rect(14, 14, 7, 1, shine);                   // the shine on the tank
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Ece on Kuzgun's back seat, one arm up: "Daha hızlı!". The shadow version is what she turns into.</summary>
+        static PixelPainter Ece(bool shadow)
+        {
+            var p = new PixelPainter(32, 30, 23);
+            Color tire = Rgb(28, 28, 32);
+            Color skin = Rgb(236, 198, 168), hair = Rgb(86, 48, 36), jacket = Rgb(176, 62, 74),
+                  jacketDark = Rgb(132, 44, 56), jeans = Rgb(62, 82, 132);
+            p.Rect(6, 13, 6, 2, jeans);
+            p.Rect(10, 15, 2, 5, jeans);
+            p.Rect(10, 20, 3, 1, tire);
+            p.Rect(5, 6, 5, 8, jacket);
+            p.Rect(5, 6, 1, 8, jacketDark);
+            p.Line(9, 7, 12, 2, jacket);
+            p.Set(12, 1, skin);
+            p.Rect(4, 2, 3, 8, hair);
+            p.Circle(7.5f, 4, 2.4f, skin);
+            p.Rect(5, 1, 5, 2, hair);
+            p.Set(9, 4, Rgb(40, 30, 30));
             p.Outline(Outline);
             if (shadow) p.Tint(c => new Color(0.08f, 0.05f, 0.13f, c.a * 0.95f));
             return p;
         }
 
-        static PixelPainter GrandpaEyes()
+        /// <summary>The shadow's eyes, where Ece's face was.</summary>
+        static PixelPainter EceEyes()
         {
-            var p = new PixelPainter(16, 16, 24);
+            var p = new PixelPainter(32, 30, 24);
             p.Set(7, 4, Rgb(255, 225, 225));
-            p.Set(10, 4, Rgb(255, 225, 225));
+            p.Set(9, 4, Rgb(255, 225, 225));
+            return p;
+        }
+
+        /// <summary>Two dark, curving tyre marks on the asphalt (3 tiles wide). Floor decal, no collider.</summary>
+        static PixelPainter SkidMarks()
+        {
+            var p = new PixelPainter(48, 16, 25);
+            Color mark = Rgb(16, 14, 18, 190);
+            for (int x = 2; x < 46; x++)
+            {
+                if (p.Rand() < 0.12f) continue;            // worn away in places
+                int bend = Mathf.RoundToInt(3f * Mathf.Sin(x / 14f));
+                p.Rect(x, 4 + bend, 1, 2, mark);
+                p.Rect(x, 9 + bend, 1, 2, mark);
+            }
+            return p;
+        }
+
+        /// <summary>A faded bunch of flowers someone left at the crossroads.</summary>
+        static PixelPainter Flowers()
+        {
+            var p = new PixelPainter(16, 16, 26);
+            for (int y = 7; y < 15; y++) p.Rect(8 - (y - 7) / 2, y, 1 + (y - 7), 1, Rgb(196, 186, 166)); // paper
+            p.Line(7, 6, 6, 12, Rgb(70, 96, 64));
+            p.Line(9, 6, 10, 12, Rgb(70, 96, 64));
+            p.Circle(6, 5, 1.8f, Rgb(150, 92, 104));
+            p.Circle(10, 5, 1.8f, Rgb(170, 152, 96));
+            p.Circle(8, 3, 1.8f, Rgb(140, 120, 150));
+            p.Outline(Outline);
             return p;
         }
 

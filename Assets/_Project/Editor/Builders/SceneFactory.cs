@@ -229,6 +229,7 @@ namespace Hopeless.EditorTools
             foreach (var c in map.Find('Z')) bed = Bed(a, world, c);
             if (def.Nightmare != null)
                 BuildNightmare(a, def, map, player, refs, follow, global, intro, bed);
+            foreach (var c in map.Find('K')) AccidentSite(a, world, c, def.AccidentLine, collection);
 
             var enemies = new GameObject("Enemies").transform;
             foreach (EnemySpawn e in def.Enemies) Enemy(a, enemies, e, playerRefs);
@@ -412,45 +413,69 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>
-        /// The playable nightmare the game opens with: the grandfather with his lantern at 'G' in the
-        /// walled-off hallway (':' floor), the player starting at 'N', and the NightmarePrologue that runs it.
+        /// The playable nightmare the game opens with (the night of the accident): Kuzgun with Ece on the
+        /// back at 'G' on the walled-off road (':' floor), the player starting at 'N', rain, the car that
+        /// comes out of the dark, and the NightmarePrologue that runs it all.
         /// </summary>
         static void BuildNightmare(GameAssets a, LevelDefinition def, LevelLayout map, GameObject player,
                                    UIFactory.GameRefs refs, CameraFollow2D follow, Light2D global, LevelIntro intro, SpriteRenderer bed)
         {
+            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
             var root = new GameObject("Nightmare");
             var start = new GameObject("Dream Start").transform;
             start.SetParent(root.transform, false);
             start.position = WorldOf(map.Find('N')[0]);
 
-            var grandpa = new GameObject("Grandfather");
-            grandpa.transform.SetParent(root.transform, false);
-            grandpa.transform.position = WorldOf(map.Find('G')[0]);
-            var body = grandpa.AddComponent<SpriteRenderer>();
-            body.sprite = a.S("grandpa");
+            // Kuzgun, engine running, headlight on, Ece on the back seat.
+            var bike = new GameObject("Kuzgun");
+            bike.transform.SetParent(root.transform, false);
+            bike.transform.position = WorldOf(map.Find('G')[0]);
+            bike.transform.localScale = Vector3.one * 1.4f; // a bit bigger than life, so it reads in the dark
+            var body = bike.AddComponent<SpriteRenderer>();
+            body.sprite = a.S("kuzgun");
             body.sharedMaterial = a.SpriteLit;
-            Light2D lantern = PrefabFactory.PointLight(grandpa, "Lantern", new Color(1f, 0.72f, 0.38f), 1.4f, 3.8f, 0.4f, new Vector3(0.3f, -0.15f, 0f));
-
-            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
-            var glow = new GameObject("Lantern Glow").AddComponent<SpriteRenderer>();
-            glow.transform.SetParent(grandpa.transform, false);
-            glow.transform.localPosition = new Vector3(0.3f, -0.15f, 0f);
-            glow.transform.localScale = Vector3.one * 1.6f;
-            glow.sprite = a.S("particle_soft");
-            glow.color = new Color(1f, 0.75f, 0.4f, 0.55f);
-            glow.sharedMaterial = a.SpriteUnlit;
-            glow.sortingLayerID = top;
-            glow.sortingOrder = 1001; // above the darkness, like a far light in fog
-
+            var lampOffset = new Vector3(0.7f, 0.13f, 0f);
+            Light2D headlight = PrefabFactory.PointLight(bike, "Headlight", new Color(1f, 0.9f, 0.65f), 1.5f, 4.2f, 0.4f, lampOffset);
+            SpriteRenderer glow = Glow(a, bike.transform, "Headlight Glow", lampOffset, 1.6f, new Color(1f, 0.9f, 0.6f, 0.6f), top, 1001);
+            // Ece on the back seat: her own object, so the crash can throw her off.
+            var ece = new GameObject("Ece").AddComponent<SpriteRenderer>();
+            ece.transform.SetParent(bike.transform, false);
+            ece.sprite = a.S("ece_riding");
+            ece.sharedMaterial = a.SpriteLit;
+            ece.sortingOrder = body.sortingOrder + 1;
             var eyes = new GameObject("Eyes").AddComponent<SpriteRenderer>();
-            eyes.transform.SetParent(grandpa.transform, false);
-            eyes.sprite = a.S("grandpa_eyes");
+            eyes.transform.SetParent(ece.transform, false);
+            eyes.sprite = a.S("ece_eyes");
             eyes.sharedMaterial = a.SpriteUnlit;
             eyes.sortingLayerID = top;
             eyes.sortingOrder = 1001;
             eyes.enabled = false;
+            var engine = bike.AddComponent<AudioSource>();
+            engine.clip = a.A("motor_idle");
+            engine.loop = true;
+            engine.playOnAwake = false;
+            engine.volume = 0f;
+            ParticleSystem sparks = Sparks(a, bike.transform, top);
 
-            float hallwayEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
+            // Skid marks the bike leaves when the brakes lock (shown during the crash).
+            var skid = new GameObject("Dream Skid Marks").AddComponent<SpriteRenderer>();
+            skid.transform.SetParent(root.transform, false);
+            skid.sprite = a.S("skid_marks");
+            skid.sharedMaterial = a.SpriteLit;
+            skid.sortingOrder = -90;
+            skid.enabled = false;
+
+            // The car: two headlights above the darkness and a light that washes the road white.
+            var carLights = new[]
+            {
+                Glow(a, root.transform, "Car Light L", Vector3.zero, 1f, new Color(1f, 0.97f, 0.85f, 0f), top, 1002),
+                Glow(a, root.transform, "Car Light R", Vector3.zero, 1f, new Color(1f, 0.97f, 0.85f, 0f), top, 1002),
+            };
+            foreach (SpriteRenderer l in carLights) l.enabled = false;
+            Light2D carLight = PrefabFactory.PointLight(root, "Car Light", new Color(1f, 0.96f, 0.85f), 0f, 7f, 1f);
+            carLight.enabled = false;
+
+            float roadEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
             NightmareScene text = def.Nightmare;
             var prologue = root.AddComponent<NightmarePrologue>();
             Set(prologue, "player", player.GetComponent<PlayerMotor>());
@@ -458,6 +483,7 @@ namespace Hopeless.EditorTools
             Set(prologue, "input", refs.Input);
             Set(prologue, "playerSprite", player.transform.Find("Sprite").GetComponent<SpriteRenderer>());
             Set(prologue, "cameraFollow", follow);
+            Set(prologue, "vision", Object.FindFirstObjectByType<DespairVision>());
             Set(prologue, "globalLight", global);
             Set(prologue, "wave", refs.Wave);
             Set(prologue, "story", refs.Collection);
@@ -466,28 +492,190 @@ namespace Hopeless.EditorTools
             Set(prologue, "hiddenHud", refs.DreamHiddenHud);
             Set(prologue, "screenFlash", refs.ScreenFlash);
             Set(prologue, "dreamStart", start);
-            Set(prologue, "grandpa", body);
-            Set(prologue, "grandpaShadow", a.S("grandpa_shadow"));
-            Set(prologue, "lantern", lantern);
-            Set(prologue, "lanternGlow", glow);
-            Set(prologue, "grandpaEyes", eyes);
-            Set(prologue, "hallwayEndX", hallwayEnd);
+            Set(prologue, "motorbike", body);
+            Set(prologue, "ece", ece);
+            Set(prologue, "eceShadow", a.S("ece_shadow"));
+            Set(prologue, "sparks", sparks);
+            Set(prologue, "skidMarks", skid);
+            Set(prologue, "crashX", roadEnd - 6f);
+            Set(prologue, "headlight", headlight);
+            Set(prologue, "headlightGlow", glow);
+            Set(prologue, "shadowEyes", eyes);
+            Set(prologue, "engine", engine);
+            ParticleSystem rain = Rain(a, follow.transform, top);
+            var rainSound = rain.gameObject.AddComponent<AudioSource>();
+            rainSound.clip = a.A("rain_loop");
+            rainSound.loop = true;
+            rainSound.playOnAwake = false;
+            Set(prologue, "rain", rain);
+            Set(prologue, "rainSound", rainSound);
+            Set(prologue, "whispers", refs.Whispers);
+            Set(prologue, "roadEndX", roadEnd);
             Set(prologue, "shadowFrames", new[] { a.S("whisper_0"), a.S("whisper_1"), a.S("whisper_2") });
-            Set(prologue, "shadowEyes", a.S("whisper_eyes"));
+            Set(prologue, "eyesSprite", a.S("whisper_eyes"));
             Set(prologue, "litMaterial", a.SpriteLit);
             Set(prologue, "unlitMaterial", a.SpriteUnlit);
+            Set(prologue, "carLights", carLights);
+            Set(prologue, "carLight", carLight);
             Set(prologue, "bed", bed);
             Set(prologue, "bedSleeping", a.S("bed_sleeping"));
             Set(prologue, "bedEmpty", a.S("bed"));
             Set(prologue, "dreamLines", text.Lines);
             Set(prologue, "wakeLine", text.WakeLine);
+            Set(prologue, "callWords", text.CallVoice);
+            Set(prologue, "warningWords", text.WarningVoice);
+            Set(prologue, "shadowWords", text.ShadowVoice);
             Set(prologue, "dreamMusic", a.A("music_nightmare"));
             Set(prologue, "levelMusic", a.A("music_night"));
-            Set(prologue, "grandpaVoice", a.A("voice_grandpa"));
+            Set(prologue, "callVoice", a.A("voice_ece_call"));
+            Set(prologue, "warningVoice", a.A("voice_ece_warning"));
             Set(prologue, "shadowVoice", a.A("voice_nightmare"));
-            Set(prologue, "lanternOut", a.A("lantern_out"));
+            Set(prologue, "engineDies", a.A("engine_die"));
             Set(prologue, "sting", a.A("nightmare_sting"));
+            Set(prologue, "horn", a.A("car_horn"));
+            Set(prologue, "brakes", a.A("tire_screech"));
+            Set(prologue, "engineRev", a.A("engine_rev"));
+            Set(prologue, "crash", a.A("crash"));
+            Set(prologue, "scrape", a.A("metal_scrape"));
+            Set(prologue, "thud", a.A("body_thud"));
             Set(prologue, "wakeGasp", a.A("wake_gasp"));
+        }
+
+        /// <summary>A soft unlit glow (lamp or headlight), drawn on the top sorting layer.</summary>
+        static SpriteRenderer Glow(GameAssets a, Transform parent, string name, Vector3 localPosition, float size, Color color, int layer, int order)
+        {
+            var glow = new GameObject(name).AddComponent<SpriteRenderer>();
+            glow.transform.SetParent(parent, false);
+            glow.transform.localPosition = localPosition;
+            glow.transform.localScale = Vector3.one * size;
+            glow.sprite = a.S("particle_soft");
+            glow.color = color;
+            glow.sharedMaterial = a.SpriteUnlit;
+            glow.sortingLayerID = layer;
+            glow.sortingOrder = order;
+            return glow;
+        }
+
+        /// <summary>
+        /// Rain for the nightmare: streaks that fall across the screen (a child of the camera).
+        /// Drawn under the darkness (order 900 &lt; 1000), so you only see it near the light.
+        /// </summary>
+        static ParticleSystem Rain(GameAssets a, Transform camera, int layer)
+        {
+            var go = new GameObject("Rain");
+            go.transform.SetParent(camera, false);
+            go.transform.localPosition = new Vector3(0f, 7.5f, 10f);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.startLifetime = 0.95f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.08f);
+            main.startColor = new Color(0.75f, 0.8f, 1f, 0.5f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 800;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 420f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(28f, 0.5f, 0.1f);
+
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(-2.5f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-16f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.035f;
+            renderer.lengthScale = 2f;
+            renderer.sharedMaterial = a.ParticleMaterial;
+            renderer.sortingLayerID = layer;
+            renderer.sortingOrder = 900;
+            return ps;
+        }
+
+        /// <summary>
+        /// Sparks for the fallen motorbike sliding on the asphalt. They fly backwards (-x) from under the bike
+        /// and are drawn above the darkness (top layer), so they light up the dark like real sparks.
+        /// The prologue turns the emission on and off.
+        /// </summary>
+        static ParticleSystem Sparks(GameAssets a, Transform bike, int layer)
+        {
+            var go = new GameObject("Sparks");
+            go.transform.SetParent(bike, false);
+            go.transform.localPosition = new Vector3(0f, -0.55f, 0f);
+            go.transform.localRotation = Quaternion.Euler(0f, -90f, 0f); // the cone points to -x
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = true;
+            main.playOnAwake = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.2f, 0.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.11f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.6f, 0.2f), new Color(1f, 0.95f, 0.6f));
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 400;
+
+            var emission = ps.emission;
+            emission.rateOverTime = 160f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 35f;
+            shape.radius = 0.2f;
+
+            var fade = ps.colorOverLifetime;
+            fade.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.4f, 0.1f), 1f) },
+                             new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            fade.color = gradient;
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.velocityScale = 0.06f;
+            renderer.lengthScale = 1.5f;
+            renderer.sharedMaterial = a.ParticleMaterial;
+            renderer.sortingLayerID = layer;
+            renderer.sortingOrder = 1001;
+            return ps;
+        }
+
+        /// <summary>The crossroads of the accident: skid marks, flowers someone left, and a thought, once.</summary>
+        static void AccidentSite(GameAssets a, Transform parent, (int x, int y) c, string line, CollectionTracker story)
+        {
+            var root = new GameObject("Accident Crossroads") { layer = Layer("Triggers") };
+            root.transform.SetParent(parent, false);
+            root.transform.position = WorldOf(c);
+
+            var marks = new GameObject("Skid Marks").AddComponent<SpriteRenderer>();
+            marks.transform.SetParent(root.transform, false);
+            marks.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+            marks.sprite = a.S("skid_marks");
+            marks.sharedMaterial = a.SpriteLit;
+            marks.sortingOrder = -90; // on the floor
+
+            var flowers = new GameObject("Flowers").AddComponent<SpriteRenderer>();
+            flowers.transform.SetParent(root.transform, false);
+            flowers.transform.localPosition = new Vector3(1.6f, 0.3f, 0f);
+            flowers.sprite = a.S("flowers");
+            flowers.sharedMaterial = a.SpriteLit;
+            flowers.sortingOrder = -80;
+
+            var col = root.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(3f, 3f);
+            var trigger = root.AddComponent<StoryTrigger>();
+            Set(trigger, "text", line);
+            Set(trigger, "story", story);
         }
 
         static void Hint(Transform parent, (int x, int y) c, string text, HintPanel panel)

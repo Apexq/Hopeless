@@ -44,8 +44,16 @@ namespace Hopeless.EditorTools
                 ["ui_press"] = Bells(new[] { 660f, 990f }, 0.05f, 0.25f),
                 // the opening nightmare
                 ["music_nightmare"] = MusicNightmare(),
-                ["nightmare_sting"] = Sting(5f),
-                ["lantern_out"] = LanternOut(),
+                ["nightmare_sting"] = Sting(4.5f),
+                ["rain_loop"] = RainLoop(),
+                ["motor_idle"] = MotorIdle(),
+                ["engine_die"] = EngineDie(),
+                ["car_horn"] = CarHorn(),
+                ["tire_screech"] = TireScreech(),
+                ["engine_rev"] = EngineRev(),
+                ["crash"] = Crash(),
+                ["metal_scrape"] = MetalScrape(),
+                ["body_thud"] = BodyThud(),
                 ["wake_gasp"] = WakeGasp(),
             };
 
@@ -60,9 +68,10 @@ namespace Hopeless.EditorTools
             sounds["voice_alihan"] = WhisperSynth.Speak("Alihan", 77, 1.5f, 0.85f);
             sounds["whisper_crowd"] = WhisperSynth.Crowd(allLines.ToArray(), 14f);
 
-            // The nightmare: the grandfather (older, deeper, slower), then the darkness answering in a stretched voice.
+            // The nightmare: Ece (a smaller mouth = a higher, younger voice), then the darkness in a stretched voice.
             NightmareScene dream = LevelDefinitions.Home().Nightmare;
-            sounds["voice_grandpa"] = WhisperSynth.Speak(dream.GrandpaVoice, 501, 1.1f, 1.08f);
+            sounds["voice_ece_call"] = WhisperSynth.Speak(dream.CallVoice, 501, 1.1f, 0.8f);
+            sounds["voice_ece_warning"] = WhisperSynth.Speak(dream.WarningVoice, 503, 1.35f, 0.8f);
             sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
 
             foreach (var kv in sounds) WriteWav($"{Folder}/{kv.Key}.wav", kv.Value);
@@ -225,14 +234,14 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>
-        /// The nightmare loop (20 s): three low tones that beat against each other, two high tones a
-        /// half step apart, a cold wind and far metallic hits. Every frequency fits a whole number of
-        /// cycles into 20 s, so the loop has no seam.
+        /// The nightmare loop (20 s): only three low tones that slowly beat against each other. Kept plain on
+        /// purpose: the rain, the engine and the voices carry the scene, the music only adds weight under them.
+        /// Every frequency fits a whole number of cycles into 20 s, so the loop has no seam.
         /// </summary>
         static float[] MusicNightmare()
         {
             const float length = 20f;
-            float[] drone = Buffer(length), wind = Buffer(length), b = Buffer(length);
+            float[] b = Buffer(length);
             float[] low = { 55f, 58.25f, 82.4f };
             for (int i = 0; i < b.Length; i++)
             {
@@ -241,81 +250,282 @@ namespace Hopeless.EditorTools
                 {
                     float s = 0f;
                     for (int h = 1; h <= 6; h++) s += Sine(low[v] * h, t) / h;
-                    drone[i] += s * (0.6f + 0.4f * Sine((v + 1) / length, t));
+                    b[i] += s * (0.6f + 0.4f * Sine((v + 1) / length, t));
                 }
-                b[i] = (Sine(1244.5f, t) + Sine(1318.5f, t)) * 0.02f * (0.5f + 0.5f * Sine(2f / length, t));
-                wind[i] = Noise() * (0.5f + 0.5f * Sine(1f / length, t));
             }
-            PeriodicLowPass(drone, 700f);
-            PeriodicLowPass(wind, 380f);
-            Normalize(drone, 0.5f);
-            Normalize(wind, 0.3f);
+            PeriodicLowPass(b, 600f);
+            Normalize(b, 0.6f);
+            return b;
+        }
 
-            float[] partials = { 311f, 523f, 847f, 1290f, 1873f };
-            foreach (float hit in new[] { 3.2f, 11.7f, 16.1f })
-                for (int i = 0; i < Rate * 4; i++)
+        /// <summary>Rain on asphalt (4 s loop): bright hiss plus many tiny drop ticks.</summary>
+        static float[] RainLoop()
+        {
+            float[] noise = Buffer(4f), drops = Buffer(4f), b = Buffer(4f);
+            for (int i = 0; i < b.Length; i++) noise[i] = Noise();
+            // high-pass: the noise minus its own low part, so the rain hisses instead of rumbling
+            float[] low = (float[])noise.Clone();
+            PeriodicLowPass(low, 1200f);
+            var rng = new System.Random(21);
+            for (int d = 0; d < 260; d++)
+            {
+                int start = rng.Next(b.Length);
+                float freq = 3000f + (float)rng.NextDouble() * 3000f, amp = 0.3f + 0.7f * (float)rng.NextDouble();
+                for (int i = 0; i < Rate * 0.01f; i++)
                 {
                     float t = i / (float)Rate;
-                    float s = 0f;
-                    for (int k = 0; k < partials.Length; k++) s += Sine(partials[k] * (1f - 0.01f * t), t) / (k + 1);
-                    AddWrapped(b, (int)(hit * Rate) + i, s * Mathf.Exp(-t * 1.4f) * Mathf.Min(1f, t * 300f) * 0.12f);
+                    AddWrapped(drops, start + i, Sine(freq, t) * Mathf.Exp(-t * 700f) * amp);
                 }
-
-            for (int i = 0; i < b.Length; i++) b[i] += drone[i] + wind[i];
-            Normalize(b, 0.75f);
+            }
+            for (int i = 0; i < b.Length; i++) b[i] = (noise[i] - low[i]) * 0.5f + drops[i] * 0.6f;
+            Normalize(b, 0.5f);
             return b;
         }
 
         /// <summary>
-        /// The rising sting of the nightmare: six close tones slide up an octave, shaking faster and
-        /// faster, over a rising wind. It ends at full volume with no fade - the cut is the wake-up.
+        /// The rising sting of the nightmare: six close tones slide up an octave, shaking faster and faster.
+        /// It ends at full volume with no fade - the cut is the wake-up.
         /// </summary>
         static float[] Sting(float seconds)
         {
-            float[] tones = Buffer(seconds), riser = Buffer(seconds), b = Buffer(seconds);
+            float[] b = Buffer(seconds);
             float[] start = { 220f, 233f, 311f, 330f, 466f, 494f };
             var phase = new float[start.Length];
-            Band band = default;
             for (int i = 0; i < b.Length; i++)
             {
                 float t = i / (float)Rate, k = t / seconds;
                 float tremolo = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * (4f + 10f * k) * t);
+                float s = 0f;
                 for (int v = 0; v < start.Length; v++)
                 {
                     phase[v] += start[v] * Mathf.Pow(2f, k) / Rate;
-                    tones[i] += Mathf.Sin(2f * Mathf.PI * phase[v]);
+                    s += Mathf.Sin(2f * Mathf.PI * phase[v]);
                 }
-                tones[i] *= tremolo;
-                riser[i] = band.Run(Noise(), 300f * Mathf.Pow(16f, k), 400f + 1500f * k);
+                b[i] = s * tremolo * Mathf.Pow(k, 2.5f);
             }
-            Normalize(tones, 0.6f);
-            Normalize(riser, 0.5f);
-            for (int i = 0; i < b.Length; i++)
-                b[i] = (tones[i] + riser[i]) * Mathf.Pow(i / (float)b.Length, 2.5f);
-            Normalize(b, 0.95f);
+            Normalize(b, 0.9f);
             int tail = (int)(0.004f * Rate);
             for (int i = 0; i < tail; i++) b[b.Length - 1 - i] *= i / (float)tail;
             return b;
         }
 
-        /// <summary>The grandfather's lantern going out: sparse crackles, a soft thump and a glass tick.</summary>
-        static float[] LanternOut()
+        /// <summary>
+        /// Puts one engine firing into an "excitation" buffer: a click and a few milliseconds of noise.
+        /// The exhaust shape (Exhaust) turns these into the "püt-püt-püt" of a small motorbike.
+        /// </summary>
+        static void EngineFiring(float[] excitation, int start, float volume, bool wrap)
+        {
+            int length = (int)(0.006f * Rate);
+            for (int i = 0; i < length; i++)
+            {
+                float s = (i == 0 ? 1f : Noise() * 0.6f) * (1f - i / (float)length) * volume;
+                if (wrap) AddWrapped(excitation, start + i, s);
+                else if (start + i < excitation.Length) excitation[start + i] += s;
+            }
+        }
+
+        /// <summary>
+        /// The exhaust: three resonances (170 Hz body, 480 Hz bark, 1.3 kHz rattle). Most of the sound sits
+        /// between 150 Hz and 1.5 kHz, where a motorbike is recognised (and where laptop speakers still play),
+        /// not down in the rumble where the music drone and the heartbeat are.
+        /// </summary>
+        static float[] Exhaust(float[] excitation, bool loop)
+        {
+            float[] input = excitation;
+            if (loop)
+            {
+                // run the filters over two copies and keep the second, so the loop has no seam
+                input = new float[excitation.Length * 2];
+                excitation.CopyTo(input, 0);
+                excitation.CopyTo(input, excitation.Length);
+            }
+            Band body = default, bark = default, rattle = default;
+            var output = new float[input.Length];
+            for (int i = 0; i < input.Length; i++)
+            {
+                float x = input[i];
+                output[i] = body.Run(x, 170f, 35f) * 1.0f + bark.Run(x, 480f, 100f) * 1.3f + rattle.Run(x, 1300f, 300f) * 0.6f;
+            }
+            if (!loop) return output;
+            var result = new float[excitation.Length];
+            Array.Copy(output, excitation.Length, result, 0, result.Length);
+            return result;
+        }
+
+        /// <summary>Kuzgun idling: about 14 firings a second, slightly uneven, as a 2 s seamless loop.</summary>
+        static float[] MotorIdle()
+        {
+            float[] excitation = Buffer(2f);
+            const int firings = 28;
+            var rng = new System.Random(11);
+            for (int f = 0; f < firings; f++)
+            {
+                float jitter = (float)(rng.NextDouble() - 0.5) * 0.012f;
+                EngineFiring(excitation, (int)((f / (float)firings * 2f + jitter) * Rate), 0.8f + 0.2f * (float)rng.NextDouble(), true);
+            }
+            float[] b = Exhaust(excitation, true);
+            Normalize(b, 0.75f);
+            return b;
+        }
+
+        /// <summary>The engine dies: the firings slow down, get weaker and stop.</summary>
+        static float[] EngineDie()
+        {
+            float[] excitation = Buffer(1.4f);
+            float t = 0f, gap = 1f / 14f;
+            while (t < 1.2f)
+            {
+                EngineFiring(excitation, (int)(t * Rate), 1f - t / 1.3f, false);
+                t += gap;
+                gap *= 1.18f;   // every firing comes a little later
+            }
+            float[] b = Exhaust(excitation, false);
+            Normalize(b, 0.75f);
+            FadeEdges(b, 0.003f);
+            return b;
+        }
+
+        /// <summary>A car horn: two square-ish tones a third apart, slightly out of tune.</summary>
+        static float[] CarHorn()
         {
             float[] b = Buffer(0.9f);
             for (int i = 0; i < b.Length; i++)
             {
-                float t = i / (float)Rate, k = t / 0.9f;
-                if (Rng.NextDouble() < 0.004 * (1f - k) * (1f - k))
-                {
-                    float spark = Noise();
-                    for (int j = 0; j < 60 && i + j < b.Length; j++) b[i + j] += spark * Mathf.Exp(-j / 12f);
-                }
-                b[i] += Sine(70f, t) * Mathf.Exp(-t * 9f) * 0.6f;
-                if (t > 0.05f) b[i] += Sine(3100f, t) * Mathf.Exp(-(t - 0.05f) * 60f) * 0.3f;
+                float t = i / (float)Rate;
+                float s = 0f;
+                foreach (float f in new[] { 392f, 494f })
+                    for (int h = 1; h <= 7; h += 2) s += Sine(f * h * 1.002f, t) / h;
+                b[i] = s * Mathf.Min(1f, t * 60f) * Mathf.Min(1f, (0.9f - t) * 20f);
             }
-            LowPass(b, _ => 4000f);
+            LowPass(b, _ => 3000f);
+            Normalize(b, 0.6f);
+            return b;
+        }
+
+        /// <summary>Tyres sliding on wet asphalt: noise through a narrow, shaking high resonance, getting louder.</summary>
+        static float[] TireScreech()
+        {
+            const float seconds = 1.3f;
+            float[] b = Buffer(seconds);
+            Band squeal = default, hiss = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / seconds;
+                float freq = 2600f + 250f * Mathf.Sin(2f * Mathf.PI * 9f * t) - 500f * k;
+                float x = Noise();
+                b[i] = (squeal.Run(x, freq, 60f) * 4f + hiss.Run(x, 5000f, 2500f) * 0.5f) * Mathf.Min(1f, t * 8f) * (0.5f + 0.5f * k);
+            }
+            Normalize(b, 0.8f);
+            FadeEdges(b, 0.004f);
+            return b;
+        }
+
+        /// <summary>
+        /// Kuzgun takes off: the firings come faster and faster (14 -> 48 a second) and a whine rises
+        /// under them, like the gearbox and the intake of a small bike at full throttle.
+        /// </summary>
+        static float[] EngineRev()
+        {
+            const float seconds = 1.3f;
+            float[] excitation = Buffer(seconds);
+            for (float t = 0f; t < seconds - 0.05f;)
+            {
+                float k = t / seconds;
+                EngineFiring(excitation, (int)(t * Rate), 0.7f + 0.3f * k, false);
+                t += 1f / (14f + 34f * Mathf.Pow(k, 0.8f));
+            }
+            float[] b = Exhaust(excitation, false);
+            float phase = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float k = i / (float)b.Length;
+                phase += Mathf.Lerp(170f, 520f, k) / Rate;
+                b[i] += Mathf.Sin(2f * Mathf.PI * phase) * 0.02f * k;
+            }
+            Normalize(b, 0.8f);
+            FadeEdges(b, 0.04f);
+            return b;
+        }
+
+        /// <summary>
+        /// The crash, four layers that start together:
+        /// a low thump (the hit), a short crunch (plastic and metal bending), a metal clang
+        /// (inharmonic tones, so it sounds like metal and not like a note) and glass falling apart (the headlight).
+        /// </summary>
+        static float[] Crash()
+        {
+            float[] b = Buffer(1.6f);
+            var rng = new System.Random(31);
+            float[] clang = { 523f, 811f, 1187f, 1734f, 2391f, 3120f };
+            float[] clangAmp = new float[clang.Length];
+            for (int v = 0; v < clang.Length; v++) clangAmp[v] = 0.4f + 0.6f * (float)rng.NextDouble();
+            Band crunch = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float thump = Sine(Mathf.Lerp(65f, 35f, Mathf.Clamp01(t * 4f)), t) * Mathf.Exp(-t * 9f) * 1.2f;
+                float crunchNoise = crunch.Run(Noise(), 1500f, 1400f) * Mathf.Exp(-t * 11f) * 2.5f;
+                float metal = 0f;
+                for (int v = 0; v < clang.Length; v++)
+                    metal += Sine(clang[v], t) * clangAmp[v] * Mathf.Exp(-t * (5f + v * 1.6f));
+                b[i] = thump + crunchNoise + metal * 0.22f;
+            }
+            // glass: many tiny high ticks, thick at first and thinning out
+            for (int g = 0; g < 140; g++)
+            {
+                float start = 0.03f + Mathf.Pow((float)rng.NextDouble(), 2f) * 0.8f;
+                float freq = 3000f + (float)rng.NextDouble() * 5000f, amp = 0.15f + 0.25f * (float)rng.NextDouble();
+                int s0 = (int)(start * Rate);
+                for (int i = 0; i < Rate * 0.012f && s0 + i < b.Length; i++)
+                {
+                    float t = i / (float)Rate;
+                    b[s0 + i] += Sine(freq, t) * Mathf.Exp(-t * 500f) * amp;
+                }
+            }
+            Normalize(b, 0.95f);
+            FadeEdges(b, 0.002f);
+            return b;
+        }
+
+        /// <summary>
+        /// The fallen bike sliding on wet asphalt: rough, grainy hiss (two noise bands whose loudness jumps
+        /// every few milliseconds) with crackling sparks, getting weaker as it slows down.
+        /// </summary>
+        static float[] MetalScrape()
+        {
+            const float seconds = 1.7f;
+            float[] b = Buffer(seconds);
+            var rng = new System.Random(41);
+            Band high = default, low = default;
+            float grain = 1f;
+            int grainLength = (int)(0.008f * Rate);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / seconds;
+                if (i % grainLength == 0) grain = 0.35f + 0.65f * (float)rng.NextDouble();
+                float x = Noise();
+                float s = high.Run(x, 3300f, 1900f) * 1.6f + low.Run(x, 850f, 450f) * 0.9f;
+                if (rng.NextDouble() < 0.004 * (1f - k)) s += (float)(rng.NextDouble() - 0.5) * 1.5f; // a spark
+                float envelope = Mathf.Min(1f, t / 0.01f) * Mathf.Pow(1f - k, 1.3f);
+                b[i] = s * grain * envelope;
+            }
             Normalize(b, 0.7f);
-            FadeEdges(b, 0.003f);
+            FadeEdges(b, 0.01f);
+            return b;
+        }
+
+        /// <summary>A dull, low thud: someone hitting the ground.</summary>
+        static float[] BodyThud()
+        {
+            float[] b = Buffer(0.4f);
+            Band body = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] = Sine(Mathf.Lerp(110f, 60f, t * 4f), t) * Mathf.Exp(-t * 16f) + body.Run(Noise(), 300f, 250f) * Mathf.Exp(-t * 30f) * 3f;
+            }
+            Normalize(b, 0.8f);
+            FadeEdges(b, 0.002f);
             return b;
         }
 
