@@ -14,7 +14,7 @@ namespace Hopeless.Player
         [SerializeField] string actionMapName = "Player";
 
         InputActionMap map;
-        InputAction move, dash, flare, dim, interact, pause;
+        InputAction move, dash, flare, dim, interact, pause, debugView;
         bool gameplayEnabled = true;
 
         public Vector2 Move => gameplayEnabled && move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1f) : Vector2.zero;
@@ -24,6 +24,8 @@ namespace Hopeless.Player
         public event Action FlarePressed;
         public event Action InteractPressed;
         public event Action PausePressed;
+        /// <summary>F1 / Select: the AI view (works in any state, like pause).</summary>
+        public event Action DebugViewPressed;
 
         void Awake()
         {
@@ -36,6 +38,7 @@ namespace Hopeless.Player
             dim = map.FindAction("Dim", true);
             interact = map.FindAction("Interact", true);
             pause = map.FindAction("Pause", true);
+            debugView = map.FindAction("DebugView", true);
         }
 
         void OnEnable()
@@ -44,6 +47,7 @@ namespace Hopeless.Player
             flare.performed += OnFlare;
             interact.performed += OnInteract;
             pause.performed += OnPause;
+            debugView.performed += OnDebugView;
             map.Enable();
         }
 
@@ -53,6 +57,7 @@ namespace Hopeless.Player
             flare.performed -= OnFlare;
             interact.performed -= OnInteract;
             pause.performed -= OnPause;
+            debugView.performed -= OnDebugView;
             map.Disable();
         }
 
@@ -63,5 +68,6 @@ namespace Hopeless.Player
         void OnFlare(InputAction.CallbackContext _) { if (gameplayEnabled) FlarePressed?.Invoke(); }
         void OnInteract(InputAction.CallbackContext _) { if (gameplayEnabled) InteractPressed?.Invoke(); }
         void OnPause(InputAction.CallbackContext _) => PausePressed?.Invoke();
+        void OnDebugView(InputAction.CallbackContext _) => DebugViewPressed?.Invoke();
     }
 }

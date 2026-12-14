@@ -42,6 +42,10 @@ namespace Hopeless.AI
         public Vector2 Velocity => body.linearVelocity;
         public Vector2 Facing { get; private set; } = Vector2.down;
         public PathProfile Profile => config.pathProfile;
+        /// <summary>The current A* path (grid cells) and the waypoint being walked to. Read by AIDebugView.</summary>
+        public IReadOnlyList<Vector2Int> Path => path;
+        public int PathIndex => pathIndex;
+        public Vector2 CellToWorld(Vector2Int cell) => Grid.CellToWorld(cell);
 
         void Awake() => body = GetComponent<Rigidbody2D>();
 

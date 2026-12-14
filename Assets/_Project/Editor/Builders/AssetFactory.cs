@@ -45,6 +45,10 @@ namespace Hopeless.EditorTools
 
             var vision = new Material(AssetDatabase.LoadAssetAtPath<Shader>(EditorUtil.Root + "/Shaders/DespairVision.shader"));
             a.VisionMaterial = EditorUtil.SaveAsset(vision, Gen + "/Materials/DespairVision.mat");
+
+            // Plain white, unlit: the AI view tints each line with its vertex colour.
+            var debugLine = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
+            a.DebugLineMaterial = EditorUtil.SaveAsset(debugLine, Gen + "/Materials/AIDebugLine.mat");
         }
 
         static void CreateConfigs(GameAssets a)

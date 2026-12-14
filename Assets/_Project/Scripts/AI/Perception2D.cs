@@ -25,6 +25,7 @@ namespace Hopeless.AI
         NoiseEvent pendingNoise;
 
         public LayerMask SightBlockers => sightBlockers;
+        public Vector2 EyePosition => (Vector2)transform.position + eyeOffset;
         public float Awareness { get; private set; }
         public bool CanSeePlayer { get; private set; }
         public bool IsAlerted => Awareness >= 1f;

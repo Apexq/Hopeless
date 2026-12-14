@@ -1,3 +1,4 @@
+using Hopeless.AI;
 using Hopeless.Core;
 using Hopeless.Hope;
 using Hopeless.Player;
@@ -35,6 +36,8 @@ namespace Hopeless.EditorTools
             public GameStateManager GameState;
             public DespairWave Wave;
             public DespairWhispers Whispers;
+            public PlayerInputReader Input;
+            public Camera Camera;
         }
 
         static void Init(GameAssets a)
@@ -67,6 +70,8 @@ namespace Hopeless.EditorTools
             var whisperText = whisperRoot.gameObject.AddComponent<WhisperTextUI>();
             Set(whisperText, "source", r.Whispers);
             Set(whisperText, "labels", whisperLabels);
+
+            BuildAIDebugView(a, r, hud);
 
             RectTransform hopeGroup = NewRect("Hope", hud);
             Place(hopeGroup, new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -34), new Vector2(380, 90));
@@ -196,6 +201,35 @@ namespace Hopeless.EditorTools
             return hint;
         }
 
+        /// <summary>F1 AI view: labels follow the enemies; a legend explains the colours.</summary>
+        static void BuildAIDebugView(GameAssets a, GameRefs r, RectTransform hud)
+        {
+            RectTransform root = Stretch(NewRect("AI Debug View", hud));
+            RectTransform labels = Stretch(NewRect("Labels", root));
+
+            Image legendBg = NewImage(root, "Legend", new Color(0f, 0f, 0f, 0.7f), a.S("ui_white"));
+            Place(legendBg.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-30, -120), new Vector2(470, 200), new Vector2(1, 1));
+            Text legendText = NewText(legendBg.rectTransform, "Text",
+                "<b>AI GÖRÜNÜMÜ</b>  [F1]\n" +
+                "<color=#59ff73>yeşil</color> devriye   <color=#ffd933>sarı</color> şüphelen\n" +
+                "<color=#ff4040>kırmızı</color> av   <color=#66b3ff>mavi</color> kaç\n" +
+                "koni: görüş   çizgi: A* yolu\n" +
+                "gri ışın: duvar görüşü kesiyor\n" +
+                "halka: ses   küçük kare: son görülen yer\n" +
+                "bar: farkındalık (dolunca av başlar)", 19, TextAnchor.UpperLeft, TextColor);
+            Stretch(legendText.rectTransform, 12);
+
+            var view = root.gameObject.AddComponent<AIDebugView>();
+            Set(view, "input", r.Input);
+            Set(view, "player", r.Hope.transform);
+            Set(view, "targetCamera", r.Camera);
+            Set(view, "lineMaterial", a.DebugLineMaterial);
+            Set(view, "labelRoot", labels);
+            Set(view, "legend", legendBg.gameObject);
+            Set(view, "font", font);
+            Set(view, "barSprite", a.S("ui_white"));
+        }
+
         /// <summary>Full-screen chapter pages. Added last, so it covers everything else.</summary>
         static void BuildStoryCard(Transform canvas, GameStateManager gameState, LevelDefinition def)
         {
@@ -245,7 +279,8 @@ namespace Hopeless.EditorTools
                 "Işık patlaması:  F / Sol tık / X tuşu\n" +
                 "Işığını kıs (gizlen):  Sol Shift basılı / LT\n" +
                 "Etkileşim (lamba, kapı):  E / Y tuşu\n" +
-                "Duraklat:  Esc / P / Start\n\n" +
+                "Duraklat:  Esc / P / Start\n" +
+                "AI görünümü (düşmanların ne düşündüğü):  F1 / Select\n\n" +
                 "Alihan'ın umudu hem canı hem ışığı ve durmadan azalır.\n" +
                 "Azaldıkça gördüğün çember daralır ve fısıltılar yükselir.\n" +
                 "Umutsuzluk dalgası gelince yanan bir lambaya sığın.", out RectTransform controlsList);

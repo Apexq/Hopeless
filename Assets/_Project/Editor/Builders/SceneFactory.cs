@@ -184,6 +184,8 @@ namespace Hopeless.EditorTools
                 GameState = gameState,
                 Wave = wave,
                 Whispers = whispers,
+                Input = player.GetComponent<PlayerInputReader>(),
+                Camera = cam,
             };
             HintPanel hints = UIFactory.BuildGameUI(a, refs, def);
 
