@@ -105,10 +105,10 @@ namespace Hopeless.EditorTools
         // =====================================================================
         public static LevelDefinition Home()
         {
-            var m = new LevelLayout(40, 56);
+            var m = new LevelLayout(48, 56);
 
-            // Bedroom (start): carpet, a lit lamp, the first message.
-            m.Fill(1, 1, 8, 7, ',').Put(6, 2, 'l').Put(3, 4, 'P').Put(5, 4, '1').Put(2, 6, 'S').Put(2, 3, 'Z');
+            // Bedroom (start): carpet, the bed against the wall with the lamp beside it, the first message.
+            m.Fill(1, 1, 10, 8, ',').Put(2, 1, 'Z').Put(3, 1, 'l').Put(3, 3, 'P').Put(5, 4, '1').Put(2, 8, 'S');   // P: right beside the bed, he jumps out of it
 
             // The nightmare: a night street with shops on both sides and a crossroads, where the car comes
             // down the side road. Two lanes with a dashed middle line, sidewalks, zebra crossings; the walls
@@ -122,21 +122,22 @@ namespace Hopeless.EditorTools
             m.Put(3, 47, 'N').Put(11, 47, 'G');                          // eastbound lane
 
             // Hallway with a broken floor (1-wide pit) - learn to dash.
-            m.Fill(10, 3, 21, 3, '.').Put(9, 4, '.').Fill(15, 3, 1, 3, 'O').Put(12, 4, '2');
-            m.Put(20, 6, '.').Put(28, 6, '.');                      // doors into the two rooms below
+            m.Fill(12, 3, 23, 4, '.').Put(11, 4, '.').Fill(17, 3, 1, 4, 'O').Put(14, 4, '2');
+            m.Put(22, 7, '.').Put(31, 7, '.');                      // doors into the two rooms below
 
-            // Living room: a Whisper behind glass shows how sight works. Lamp to switch on.
-            m.Fill(10, 7, 15, 9, '.').Put(10, 8, 'M').Put(13, 8, 'T').Put(14, 8, 'T')
-             .Put(22, 8, 'L').Put(19, 9, '3').Put(21, 10, '4');
-            m.Fill(10, 11, 8, 1, 'g').Fill(17, 12, 1, 4, 'g');      // glass pen
+            // Living room: TV against the wall, coffee table, the sofa facing the TV; a Whisper behind glass
+            // shows how sight works; a lamp to switch on.
+            m.Fill(12, 8, 17, 11, '.').Put(12, 9, 'M').Put(15, 10, 'T').Put(16, 10, 'T')
+             .Put(26, 9, 'L').Put(23, 10, '3').Put(25, 11, '4');
+            m.Fill(12, 14, 9, 1, 'g').Fill(20, 15, 1, 4, 'g');      // glass pen
 
             // Kitchen: a free Whisper patrols - use the flare. A box to push.
-            m.Put(25, 13, '.').Fill(26, 7, 13, 9, '.').Put(27, 8, '5').Put(36, 8, 'M')
-             .Put(30, 11, 'B').Put(36, 15, 'M');
+            m.Put(29, 16, '.').Fill(30, 8, 15, 11, '.').Put(31, 9, '5').Put(43, 9, 'M')
+             .Put(35, 14, 'B').Put(43, 18, 'M');
 
             // Door (needs memories) to the stairwell and exit.
-            m.Put(32, 16, 'D');
-            m.Fill(26, 17, 13, 6, '.').Put(28, 18, 'l').Put(31, 18, '6').Put(36, 20, 'E');
+            m.Put(37, 19, 'D');
+            m.Fill(30, 20, 15, 6, '.').Put(32, 21, 'l').Put(35, 22, '6').Put(42, 24, 'E');
 
             var def = new LevelDefinition
             {
@@ -188,30 +189,33 @@ namespace Hopeless.EditorTools
                 MessageReplies = new[] { "Acıdığı için yazdı. Gitme." },
             };
 
-            def.Enemy('F', 12, 13, (10, 12), (16, 15), (12, 15));                       // trapped behind glass
-            def.Enemy('F', 20, 14, (19, 14), (23, 14), (23, 11), (19, 11));             // living room patrol
-            def.Enemy('F', 32, 10, (28, 9), (37, 9), (37, 14), (28, 14));               // kitchen patrol
+            def.Enemy('F', 14, 16, (13, 15), (19, 18), (13, 18));                       // trapped behind glass
+            def.Enemy('F', 24, 16, (22, 13), (27, 13), (27, 17), (22, 17));             // living room patrol
+            def.Enemy('F', 36, 11, (32, 10), (43, 10), (43, 17), (32, 17));             // kitchen patrol
 
-            // A real home: Alihan's room (Kuzgun's poster, his desk, clothes on the floor), the hallway (coats,
-            // Kuzgun's helmet he no longer wears, family photos), the living room, the kitchen (mother's note on the
-            // fridge, two plates on the table: one never used), and the stairs down to the car park.
-            // Bedroom
-            def.OnWall("poster_kuzgun", 3, 0, 2).OnWall("window_night", 6, 0, 2)
-               .Prop("wardrobe", 7, 1, 2).Prop("desk_pc", 6, 7, 2)
-               .OnFloor("rug_bedroom", 4, 5, 3, 2).OnFloor("clothes_pile", 1, 7);
-            // Hallway
-            def.OnWall("coat_hooks", 11, 2, 2).OnWall("frame_family", 18, 2).OnWall("frame_landscape", 22, 2, 2).OnWall("metro_clock", 27, 2)
-               .OnFloor("rug_runner", 23, 4, 4).Prop("plant", 30, 3);
-            // Living room
-            def.OnWall("window_night", 11, 6, 2).OnWall("frame_landscape", 16, 6, 2).OnWall("window_night", 22, 6, 2)
-               .Prop("tv_stand", 13, 7, 2).OnFloor("rug_living", 12, 8, 4).Prop("sofa", 12, 9, 4)
-               .Prop("bookshelf", 17, 7, 2).Prop("plant", 24, 7);
-            // Kitchen
-            def.OnWall("window_night", 30, 6, 2).OnWall("kitchen_cabinet", 33, 6, 2).OnWall("metro_clock", 36, 6)
-               .Prop("kitchen_counter", 30, 7, 5).Prop("fridge", 35, 7).Prop("dining_table", 33, 11, 2, 2).Prop("plant", 26, 15);
-            // Stairwell: shoes by the door, the stairs down
-            def.OnWall("coat_hooks", 29, 16, 2).OnWall("frame_family", 35, 16)
-               .Prop("shoe_rack", 33, 17, 2).OnFloor("stairs_down", 36, 20, 2, 2).Prop("plant", 26, 22);
+            // A real home. Furniture that stands against a wall is only put against the TOP wall of a room: the
+            // sprites are drawn as seen from the front, so that is the only wall they can stand against. Every
+            // room keeps its middle free to walk through, and each object appears once.
+            // Bedroom: the bed against the wall, the bedside lamp, Kuzgun's poster above them; the desk under
+            // the window; the wardrobe in the corner; a rug and clothes on the floor.
+            def.OnWall("poster_kuzgun", 2, 0, 2).OnWall("window_night", 6, 0, 2)
+               .Prop("desk_pc", 6, 1, 2).Prop("wardrobe", 9, 1, 2)
+               .OnFloor("rug_bedroom", 4, 5, 3, 2).OnFloor("clothes_pile", 9, 7);
+            // Hallway: the family photo, a painting, the clock, a runner.
+            def.OnWall("frame_family", 20, 2).OnWall("frame_landscape", 25, 2, 2).OnWall("metro_clock", 29, 2)
+               .OnFloor("rug_runner", 24, 5, 4).Prop("plant", 34, 3);
+            // Living room: windows; the TV against the wall with the painting above it, the rug and the coffee
+            // table, then a free row, then the sofa facing the TV (its back to us); the bookshelf by the door.
+            def.OnWall("window_night", 12, 7, 2).OnWall("frame_landscape", 15, 7, 2).OnWall("window_night", 25, 7, 2)
+               .Prop("tv_stand", 15, 8, 2).OnFloor("rug_living", 14, 10, 4).Prop("sofa", 14, 12, 4)
+               .Prop("bookshelf", 19, 8, 2).Prop("plant", 28, 8);
+            // Kitchen: the window above the sink, cupboards above the counter, the fridge at its end; the table
+            // in the middle with room to walk all around it.
+            def.OnWall("window_night", 33, 7, 2).OnWall("kitchen_cabinet", 35, 7, 2).OnWall("metro_clock", 41, 7)
+               .Prop("kitchen_counter", 33, 8, 5).Prop("fridge", 38, 8).Prop("dining_table", 39, 13, 2, 2).Prop("plant", 30, 18);
+            // Entrance (the front door): coats and Kuzgun's helmet on the hooks, the shoes; the lit doorway is the exit.
+            def.OnWall("coat_hooks", 33, 19, 2).OnWall("window_night", 40, 19, 2)
+               .Prop("shoe_rack", 38, 20, 2).Prop("plant", 30, 25);
 
             def.Hints['1'] = "[WASD / Sol çubuk] Yürü";
             def.Hints['2'] = "[Space / A] Atıl - kırık zeminin üstünden atlayabilirsin. Umudun azken bacağın sızlar, atılışın kısalır";

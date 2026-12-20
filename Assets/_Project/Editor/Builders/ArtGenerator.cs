@@ -876,16 +876,22 @@ namespace Hopeless.EditorTools
             return p;
         }
 
+        /// <summary>
+        /// The sofa seen from behind (it faces the TV, away from the camera): the seat cushions at the top,
+        /// the tall back panel in front of them, the armrests at the sides, a cushion and a blanket peeking over.
+        /// </summary>
         static PixelPainter Sofa()
         {
             var p = new PixelPainter(64, 16, 129);
             Color fabric = Rgb(110, 70, 90);
-            p.Rect(2, 0, 60, 7, Shade(fabric, -0.15f));
-            p.Rect(4, 6, 56, 8, fabric);
-            p.Rect(22, 6, 1, 8, Shade(fabric, -0.3f)); p.Rect(41, 6, 1, 8, Shade(fabric, -0.3f));
-            p.Rect(0, 3, 5, 13, Shade(fabric, -0.2f)); p.Rect(59, 3, 5, 13, Shade(fabric, -0.2f));
-            p.Rect(8, 4, 8, 5, Rgb(230, 190, 80));                                            // a cushion
-            p.Rect(48, 7, 8, 4, Rgb(150, 160, 190));                                          // a folded blanket
+            p.Rect(4, 0, 56, 7, Shade(fabric, 0.12f));                                        // seat cushions
+            p.Rect(22, 0, 1, 7, Shade(fabric, -0.2f)); p.Rect(41, 0, 1, 7, Shade(fabric, -0.2f));
+            p.Rect(10, 3, 8, 4, Rgb(230, 190, 80));                                           // a cushion
+            p.Rect(46, 4, 9, 3, Rgb(150, 160, 190));                                          // a folded blanket
+            p.Rect(2, 6, 60, 10, Shade(fabric, -0.15f));                                      // the back panel
+            p.Rect(2, 6, 60, 1, Shade(fabric, 0.05f));
+            for (int x = 8; x < 60; x += 12) p.Rect(x, 9, 1, 6, Shade(fabric, -0.3f));        // seams
+            p.Rect(0, 1, 5, 15, Shade(fabric, -0.25f)); p.Rect(59, 1, 5, 15, Shade(fabric, -0.25f));   // armrests
             p.Outline(Outline);
             return p;
         }
