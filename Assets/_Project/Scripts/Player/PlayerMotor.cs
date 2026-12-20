@@ -38,6 +38,10 @@ namespace Hopeless.Player
         public float SpeedNormalized => config.maxSpeed > 0f ? body.linearVelocity.magnitude / config.maxSpeed : 0f;
         public PlayerMovementConfig Config => config;
 
+        /// <summary>0 right after a dash, 1 when the next dash is ready (the HUD shows it as a filling circle).</summary>
+        public float DashCooldownProgress =>
+            IsDashing ? 0f : config.dashCooldown <= 0f ? 1f : Mathf.Clamp01(1f - (dashReadyAt - Time.time) / config.dashCooldown);
+
         /// <summary>Scripted scenes can slow Alihan down (in the nightmare his legs are heavy). 1 = normal.</summary>
         public float ExternalSpeedMultiplier { get; set; } = 1f;
 

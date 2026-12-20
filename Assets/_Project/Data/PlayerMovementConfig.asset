@@ -42,7 +42,7 @@ MonoBehaviour:
   dimSpeedMultiplier: 0.55
   dashDistance: 3.2
   dashDuration: 0.15
-  dashCooldown: 0.45
+  dashCooldown: 1.5
   dashBufferTime: 0.15
   footstepNoiseRadius: 2.6
   footstepInterval: 0.38

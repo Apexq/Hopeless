@@ -49,7 +49,7 @@ namespace Hopeless.EditorTools
                 char c = map[x, y];
                 if (map.IsWall(x, y)) { walls.SetTile(TileOf(x, y), a.Tiles[WallTile(def, map, x, y)]); continue; }
                 if (c == ' ') continue;
-                string tile = c == 'O' ? def.PitTile : FloorTile(def, map.FloorUnder(x, y));
+                string tile = c == 'O' ? PitTile(def, map, x, y) : FloorTileAt(def, map, x, y);
                 floor.SetTile(TileOf(x, y), a.Tiles[tile]);
             }
             RequireTiles(floor, def.SceneName);
@@ -151,7 +151,7 @@ namespace Hopeless.EditorTools
             Set(despairVision, "targetCamera", cam);
 
             // ---------- level progress / dawn ----------
-            (int x, int y) exitCell = map.Find('E')[0];
+            (int x, int y) exitCell = map.Find('E').Count > 0 ? map.Find('E')[0] : map.Find('H')[0];
             var startMarker = new GameObject("Start Marker").transform;
             startMarker.position = WorldOf(start);
             startMarker.SetParent(systems.transform, true);
@@ -178,6 +178,7 @@ namespace Hopeless.EditorTools
                 Collection = collection,
                 Clock = clock,
                 Flare = player.GetComponent<PlayerFlare>(),
+                Motor = player.GetComponent<PlayerMotor>(),
                 Status = player.GetComponent<PlayerStatusEffects>(),
                 Interactor = player.GetComponent<PlayerInteractor>(),
                 Checkpoints = checkpoints,
@@ -217,12 +218,27 @@ namespace Hopeless.EditorTools
                 GameObject door = Spawn(a.Prefabs["Door"], WorldOf(c), world);
                 var d = door.GetComponent<Door>();
                 Set(d, "tracker", collection);
-                Set(d, "requiredMemories", def.DoorRequiredMemories);
+                Set(d, "requiredMemories", map.Find('M').Count);   // every memory of the level, so "Anılar 3/4" means the door is still shut
             }
 
-            GameObject exit = Spawn(a.Prefabs["Exit"], WorldOf(exitCell), world);
-            Set(exit.GetComponent<ExitZone>(), "gameState", gameState);
-            Set(clock, "exit", exit.transform);
+            if (map.Find('H').Count > 0)
+            {
+                // The last level ends at Ece's door: you knock, you do not walk through.
+                Transform door = EceHouse(a, def, world, map.Find('H')[0], collection, gameState,
+                                          player.GetComponent<PlayerInputReader>(), whispers, map.Find('M').Count);
+                Set(clock, "exit", door);
+            }
+            else
+            {
+                GameObject exit = Spawn(a.Prefabs["Exit"], WorldOf(exitCell), world);
+                Set(exit.GetComponent<ExitZone>(), "gameState", gameState);
+                Set(clock, "exit", exit.transform);
+            }
+            foreach (var d in def.Decor) Decor(a, world, d);
+            // A level with a night street in it (the accident crossroads of the last level) gets the street lamps
+            // and the shop lights of the nightmare street. (The nightmare builds its own.)
+            if (def.Nightmare == null && map.Find('=').Count > 0) StreetLights(a, map, world);
+            foreach (var c in map.Find('U')) StaticProp(a, world, "Turnstile", c, "turnstile", "Obstacles", 0.9f);
 
             foreach (var c in map.Find('B')) Spawn(a.Prefabs["Box"], WorldOf(c), world);
             foreach (var c in map.Find('C')) Spawn(a.Prefabs["Cat"], WorldOf(c), world);
@@ -327,6 +343,30 @@ namespace Hopeless.EditorTools
 
         static bool IsStreet(LevelLayout map, int x, int y) => LevelLayout.IsStreetChar(map[x, y]);
 
+        static bool IsMetro(LevelDefinition def) => def.PitTile == "metro_tracks";
+
+        /// <summary>The pit tile. In the metro the "pit" is the track bed: rails in the top or bottom half.</summary>
+        static string PitTile(LevelDefinition def, LevelLayout map, int x, int y)
+        {
+            if (!IsMetro(def)) return def.PitTile;
+            return map[x, y - 1] == 'O' ? "metro_track_bottom" : "metro_track_top";
+        }
+
+        /// <summary>
+        /// The floor tile of a cell. In the metro: a yellow safety strip on the platform cells next to the tracks,
+        /// and a metal grate on the walkway over them.
+        /// </summary>
+        static string FloorTileAt(LevelDefinition def, LevelLayout map, int x, int y)
+        {
+            if (IsMetro(def))
+            {
+                if (map[x - 1, y] == 'O' || map[x + 1, y] == 'O') return "metro_grate";
+                if (map[x, y + 1] == 'O') return "metro_platform_edge_bottom";
+                if (map[x, y - 1] == 'O') return "metro_platform_edge_top";
+            }
+            return FloorTile(def, map.FloorUnder(x, y));
+        }
+
         /// <summary>
         /// Which wall tile a wall cell gets. Next to the nightmare's night street the walls become buildings:
         /// the row right above the sidewalk is a shop front (window, door or shutter), the row above that its
@@ -334,6 +374,9 @@ namespace Hopeless.EditorTools
         /// </summary>
         static string WallTile(LevelDefinition def, LevelLayout map, int x, int y)
         {
+            // Metro: the wall you face from a hall or a platform is tiled, like a real station.
+            if (IsMetro(def) && !map.IsWall(x, y + 1) && !map.IsEmpty(x, y + 1)) return "metro_wall_face";
+
             bool nearStreet = false;
             for (int dx = -2; dx <= 2 && !nearStreet; dx++)
             for (int dy = -2; dy <= 2 && !nearStreet; dy++)
@@ -477,6 +520,79 @@ namespace Hopeless.EditorTools
             go.AddComponent<Pit>();
         }
 
+        /// <summary>
+        /// Ece's house ('H' = the knock spot on the sidewalk; the house stands on the wall cells above it):
+        /// the facade sprite (7 x 5 cells), the light in her room, the porch lamp and the door you knock on.
+        /// </summary>
+        static Transform EceHouse(GameAssets a, LevelDefinition def, Transform parent, (int x, int y) spot,
+                                  CollectionTracker collection, GameStateManager gameState, PlayerInputReader input,
+                                  DespairWhispers whispers, int memories)
+        {
+            var root = new GameObject("Ece's House");
+            root.transform.SetParent(parent, false);
+            // the door is the middle cell of the bottom row, right above the knock spot
+            root.transform.position = WorldOf((spot.x, spot.y - 1)) + new Vector3(0f, 2f, 0f);
+            var house = root.AddComponent<SpriteRenderer>();
+            house.sprite = a.S("ece_house");
+            house.sharedMaterial = a.SpriteLit;
+            house.sortingOrder = -45;   // over the wall tiles, under everyone
+
+            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            // Ece's room upstairs (the left window): "Işığı açık bıraktım. Görürsün."
+            var window = new Vector3(-1.8f, 0.3f, 0f);
+            Light2D roomLight = PrefabFactory.PointLight(root, "Room Light", new Color(1f, 0.8f, 0.5f), 1.2f, 3.2f, 0.4f, window);
+            SpriteRenderer roomGlow = Glow(a, root.transform, "Room Glow", window, 2.2f, new Color(1f, 0.82f, 0.5f, 0.55f), top, 1001);
+            Light2D porch = PrefabFactory.PointLight(root, "Porch Light", new Color(1f, 0.85f, 0.6f), 0f, 3.5f, 0.4f, new Vector3(0.95f, -1.0f, 0f));
+            Light2D doorway = PrefabFactory.PointLight(root, "Doorway Light", new Color(1f, 0.8f, 0.5f), 0f, 4.5f, 0.6f, new Vector3(0f, -2.2f, 0f));
+
+            // what you knock on: a trigger just in front of the door
+            var door = new GameObject("Ece's Door") { layer = Layer("Interactable") };
+            door.transform.SetParent(root.transform, false);
+            door.transform.position = WorldOf(spot) + new Vector3(0f, 0.4f, 0f);
+            var trigger = door.AddComponent<CircleCollider2D>();
+            trigger.isTrigger = true;
+            trigger.radius = 0.9f;
+            var ece = door.AddComponent<EceDoor>();
+            Set(ece, "tracker", collection);
+            Set(ece, "requiredMemories", memories);
+            Set(ece, "gameState", gameState);
+            Set(ece, "input", input);
+            Set(ece, "whispers", whispers);
+            Set(ece, "house", house);
+            Set(ece, "openSprite", a.S("ece_house_open"));
+            Set(ece, "roomLight", roomLight);
+            Set(ece, "roomGlow", roomGlow);
+            Set(ece, "porchLight", porch);
+            Set(ece, "doorwayLight", doorway);
+            Set(ece, "knock", a.A("door_knock"));
+            Set(ece, "stepsInside", a.A("steps_inside"));
+            Set(ece, "unlock", a.A("door_unlock"));
+            Set(ece, "doorOpens", a.A("door_open"));
+            Set(ece, "lies", def.DoorLies);
+            Set(ece, "lieClips", def.DoorLies.Select((_, i) => a.A(SoundGenerator.DoorLieName(i))).ToArray());
+            return door.transform;
+        }
+
+        /// <summary>
+        /// One piece of def.Decor, in cell coordinates (x, y = its top-left cell):
+        ///  Wall  - a picture or sign on the wall tiles, drawn over them.
+        ///  Prop  - furniture: a collider on the Obstacles layer, so the player bumps into it and PathGrid
+        ///          (which tests that layer when it builds its grid) marks those cells blocked for the shadows.
+        ///  Floor - a rug, court lines, stairs: drawn on the floor, under everyone and everything.
+        /// </summary>
+        static void Decor(GameAssets a, Transform parent, (string sprite, int x, int y, int w, int h, DecorKind kind) d)
+        {
+            bool solid = d.kind == DecorKind.Prop;
+            var go = new GameObject($"{d.kind} - {d.sprite}") { layer = Layer(solid ? "Obstacles" : "Default") };
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(d.x + d.w * 0.5f, -d.y + 1f - d.h * 0.5f, 0f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = a.S(d.sprite);
+            sr.sharedMaterial = a.SpriteLit;
+            sr.sortingOrder = d.kind == DecorKind.Floor ? -80 : -45;   // floor -100 < rugs -80 < walls -50 < decor -45 < player
+            if (solid) go.AddComponent<BoxCollider2D>().size = new Vector2(d.w - 0.04f, d.h - 0.04f);
+        }
+
         static void StaticProp(GameAssets a, Transform parent, string name, (int x, int y) c, string sprite, string layer, float size)
         {
             var go = new GameObject(name) { layer = Layer(layer) };
@@ -537,6 +653,13 @@ namespace Hopeless.EditorTools
             // and moved a little to the left so she still sits on the back seat.
             ece.transform.localScale = Vector3.one * 0.75f;
             ece.transform.localPosition = new Vector3(-0.125f, 0f, 0f);
+            // Alihan of that night on the front seat: the player watches himself ride into the crash.
+            var rider = new GameObject("Alihan (that night)").AddComponent<SpriteRenderer>();
+            rider.transform.SetParent(bike.transform, false);
+            rider.sprite = a.S("alihan_riding");
+            rider.sharedMaterial = a.SpriteLit;
+            rider.sortingOrder = body.sortingOrder + 2;
+            rider.transform.localScale = Vector3.one * 0.75f;
             var eyes = new GameObject("Eyes").AddComponent<SpriteRenderer>();
             eyes.transform.SetParent(ece.transform, false);
             eyes.sprite = a.S("ece_eyes");
@@ -588,6 +711,7 @@ namespace Hopeless.EditorTools
             Set(prologue, "dreamStart", start);
             Set(prologue, "motorbike", body);
             Set(prologue, "ece", ece);
+            Set(prologue, "rider", rider);
             Set(prologue, "eceShadow", a.S("ece_shadow"));
             Set(prologue, "sparks", sparks);
             Set(prologue, "skidMarks", skid);
@@ -633,8 +757,6 @@ namespace Hopeless.EditorTools
             Set(prologue, "shadowWords", text.ShadowVoice);
             Set(prologue, "dreamMusic", a.A("music_nightmare"));
             Set(prologue, "levelMusic", a.A("music_night"));
-            Set(prologue, "callVoice", a.A("voice_ece_call"));
-            Set(prologue, "warningVoice", a.A("voice_ece_warning"));
             Set(prologue, "shadowVoice", a.A("voice_nightmare"));
             Set(prologue, "engineDies", a.A("engine_die"));
             Set(prologue, "sting", a.A("nightmare_sting"));
@@ -769,12 +891,21 @@ namespace Hopeless.EditorTools
             marks.sharedMaterial = a.SpriteLit;
             marks.sortingOrder = -90; // on the floor
 
+            // Ece's flowers and three candles, on the corner of the sidewalk by the lamp post (two cells right and
+            // two down from the middle of the crossing): fresh ones, every month.
             var flowers = new GameObject("Flowers").AddComponent<SpriteRenderer>();
             flowers.transform.SetParent(root.transform, false);
-            flowers.transform.localPosition = new Vector3(1.6f, 0.3f, 0f);
+            flowers.transform.localPosition = new Vector3(2.0f, -1.95f, 0f);
             flowers.sprite = a.S("flowers");
             flowers.sharedMaterial = a.SpriteLit;
-            flowers.sortingOrder = -80;
+            flowers.sortingOrder = -78;
+            var candles = new GameObject("Candles").AddComponent<SpriteRenderer>();
+            candles.transform.SetParent(root.transform, false);
+            candles.transform.localPosition = new Vector3(1.3f, -2.1f, 0f);
+            candles.sprite = a.S("candles");
+            candles.sharedMaterial = a.SpriteLit;
+            candles.sortingOrder = -78;
+            PrefabFactory.PointLight(candles.gameObject, "Candle Light", new Color(1f, 0.55f, 0.3f), 0.8f, 1.8f, 0.2f, new Vector3(0f, 0.1f, 0f));
 
             var col = root.AddComponent<BoxCollider2D>();
             col.isTrigger = true;

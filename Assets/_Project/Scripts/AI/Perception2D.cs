@@ -1,4 +1,5 @@
 ﻿using Hopeless.Core;
+using Hopeless.Pathfinding;
 using Hopeless.Player;
 using UnityEngine;
 
@@ -20,6 +21,12 @@ namespace Hopeless.AI
         EnemyConfig config;
         Transform player;
         PlayerLight playerLight;
+
+        /// <summary>
+        /// A sound may travel this much further than its radius when it goes around corners
+        /// (the grid search counts in straight steps, so a diagonal way looks a bit longer).
+        /// </summary>
+        const float SoundDetour = 1.3f;
 
         bool hasPendingNoise;
         NoiseEvent pendingNoise;
@@ -93,6 +100,17 @@ namespace Hopeless.AI
 
             float radius = noise.Radius * (noise.Type == NoiseType.Alert ? 1f : config.hearingMultiplier);
             if (((Vector2)transform.position - noise.Position).sqrMagnitude > radius * radius) return;
+
+            // Sound does not go through walls, it goes around them. If the way around (through the doors
+            // and corridors) is too long, this enemy did not hear it. Before, the straight distance was
+            // used, so an enemy in the next room "heard" the player through the wall and walked to the
+            // closest place it could reach: the other side of the wall.
+            PathGrid grid = PathGrid.Instance;
+            if (grid != null && grid.IsBuilt)
+            {
+                int around = grid.SoundDistance(noise.Position, transform.position, Mathf.CeilToInt(radius * SoundDetour));
+                if (around < 0) return;
+            }
 
             // Keep the most important noise this frame (alerts and flares beat footsteps).
             if (!hasPendingNoise || noise.Type >= pendingNoise.Type)

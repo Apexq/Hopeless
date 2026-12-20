@@ -150,6 +150,60 @@ namespace Hopeless.Pathfinding
             }
         }
 
+        // ---------- sound ----------
+
+        int[] soundVisited;   // the search number that last reached each cell (no clearing needed)
+        int[] soundSteps;
+        int[] soundQueue;
+        int soundSearch;
+
+        /// <summary>
+        /// How far a sound has to travel from one place to another, going AROUND the walls (through the
+        /// rooms and corridors), in cells. A breadth-first flood fill from the sound, at most maxSteps
+        /// cells far. Returns -1 if it does not get there: then the listener can not hear it at all.
+        /// Doors and boxes are ignored (sound goes through them), only walls and furniture count.
+        /// </summary>
+        public int SoundDistance(Vector2 from, Vector2 to, int maxSteps)
+        {
+            Vector2Int start = WorldToCell(from), goal = WorldToCell(to);
+            if (!InBounds(start) || !InBounds(goal)) return -1;
+            if (start == goal) return 0;
+
+            if (soundVisited == null || soundVisited.Length != CellCount)
+            {
+                soundVisited = new int[CellCount];
+                soundSteps = new int[CellCount];
+                soundQueue = new int[CellCount];
+                soundSearch = 0;
+            }
+            soundSearch++;
+
+            int head = 0, tail = 0, startIndex = ToIndex(start), goalIndex = ToIndex(goal);
+            soundQueue[tail++] = startIndex;
+            soundVisited[startIndex] = soundSearch;
+            soundSteps[startIndex] = 0;
+            while (head < tail)
+            {
+                int index = soundQueue[head++];
+                int steps = soundSteps[index];
+                if (steps >= maxSteps) continue;
+                Vector2Int c = FromIndex(index);
+                for (int n = 0; n < 4; n++)
+                {
+                    Vector2Int next = c + (n == 0 ? Vector2Int.right : n == 1 ? Vector2Int.left : n == 2 ? Vector2Int.up : Vector2Int.down);
+                    if (!InBounds(next)) continue;
+                    int ni = ToIndex(next);
+                    if (soundVisited[ni] == soundSearch) continue;
+                    if (ni == goalIndex) return steps + 1;          // the listener may stand on a blocked cell
+                    if (!staticWalkable[next.x, next.y]) continue;  // a wall: the sound goes around it
+                    soundVisited[ni] = soundSearch;
+                    soundSteps[ni] = steps + 1;
+                    soundQueue[tail++] = ni;
+                }
+            }
+            return -1;
+        }
+
         /// <summary>Closest allowed cell to 'from' within maxRadius rings, or false.</summary>
         public bool TryFindNearestAllowed(Vector2Int from, int maxRadius, in PathProfile profile, out Vector2Int result)
         {

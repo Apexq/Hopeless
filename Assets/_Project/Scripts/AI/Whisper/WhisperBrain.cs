@@ -60,7 +60,10 @@ namespace Hopeless.AI.Whisper
         {
             if (!Perception.CanSeePlayer || Time.time < nextPackCall) return;
             nextPackCall = Time.time + config.packCallCooldown;
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfxAt(spottedClip, Position, 0.9f);
+            // "Alihan!" on the voice channel: it cuts off a whisper, but never a story line or another shout,
+            // and two whispers seeing him at once do not shout over each other.
+            if (AudioManager.Instance != null && !AudioManager.Instance.IsVoiceBusy(VoicePriority.Shout))
+                AudioManager.Instance.PlayVoiceAt(spottedClip, Position, 0.9f, VoicePriority.Shout);
             NoiseSystem.Emit(Position, config.packCallRadius, NoiseType.Alert, gameObject, Perception.PlayerPosition);
         }
 

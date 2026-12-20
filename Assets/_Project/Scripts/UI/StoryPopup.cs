@@ -28,6 +28,7 @@ namespace Hopeless.UI
             // Hiding the HUD stops our coroutine halfway, so start clean next time.
             queue.Clear();
             running = false;
+            if (source != null) source.IsStoryShowing = false;
             group.alpha = 0f;
         }
 
@@ -40,6 +41,7 @@ namespace Hopeless.UI
         IEnumerator Run()
         {
             running = true;
+            if (source != null) source.IsStoryShowing = true;
             while (queue.Count > 0)
             {
                 string text = queue.Dequeue();
@@ -49,6 +51,7 @@ namespace Hopeless.UI
                 yield return Fade(1f, 0f);
             }
             running = false;
+            if (source != null) source.IsStoryShowing = false;
         }
 
         IEnumerator Fade(float from, float to)

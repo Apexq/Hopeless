@@ -31,6 +31,7 @@ namespace Hopeless.EditorTools
             public CollectionTracker Collection;
             public LevelClock Clock;
             public PlayerFlare Flare;
+            public PlayerMotor Motor;
             public PlayerStatusEffects Status;
             public PlayerInteractor Interactor;
             public CheckpointTracker Checkpoints;
@@ -114,6 +115,16 @@ namespace Hopeless.EditorTools
             Text flareLabel = NewText(hud, "Flare Label", "[F] Selektör", 20, TextAnchor.MiddleLeft, TextColor);
             Place(flareLabel.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(126, 56), new Vector2(320, 32), new Vector2(0, 0));
 
+            // the dash: same kind of circle, above the Selektör
+            Image dashBg = NewImage(hud, "Dash", new Color(0f, 0f, 0f, 0.6f), a.S("ui_circle"));
+            Place(dashBg.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 116), new Vector2(64, 64), new Vector2(0, 0));
+            Image dashFill = NewImage(dashBg.rectTransform, "Fill", new Color(0.55f, 0.8f, 1f), a.S("ui_circle"));
+            Stretch(dashFill.rectTransform, 6);
+            dashFill.type = Image.Type.Filled;
+            dashFill.fillMethod = Image.FillMethod.Radial360;
+            Text dashLabel = NewText(hud, "Dash Label", "[Space] Atıl", 20, TextAnchor.MiddleLeft, TextColor);
+            Place(dashLabel.rectTransform, new Vector2(0, 0), new Vector2(0, 0), new Vector2(126, 132), new Vector2(320, 32), new Vector2(0, 0));
+
             Text toast = NewText(hud, "Toast", "", 24, TextAnchor.MiddleCenter, Accent);
             Place(toast.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 190), new Vector2(1200, 40));
 
@@ -168,6 +179,8 @@ namespace Hopeless.EditorTools
             Set(hudController, "memoriesText", memories);
             Set(hudController, "clockText", clock);
             Set(hudController, "flareCooldownFill", flareFill);
+            Set(hudController, "motor", r.Motor);
+            Set(hudController, "dashCooldownFill", dashFill);
             Set(hudController, "heavyIndicator", heavy.gameObject);
             Set(hudController, "toastText", toast);
 
@@ -188,8 +201,7 @@ namespace Hopeless.EditorTools
             Button restMenu = NewButton(restList, "Ana menü");
             Set(rest, "firstSelected", cont);
 
-            UIPanel victory = MenuPanel(canvas.transform, "Victory Screen", "Sabah oldu.", LevelDefinitions.VictoryText, out RectTransform victoryList,
-                new Color(0.35f, 0.2f, 0.2f, 0.85f));
+            UIPanel victory = BuildVictory(a, canvas.transform, out RectTransform victoryList);
             Button victoryMenu = NewButton(victoryList, "Ana menü");
             Set(victory, "firstSelected", victoryMenu);
 
@@ -210,7 +222,7 @@ namespace Hopeless.EditorTools
             Set(menus, "hudRoot", hud.gameObject);
 
             r.StoryCard = BuildStoryCard(canvas.transform, r.GameState, def);
-            r.DreamHiddenHud = new[] { hopeGroup.gameObject, clock.gameObject, clockHint.gameObject, flareBg.gameObject, flareLabel.gameObject };
+            r.DreamHiddenHud = new[] { hopeGroup.gameObject, clock.gameObject, clockHint.gameObject, flareBg.gameObject, flareLabel.gameObject, dashBg.gameObject, dashLabel.gameObject };
 
             // Full-screen colour for the nightmare's fade in and white flash. Last child: above everything.
             r.ScreenFlash = NewImage(canvas.transform, "Screen Flash", Color.clear, a.S("ui_white"));
@@ -348,6 +360,41 @@ namespace Hopeless.EditorTools
             Set(settings, "sfxSlider", sfx);
             Set(settings, "backButton", back);
             return settings;
+        }
+
+        /// <summary>
+        /// The last screen: the morning photo of Alihan, Ece and Kuzgun fills the screen, and the words
+        /// are written over the sky. The photo keeps its 16:9 shape on any screen (it is cut, never squashed).
+        /// </summary>
+        static UIPanel BuildVictory(GameAssets a, Transform canvas, out RectTransform buttons)
+        {
+            Image root = NewImage(canvas, "Victory Screen", Color.black, null);
+            Stretch(root.rectTransform);
+            root.gameObject.AddComponent<CanvasGroup>();
+            var panel = root.gameObject.AddComponent<UIPanel>();
+
+            Image photo = NewImage(root.rectTransform, "Morning Photo", Color.white, a.S("morning_photo"));
+            Place(photo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1920, 1080), new Vector2(0.5f, 0.5f));
+            var fit = photo.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = 240f / 135f;
+
+            Text title = NewText(root.rectTransform, "Title", "Sabah oldu.", 84, TextAnchor.MiddleCenter, new Color(1f, 0.95f, 0.84f), FontStyle.Bold);
+            Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -50), new Vector2(1600, 110), new Vector2(0.5f, 1f));
+            title.GetComponent<Shadow>().effectDistance = new Vector2(3, -3);
+
+            Image shade = NewImage(root.rectTransform, "Text Shade", new Color(0.1f, 0.05f, 0.16f, 0.42f), null);
+            Place(shade.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -170), new Vector2(1320, 230), new Vector2(0.5f, 1f));
+            Text body = NewText(shade.rectTransform, "Body", LevelDefinitions.VictoryText, 30, TextAnchor.MiddleCenter, new Color(1f, 0.97f, 0.92f));
+            Stretch(body.rectTransform, 18f);
+
+            // like the date stamp of an old film camera
+            Text stamp = NewText(root.rectTransform, "Time Stamp", "06:12", 40, TextAnchor.LowerRight, new Color(1f, 0.55f, 0.2f), FontStyle.Bold);
+            Place(stamp.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-50, 36), new Vector2(300, 60), new Vector2(1f, 0f));
+
+            buttons = NewRect("Buttons", root.rectTransform);
+            Place(buttons, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(520, 62), new Vector2(0.5f, 0f));
+            return panel;
         }
 
         static UIPanel MenuPanel(Transform canvas, string name, string title, string body, out RectTransform list, Color? overlay = null)

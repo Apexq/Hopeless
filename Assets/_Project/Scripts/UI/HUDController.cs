@@ -18,6 +18,7 @@ namespace Hopeless.UI
         [SerializeField] CollectionTracker collection;
         [SerializeField] LevelClock clock;
         [SerializeField] PlayerFlare flare;
+        [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerStatusEffects status;
         [SerializeField] CheckpointTracker checkpoints;
         [SerializeField] DespairWave wave;
@@ -28,6 +29,9 @@ namespace Hopeless.UI
         [SerializeField] Text memoriesText;
         [SerializeField] Text clockText;
         [SerializeField] Image flareCooldownFill;
+        [SerializeField] Image dashCooldownFill;
+        [SerializeField] Color dashReadyColor = new Color(0.55f, 0.8f, 1f);
+        [SerializeField] Color dashWaitColor = new Color(0.35f, 0.4f, 0.5f);
         [SerializeField] GameObject heavyIndicator;
         [SerializeField] Text toastText;
 
@@ -44,6 +48,7 @@ namespace Hopeless.UI
             if (collection != null) collection.OnMemoriesChanged += UpdateMemories;
             if (clock != null) clock.OnMinuteChanged += UpdateClock;
             if (flare != null) flare.OnFlare += StartFlareCooldown;
+            if (motor != null) motor.OnDashStarted += StartDashCooldown;
             if (status != null) status.OnHeavyChanged += UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached += ShowCheckpointToast;
             if (wave != null) wave.OnPhaseChanged += ShowWaveToast;
@@ -56,6 +61,7 @@ namespace Hopeless.UI
             if (collection != null) collection.OnMemoriesChanged -= UpdateMemories;
             if (clock != null) clock.OnMinuteChanged -= UpdateClock;
             if (flare != null) flare.OnFlare -= StartFlareCooldown;
+            if (motor != null) motor.OnDashStarted -= StartDashCooldown;
             if (status != null) status.OnHeavyChanged -= UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached -= ShowCheckpointToast;
             if (wave != null) wave.OnPhaseChanged -= ShowWaveToast;
@@ -74,6 +80,7 @@ namespace Hopeless.UI
             if (hope != null) { UpdateHope(hope.Normalized); UpdateTier(hope.Tier); }
             UpdateHeavy(status != null && status.IsHeavy);
             if (flare != null) StartFlareCooldown();
+            if (motor != null) StartDashCooldown(Vector2.zero);
         }
 
         void UpdateHope(float normalized)
@@ -102,6 +109,23 @@ namespace Hopeless.UI
         void UpdateHeavy(bool heavy)
         {
             if (heavyIndicator != null) heavyIndicator.SetActive(heavy);
+        }
+
+        void StartDashCooldown(Vector2 _) => StartCoroutine(DashCooldownRoutine());
+
+        /// <summary>The dash circle empties when you dash and fills up again; it lights up when ready.</summary>
+        IEnumerator DashCooldownRoutine()
+        {
+            if (dashCooldownFill == null) yield break;
+            yield return null;   // the dash has just started this frame
+            while (motor.DashCooldownProgress < 1f)
+            {
+                dashCooldownFill.fillAmount = motor.DashCooldownProgress;
+                dashCooldownFill.color = dashWaitColor;
+                yield return null;
+            }
+            dashCooldownFill.fillAmount = 1f;
+            dashCooldownFill.color = dashReadyColor;
         }
 
         void StartFlareCooldown() => StartCoroutine(FlareCooldownRoutine());

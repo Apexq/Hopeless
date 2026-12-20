@@ -13,6 +13,12 @@ namespace Hopeless.World
         [SerializeField] int totalMemories;
 
         public int Memories { get; private set; }
+
+        /// <summary>
+        /// True while a story line is on screen (set by StoryPopup). The lying voice waits for this,
+        /// so the player can read Ece's message before the voice answers it.
+        /// </summary>
+        public bool IsStoryShowing { get; set; }
         public int TotalMemories => totalMemories;
 
         /// <summary>(collected, total)</summary>

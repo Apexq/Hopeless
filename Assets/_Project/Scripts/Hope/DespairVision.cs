@@ -28,6 +28,8 @@ namespace Hopeless.Hope
         [SerializeField] float smoothTime = 0.45f;
         [Tooltip("Radius never gets smaller than this while standing in lamp light.")]
         [SerializeField] float lampRadius = 5f;
+        [Tooltip("Lamp light adds this much on top of what your hope gives, so refilling hope at a lamp still widens the circle.")]
+        [SerializeField] float lampBonus = 2f;
         [Tooltip("Extra radius at the peak of a light burst.")]
         [SerializeField] float flareRadius = 5f;
         [Tooltip("The radius is multiplied by this while a despair wave is active.")]
@@ -66,7 +68,9 @@ namespace Hopeless.Hope
             float r = hope.Config.visionRadius.Evaluate(hope.Normalized);
             if (wave != null && wave.Phase == WavePhase.Active) r *= waveMultiplier;
             bool inLampLight = PathGrid.Instance != null && PathGrid.Instance.IsLit((Vector2)hope.transform.position);
-            return inLampLight ? Mathf.Max(r, lampRadius) : r;
+            // Before: Max(r, lampRadius). At a lamp the circle then stayed at 5 while hope went from 30% to 50%,
+            // and shrank as soon as you stepped out: it looked like hope did not widen the view at all.
+            return inLampLight ? Mathf.Max(r + lampBonus, lampRadius) : r;
         }
 
         void Apply()

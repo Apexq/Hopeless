@@ -55,6 +55,10 @@ namespace Hopeless.EditorTools
                 ["metal_scrape"] = MetalScrape(),
                 ["body_thud"] = BodyThud(),
                 ["wake_gasp"] = WakeGasp(),
+                // Ece's door
+                ["door_knock"] = Knock(),
+                ["steps_inside"] = StepsInside(),
+                ["door_unlock"] = Unlock(),
             };
 
             // The voices: every whispered line of every level, the shadows calling his name, and the crowd loop.
@@ -78,10 +82,9 @@ namespace Hopeless.EditorTools
             }
             sounds["whisper_crowd"] = WhisperSynth.Crowd(allLines.ToArray(), 14f);
 
-            // The nightmare: Ece (a smaller mouth = a higher, younger voice), then the darkness in a stretched voice.
+            // The nightmare: Ece only speaks in speech bubbles (no voice). The voices in his head start after
+            // the crash: the darkness in a stretched voice, then the guilt.
             NightmareScene dream = LevelDefinitions.Home().Nightmare;
-            sounds["voice_ece_call"] = WhisperSynth.Speak(dream.CallVoice, 501, 1.1f, 0.8f);
-            sounds["voice_ece_warning"] = WhisperSynth.Speak(dream.WarningVoice, 503, 1.35f, 0.8f);
             // The guilt chorus: every other line slowed down, so high and low voices alternate.
             for (int i = 0; i < dream.GuiltLines.Length; i++)
             {
@@ -89,6 +92,10 @@ namespace Hopeless.EditorTools
                 sounds[GuiltName(i)] = i % 2 == 1 ? Slow(line, 0.75f) : line;
             }
             sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
+
+            // The lying voice at Ece's door, while nobody opens.
+            string[] doorLies = LevelDefinitions.Street().DoorLies;
+            for (int i = 0; i < doorLies.Length; i++) sounds[DoorLieName(i)] = WhisperSynth.Speak(doorLies[i], 950 + i);
 
             foreach (var kv in sounds) WriteWav($"{Folder}/{kv.Key}.wav", kv.Value);
             AssetDatabase.Refresh();
@@ -103,6 +110,7 @@ namespace Hopeless.EditorTools
         public static string VoiceName(LevelDefinition level, int i) => $"voice_{level.SceneName}_{i}";
         public static string ReplyName(LevelDefinition level, int i) => $"reply_{level.SceneName}_{i}";
         public static string GuiltName(int i) => $"voice_guilt_{i}";
+        public static string DoorLieName(int i) => $"voice_door_{i}";
         public static string AccidentReplyName(LevelDefinition level) => $"reply_{level.SceneName}_accident";
 
         // ---------------- building blocks ----------------
@@ -534,6 +542,67 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>A dull, low thud: someone hitting the ground.</summary>
+        /// <summary>Three knocks on a wooden door: a low knuckle thump (a resonant wood band) plus the door's boom.</summary>
+        static float[] Knock()
+        {
+            float[] b = Buffer(1f);
+            foreach (float at in new[] { 0f, 0.26f, 0.5f })
+            {
+                Band wood = default;
+                int start = (int)(at * Rate);
+                for (int i = start; i < b.Length; i++)
+                {
+                    float t = (i - start) / (float)Rate;
+                    if (t > 0.25f) break;
+                    b[i] += wood.Run(Noise(), 230f, 160f) * Mathf.Exp(-t * 38f) * 6f + Sine(92f, t) * Mathf.Exp(-t * 22f) * 0.7f;
+                }
+            }
+            Normalize(b, 0.85f);
+            FadeEdges(b, 0.002f);
+            return b;
+        }
+
+        /// <summary>Someone coming down the stairs inside: muffled steps, faster and louder as they get to the door.</summary>
+        static float[] StepsInside()
+        {
+            float[] b = Buffer(2.8f);
+            float at = 0.1f;
+            for (int s = 0; s < 7; s++)
+            {
+                float loud = Mathf.Lerp(0.25f, 1f, s / 6f);
+                int start = (int)(at * Rate);
+                for (int i = start; i < b.Length && i < start + Rate / 6; i++)
+                {
+                    float t = (i - start) / (float)Rate;
+                    b[i] += (Noise() * Mathf.Exp(-t * 45f) + Sine(70f, t) * Mathf.Exp(-t * 30f)) * loud;
+                }
+                at += Mathf.Lerp(0.44f, 0.3f, s / 6f);
+            }
+            LowPass(b, _ => 500f);   // through a door
+            Normalize(b, 0.7f);
+            FadeEdges(b, 0.005f);
+            return b;
+        }
+
+        /// <summary>A key turning: two sharp clicks and a short metal ring.</summary>
+        static float[] Unlock()
+        {
+            float[] b = Buffer(0.6f);
+            foreach (float at in new[] { 0.05f, 0.22f })
+            {
+                Band click = default;
+                int start = (int)(at * Rate);
+                for (int i = start; i < b.Length; i++)
+                {
+                    float t = (i - start) / (float)Rate;
+                    b[i] += click.Run(Noise(), 3200f, 1500f) * Mathf.Exp(-t * 160f) * 4f + Sine(1850f, t) * Mathf.Exp(-t * 18f) * 0.12f;
+                }
+            }
+            Normalize(b, 0.7f);
+            FadeEdges(b, 0.002f);
+            return b;
+        }
+
         static float[] BodyThud()
         {
             float[] b = Buffer(0.4f);

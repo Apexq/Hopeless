@@ -46,8 +46,8 @@ namespace Hopeless.World
                 if (kind == PickupKind.Memory) tracker.AddMemory();
                 tracker.ShowStory(storyText);
             }
-            // Ece writes something kind... and the darkness has an answer ready.
-            if (whispers != null) whispers.SayLater(voiceReply, voiceReplyClip, 2.5f);
+            // Ece writes something kind... and the darkness has an answer ready: once you have read it.
+            if (whispers != null) whispers.SayAfterReading(voiceReply, voiceReplyClip, tracker, 2f);
 
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx(collectClip);
             if (collectEffectPrefab != null)

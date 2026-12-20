@@ -15,6 +15,7 @@ namespace Hopeless.EditorTools
     ///   T  table/bench     g  glass            b  bush
     ///   Z  bed (top cell)  :  nightmare road   N  nightmare start   G  Kuzgun the motorbike (nightmare)
     ///   K  accident crossroads (skid marks, flowers, a thought)
+    ///   U  ticket turnstile (metro)    H  Ece's door: her house stands on the wall above, knock here
     ///   Night street of the nightmare:  =  sidewalk   _  road with the middle line (horizontal road)
     ///   |  road with the middle line (vertical road)   %  zebra crossing. The walls next to it become shops.
     ///   1-9 tutorial hint (3x3 trigger, the cell itself is floor)
@@ -114,7 +115,7 @@ namespace Hopeless.EditorTools
         public bool IsWalkable(int x, int y)
         {
             char c = this[x, y];
-            return c != ' ' && c != '#' && c != 'T' && c != 'g' && c != 'b' && c != 'O' && c != 'Z';
+            return c != ' ' && c != '#' && c != 'T' && c != 'g' && c != 'b' && c != 'O' && c != 'Z' && c != 'U';
         }
 
         /// <summary>Text dump with walls drawn, handy for checking a map in the Console.</summary>

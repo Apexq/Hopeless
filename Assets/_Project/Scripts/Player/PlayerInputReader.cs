@@ -64,8 +64,14 @@ namespace Hopeless.Player
         /// <summary>Called by GameStateManager. Pause still works so the menu can be closed.</summary>
         public void SetGameplayEnabled(bool enabled) => gameplayEnabled = enabled;
 
-        void OnDash(InputAction.CallbackContext _) { if (gameplayEnabled) DashPressed?.Invoke(); }
-        void OnFlare(InputAction.CallbackContext _) { if (gameplayEnabled) FlarePressed?.Invoke(); }
+        /// <summary>
+        /// Dash and Selektör on/off, while walking still works. The opening nightmare turns them off:
+        /// in a dream you can not run faster or push the dark away.
+        /// </summary>
+        public bool AbilitiesEnabled { get; set; } = true;
+
+        void OnDash(InputAction.CallbackContext _) { if (gameplayEnabled && AbilitiesEnabled) DashPressed?.Invoke(); }
+        void OnFlare(InputAction.CallbackContext _) { if (gameplayEnabled && AbilitiesEnabled) FlarePressed?.Invoke(); }
         void OnInteract(InputAction.CallbackContext _) { if (gameplayEnabled) InteractPressed?.Invoke(); }
         void OnPause(InputAction.CallbackContext _) => PausePressed?.Invoke();
         void OnDebugView(InputAction.CallbackContext _) => DebugViewPressed?.Invoke();

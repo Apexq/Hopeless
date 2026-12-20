@@ -12,7 +12,7 @@ namespace Hopeless.World
     {
         [SerializeField, TextArea] string text;
         [SerializeField] CollectionTracker story;
-        [Tooltip("Optional: what the lying voice says about this place, a moment later.")]
+        [Tooltip("Optional: what the lying voice says about this place, once the text is read.")]
         [SerializeField] string voiceReply;
         [SerializeField] AudioClip voiceReplyClip;
         [SerializeField] DespairWhispers whispers;
@@ -24,7 +24,7 @@ namespace Hopeless.World
             if (shown || other.GetComponentInParent<HopeSystem>() == null) return;
             shown = true;
             story.ShowStory(text);
-            if (whispers != null) whispers.SayLater(voiceReply, voiceReplyClip, 3f);
+            if (whispers != null) whispers.SayAfterReading(voiceReply, voiceReplyClip, story, 1.5f); // after you have read it
         }
     }
 }

@@ -35,10 +35,17 @@ namespace Hopeless.UI
             group.interactable = visible;
             group.blocksRaycasts = visible;
 
-            if (visible && firstSelected != null && EventSystem.current != null)
+            if (EventSystem.current == null) return;
+            if (visible && firstSelected != null)
             {
                 EventSystem.current.SetSelectedGameObject(null);
                 EventSystem.current.SetSelectedGameObject(firstSelected.gameObject);
+            }
+            else if (!visible)
+            {
+                // A hidden menu must not keep the keyboard focus (Enter would press its button).
+                GameObject selected = EventSystem.current.currentSelectedGameObject;
+                if (selected != null && selected.transform.IsChildOf(transform)) EventSystem.current.SetSelectedGameObject(null);
             }
         }
     }

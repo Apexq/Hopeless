@@ -4,6 +4,17 @@ using UnityEngine;
 namespace Hopeless.Audio
 {
     /// <summary>
+    /// Who is talking. Only one voice is heard at a time (the voice channel); a more important one
+    /// cuts a less important one off, a less important one waits or is skipped.
+    /// </summary>
+    public enum VoicePriority
+    {
+        Whisper = 0,   // the random lines of the voices in Alihan's head
+        Shout = 1,     // an enemy that has just seen him ("Alihan!")
+        Story = 2,     // scripted lines: the nightmare, the voice answering Ece's messages
+    }
+
+    /// <summary>
     /// Plays music and one-shot sound effects, and applies the volume settings.
     /// One instance survives scene loads; extra copies placed in other scenes destroy themselves
     /// (but hand over their music clip so each scene can choose its own track).
@@ -23,6 +34,10 @@ namespace Hopeless.Audio
         AudioLowPassFilter musicLowPass;
         AudioSource[] sfxSources;
         int nextVoice;
+
+        // The voice channel: one source for everything that speaks, so two sentences never overlap.
+        AudioSource voiceSource;
+        VoicePriority voicePriority;
 
         public static float SfxVolume => GameSettings.SfxVolume;
 
@@ -52,6 +67,11 @@ namespace Hopeless.Audio
             musicSource.playOnAwake = false;
             musicLowPass = gameObject.AddComponent<AudioLowPassFilter>();
             musicLowPass.cutoffFrequency = 22000f;
+
+            var voice = new GameObject("Voice Channel");
+            voice.transform.SetParent(transform, false);
+            voiceSource = voice.AddComponent<AudioSource>();
+            voiceSource.playOnAwake = false;
 
             sfxSources = new AudioSource[sfxVoices];
             for (int i = 0; i < sfxVoices; i++)
@@ -124,6 +144,46 @@ namespace Hopeless.Audio
             float pan = Mathf.Clamp(offset.x / (hearingDistance * 0.5f), -1f, 1f) * 0.8f;
             Play(clip, volume * attenuation, pitchVariation, pan);
         }
+
+        // ------------------------------------------------------------------ voice channel
+
+        /// <summary>True while a voice of this priority or a more important one is speaking.</summary>
+        public bool IsVoiceBusy(VoicePriority priority) =>
+            voiceSource != null && voiceSource.isPlaying && voicePriority >= priority;
+
+        /// <summary>
+        /// Says a line on the voice channel (pan: -1 left .. 1 right). It cuts off whatever is speaking
+        /// unless that is more important; then nothing is played and it returns false.
+        /// </summary>
+        public bool PlayVoice(AudioClip clip, float volume, float pan, VoicePriority priority)
+        {
+            if (clip == null || voiceSource == null) return false;
+            if (voiceSource.isPlaying && voicePriority > priority) return false;
+
+            voicePriority = priority;
+            voiceSource.Stop();
+            voiceSource.clip = clip;
+            voiceSource.volume = volume * GameSettings.SfxVolume;
+            voiceSource.pitch = 1f + Random.Range(-0.05f, 0.05f);
+            voiceSource.panStereo = pan;
+            voiceSource.Play();
+            return true;
+        }
+
+        /// <summary>PlayVoice from a place in the world: quieter further away, from that side.</summary>
+        public bool PlayVoiceAt(AudioClip clip, Vector2 position, float volume, VoicePriority priority)
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return PlayVoice(clip, volume, 0f, priority);
+            Vector2 offset = position - (Vector2)cam.transform.position;
+            float distance01 = Mathf.Clamp01(offset.magnitude / hearingDistance);
+            float attenuation = 1f - distance01 * distance01;
+            if (attenuation <= 0.01f) return false;
+            float pan = Mathf.Clamp(offset.x / (hearingDistance * 0.5f), -1f, 1f) * 0.8f;
+            return PlayVoice(clip, volume * attenuation, pan, priority);
+        }
+
+        // ------------------------------------------------------------------
 
         void Play(AudioClip clip, float volume, float pitchVariation, float pan)
         {

@@ -42,6 +42,65 @@ namespace Hopeless.EditorTools
             Add("road_zebra", Zebra());
             Add("sidewalk_night", SidewalkNight());
             Add("street_lamp", StreetLamp());
+            Add("morning_photo", MorningPhoto());
+            // the metro station
+            Add("metro_track_top", MetroTrack(true));
+            Add("metro_track_bottom", MetroTrack(false));
+            Add("metro_platform", MetroPlatform(0));
+            Add("metro_platform_edge_bottom", MetroPlatform(1));
+            Add("metro_platform_edge_top", MetroPlatform(2));
+            Add("metro_grate", MetroGrate());
+            Add("metro_wall_face", MetroWallFace());
+            Add("metro_sign", SignBoard(3, Rgb(40, 70, 150), "SELVİ", true));
+            Add("lost_property_sign", SignBoard(3, Rgb(210, 120, 40), "KAYIP EŞYA", false));
+            Add("metro_ad", MetroAd());
+            Add("metro_map", MetroMap());
+            Add("metro_clock", MetroClock());
+            Add("exit_sign", ExitSign());
+            Add("turnstile", Turnstile());
+            Add("metro_train", MetroTrain());
+            // Ece's house
+            Add("ece_house", EceHouse(false));
+            Add("ece_house_open", EceHouse(true));
+            // decoration: Alihan's home
+            Add("poster_kuzgun", PosterKuzgun());
+            Add("window_night", WindowNight());
+            Add("frame_family", FrameFamily());
+            Add("frame_landscape", FrameLandscape());
+            Add("coat_hooks", CoatHooks());
+            Add("desk_pc", DeskPc());
+            Add("wardrobe", Wardrobe());
+            Add("clothes_pile", ClothesPile());
+            Add("rug_bedroom", Rug(3, 2, Rgb(130, 44, 54), Rgb(90, 30, 40), 160));
+            Add("rug_living", Rug(4, 1, Rgb(176, 134, 84), Rgb(120, 80, 50), 161));
+            Add("rug_runner", Rug(4, 1, Rgb(60, 90, 120), Rgb(40, 60, 84), 162));
+            Add("tv_stand", TvStand());
+            Add("sofa", Sofa());
+            Add("bookshelf", Bookshelf());
+            Add("plant", Plant());
+            Add("kitchen_counter", KitchenCounter());
+            Add("fridge", Fridge());
+            Add("dining_table", DiningTable());
+            Add("kitchen_cabinet", KitchenCabinet());
+            Add("shoe_rack", ShoeRack());
+            Add("stairs_down", StairsDown());
+            // decoration: the school
+            Add("blackboard", Blackboard());
+            Add("flag_tr", FlagTr());
+            Add("bulletin_board", BulletinBoard());
+            Add("teacher_desk", TeacherDesk());
+            Add("lockers", Lockers());
+            Add("basketball_hoop", BasketballHoop());
+            Add("gym_court", GymCourt());
+            Add("gym_bench", GymBench());
+            Add("bookshelf_tall", BookshelfTall());
+            Add("school_desk", SchoolDesk());
+            Add("library_sign", SignBoard(3, Rgb(90, 60, 120), "KÜTÜPHANE", false));
+            // decoration: the street and the metro
+            Add("parked_car_blue", ParkedCar(Rgb(60, 90, 150), 155));
+            Add("parked_car_white", ParkedCar(Rgb(210, 210, 214), 156));
+            Add("candles", Candles());
+            Add("ad_apextft", ApexTftAd());
             Add("shop_window", ShopFront(0));
             Add("shop_door", ShopFront(1));
             Add("shop_dark", ShopFront(2));
@@ -73,6 +132,7 @@ namespace Hopeless.EditorTools
             Add("bed_sleeping", Bed(true));
             Add("kuzgun", Kuzgun());
             Add("ece_riding", Ece(false));
+            Add("alihan_riding", AlihanRiding());
             Add("ece_shadow", Ece(true));
             Add("ece_eyes", EceEyes());
             Add("skid_marks", SkidMarks());
@@ -184,6 +244,978 @@ namespace Hopeless.EditorTools
             PixelPainter p = WetAsphalt(34);
             foreach (int x in new[] { 1, 6, 11 }) p.Rect(x, 0, 3, 16, Rgb(186, 184, 178));
             for (int i = 0; i < 10; i++) p.Set((int)(p.Rand() * 16), (int)(p.Rand() * 16), Rgb(60, 58, 66));
+            return p;
+        }
+
+        // ------------------------------------------------------------------ the last screen
+
+        /// <summary>
+        /// The photo on the last screen (240x135, 16:9, drawn 8x bigger): the same street as the nightmare,
+        /// but at sunrise. Kuzgun is repaired, Ece sits on the back seat making a "V" with the hand in the
+        /// cast, Alihan stands next to them with his hand on the seat. The yellow scarf, the red jacket and
+        /// the dark bike have the same colours as the game sprites.
+        /// </summary>
+        static PixelPainter MorningPhoto()
+        {
+            const int W = 240, H = 135;
+            var p = new PixelPainter(W, H, 77);
+
+            // ---- the sky: night blue at the top, pink, then gold at the horizon
+            Color top = Rgb(34, 36, 84), mid = Rgb(156, 96, 140), low = Rgb(252, 176, 112);
+            for (int y = 0; y < 100; y++)
+            {
+                float t = y / 99f;
+                Color c = t < 0.5f ? Color.Lerp(top, mid, t * 2f) : Color.Lerp(mid, low, (t - 0.5f) * 2f);
+                for (int x = 0; x < W; x++) p.Set(x, y, Shade(c, (p.Rand() - 0.5f) * 0.02f));
+            }
+            for (int i = 0; i < 18; i++)   // the last stars of the night
+            {
+                int x = (int)(p.Rand() * W), y = (int)(p.Rand() * 26);
+                p.Set(x, y, Color.Lerp(top, Color.white, 0.4f + 0.5f * (1f - y / 26f)));
+            }
+            // the sun, rising between the houses, with a soft glow
+            Glow(p, 150, 86, 46, Rgb(255, 214, 150), 0.55f);
+            p.Circle(150, 86, 13, Rgb(255, 236, 180));
+            p.Circle(150, 86, 10, Rgb(255, 246, 214));
+            // thin clouds, lit from below
+            foreach (var (cx, cy, rx) in new[] { (52f, 30f, 26f), (36f, 37f, 14f), (176f, 22f, 24f), (214f, 40f, 16f), (110f, 48f, 18f) })
+            {
+                p.Ellipse(cx, cy, rx, 2.2f, Rgb(222, 138, 152));
+                p.Rect((int)(cx - rx * 0.6f), (int)cy + 1, (int)(rx * 1.2f), 1, Rgb(255, 196, 150));
+            }
+
+            // ---- far houses (hazy purple), low in the middle so the sun can be seen
+            Color far = Rgb(112, 74, 108), farWindow = Rgb(255, 206, 140);
+            int[,] blocks = { { 0, 30, 62 }, { 30, 22, 70 }, { 52, 28, 58 }, { 80, 26, 76 }, { 106, 30, 92 }, { 136, 34, 96 },
+                              { 170, 24, 84 }, { 194, 26, 66 }, { 220, 20, 60 } };
+            for (int b = 0; b < blocks.GetLength(0); b++)
+            {
+                int bx = blocks[b, 0], bw = blocks[b, 1], top0 = blocks[b, 2];
+                p.Rect(bx, top0, bw, 100 - top0, far);
+                p.Rect(bx, top0, bw, 1, Shade(far, 0.12f));                     // the roof edge catches the light
+                for (int wy = top0 + 4; wy < 94; wy += 6)
+                for (int wx = bx + 3; wx < bx + bw - 3; wx += 5)
+                    if (p.Rand() < 0.25f) p.Rect(wx, wy, 2, 3, farWindow);       // someone is already awake
+            }
+            Glow(p, 150, 96, 40, Rgb(255, 190, 130), 0.35f);                     // morning haze over the street
+
+            // ---- the shops at the sides, closer and darker; one café is open
+            Color near = Rgb(58, 40, 66);
+            p.Rect(0, 52, 46, 48, near);
+            p.Rect(200, 46, 40, 54, near);
+            p.Rect(4, 84, 38, 14, Rgb(255, 204, 128));                          // the café window
+            p.Rect(4, 84, 38, 1, Rgb(120, 80, 70));
+            for (int x = 8; x < 40; x += 9) p.Rect(x, 85, 1, 13, Rgb(170, 118, 84));
+            p.Rect(2, 76, 42, 6, Rgb(176, 62, 74));                            // its red sign
+            for (int x = 6; x < 40; x += 4) p.Rect(x, 78, 2, 2, Rgb(255, 214, 200));
+            p.Rect(204, 82, 32, 16, Rgb(104, 104, 118));                        // a shutter, half up
+            for (int y = 83; y < 98; y += 2) p.Rect(204, y, 32, 1, Rgb(84, 84, 98));
+            p.Rect(204, 92, 32, 6, Rgb(255, 204, 128));
+            p.Rect(202, 74, 36, 6, Rgb(70, 176, 104));                          // green sign
+            foreach (int x in new[] { 60, 184 })                                 // street lamps, already off
+            {
+                p.Rect(x, 64, 2, 36, Rgb(52, 40, 60));
+                p.Rect(x, 63, 6, 2, Rgb(52, 40, 60));
+                p.Rect(x + 4, 64, 4, 2, Rgb(90, 80, 96));
+            }
+
+            // ---- sidewalk and road, still wet: the sky is mirrored in them
+            for (int y = 100; y < 107; y++)
+            for (int x = 0; x < W; x++)
+                p.Set(x, y, Shade(Rgb(150, 116, 120), (p.Rand() - 0.5f) * 0.05f));
+            for (int x = 0; x < W; x += 12) p.Rect(x, 100, 1, 7, Rgb(122, 92, 100));
+            p.Rect(0, 107, W, 2, Rgb(104, 80, 92));                             // the curb
+            for (int y = 109; y < H; y++)
+            for (int x = 0; x < W; x++)
+                p.Set(x, y, Shade(Color.Lerp(Rgb(96, 74, 96), Rgb(70, 58, 80), (y - 109f) / (H - 109f)), (p.Rand() - 0.5f) * 0.05f));
+            Glow(p, 150, 122, 30, Rgb(255, 190, 130), 0.6f);                    // the sun in the wet road
+            for (int x = 4; x < W; x += 16) p.Rect(x, 128, 9, 2, Rgb(226, 200, 150)); // middle line
+
+            // ---- Kuzgun, repaired, on its stand (facing right)
+            Color tire = Rgb(28, 28, 32), rim = Rgb(170, 170, 184), body = Rgb(46, 46, 60), shine = Rgb(150, 150, 176),
+                  seat = Rgb(60, 44, 44), engine = Rgb(82, 82, 94), chrome = Rgb(196, 196, 208), warm = Rgb(255, 210, 160);
+            p.Ellipse(121, 118, 36, 2.5f, Rgb(54, 44, 62));                     // its shadow
+            foreach (float wx in new[] { 98f, 143f })
+            {
+                p.Circle(wx, 109, 9.5f, tire);
+                p.Circle(wx, 109, 6f, rim);
+                p.Circle(wx, 109, 4.6f, Rgb(70, 70, 82));
+                for (int s = 0; s < 4; s++)                                      // spokes
+                {
+                    float a = s * Mathf.PI / 4f;
+                    p.Line((int)(wx - Mathf.Cos(a) * 4.5f), (int)(109 - Mathf.Sin(a) * 4.5f), (int)(wx + Mathf.Cos(a) * 4.5f), (int)(109 + Mathf.Sin(a) * 4.5f), rim);
+                }
+                p.Circle(wx, 109, 1.6f, chrome);
+                p.Set((int)wx + 4, 103, warm);                                   // sun on the tyre
+            }
+            p.Rect(84, 96, 20, 3, body);                                         // rear fender
+            p.Rect(84, 94, 3, 3, Rgb(220, 40, 44));                              // tail light
+            p.Rect(109, 99, 15, 10, engine);
+            p.Rect(112, 101, 6, 4, shine);
+            for (int t = 0; t < 2; t++) p.Line(110, 110 + t, 82, 107 + t, chrome); // exhaust
+            p.Rect(80, 106, 3, 3, Rgb(120, 120, 132));
+            for (int t = 0; t < 2; t++) p.Line(126 + t, 93, 113 + t, 109, body);   // frame
+            p.Ellipse(121, 91.5f, 10.5f, 4.8f, body);                            // tank
+            p.Rect(115, 88, 11, 1, shine);
+            p.Rect(113, 92, 16, 1, Rgb(176, 40, 48));                            // a thin red stripe
+            p.Rect(87, 91, 26, 4, seat);
+            p.Rect(88, 91, 24, 1, Shade(seat, 0.25f));
+            for (int t = 0; t < 2; t++) p.Line(132 + t, 82, 142 + t, 109, chrome);  // fork
+            p.Rect(124, 81, 11, 2, body);                                        // handlebar
+            p.Rect(122, 80, 4, 3, tire);
+            p.Rect(136, 98, 14, 2, body);                                        // front fender
+            p.Circle(141.5f, 87.5f, 3.8f, chrome);                               // headlight
+            p.Circle(142f, 87.5f, 2.6f, Rgb(255, 238, 180));
+            p.Line(118, 110, 114, 118, Rgb(60, 60, 70));                         // side stand
+            p.Rect(115, 87, 11, 1, warm);                                        // morning light on the tank
+
+            // ---- Alihan, standing next to them, his hand on the seat
+            int ax = 70;
+            p.Ellipse(ax, 118, 10, 1.5f, Rgb(54, 44, 62));
+            Person(p, ax, 118, 38, Rgb(232, 192, 160), Rgb(52, 40, 44), Rgb(64, 96, 132), Rgb(46, 70, 100), Rgb(44, 44, 58), Rgb(28, 26, 32), longHair: false);
+            for (int t = 0; t < 3; t++) p.Line(ax + 6, 88 + t, ax + 16, 92 + t, Rgb(46, 70, 100)); // arm to the seat
+            p.Rect(ax + 15, 91, 3, 3, Rgb(232, 192, 160));
+            p.Rect(ax - 6, 84, 12, 3, Rgb(240, 196, 72));                        // the yellow scarf
+            p.Rect(ax + 1, 87, 3, 7, Rgb(240, 196, 72));
+            p.Rect(ax + 6, 85, 1, 14, Rgb(110, 130, 160));                        // sunlight on his side
+
+            // ---- Ece, on the back seat, legs hanging, "V" with the hand in the cast
+            int ex = 98;
+            Color jeans = Rgb(62, 82, 132), jacket = Rgb(176, 62, 74), jacketDark = Rgb(132, 44, 56), eceSkin = Rgb(236, 198, 168);
+            p.Rect(ex - 6, 89, 13, 4, jeans);                                    // lap
+            p.Rect(ex - 5, 93, 4, 14, jeans);                                    // legs
+            p.Rect(ex + 1, 93, 4, 13, jeans);
+            p.Rect(ex - 6, 106, 5, 2, Rgb(236, 236, 236));                       // white sneakers
+            p.Rect(ex + 1, 105, 5, 2, Rgb(236, 236, 236));
+            p.Rect(ex - 6, 76, 13, 14, jacket);                                  // jacket
+            p.Rect(ex - 6, 76, 2, 14, jacketDark);
+            p.Rect(ex, 77, 1, 12, jacketDark);                                   // zip
+            p.Rect(ex + 6, 77, 1, 12, Rgb(220, 110, 110));                        // sunlight on her side
+            p.Rect(ex - 9, 78, 3, 11, jacketDark);                               // left arm, hand on the seat
+            p.Rect(ex - 9, 89, 3, 2, eceSkin);
+            for (int t = 0; t < 3; t++) p.Line(ex + 6 + t, 79, ex + 11 + t, 68, jacket); // right arm, up
+            p.Rect(ex + 10, 64, 5, 5, Rgb(244, 244, 238));                        // the cast on her wrist
+            p.Rect(ex + 10, 66, 5, 1, Rgb(210, 210, 204));
+            p.Line(ex + 11, 63, ex + 9, 58, eceSkin);                            // V
+            p.Line(ex + 13, 63, ex + 15, 58, eceSkin);
+            Head(p, ex, 69, eceSkin, Rgb(86, 48, 36), longHair: true);
+
+            return p;
+        }
+
+        /// <summary>A standing person seen from the front, smiling (for the photo).</summary>
+        static void Person(PixelPainter p, int cx, int feet, int height, Color skin, Color hair, Color top, Color topDark,
+                           Color legs, Color shoes, bool longHair)
+        {
+            int hip = feet - height * 2 / 5;
+            p.Rect(cx - 6, feet - 2, 5, 2, shoes);
+            p.Rect(cx + 1, feet - 2, 5, 2, shoes);
+            p.Rect(cx - 5, hip, 4, feet - 2 - hip, legs);
+            p.Rect(cx + 1, hip, 4, feet - 2 - hip, legs);
+            int shoulder = hip - 15;
+            p.Rect(cx - 7, shoulder, 14, 16, top);
+            p.Rect(cx - 7, hip - 1, 14, 2, topDark);
+            p.Rect(cx - 4, hip - 6, 8, 3, topDark);                              // hoodie pocket
+            p.Rect(cx - 10, shoulder + 1, 3, 13, topDark);                       // left arm
+            p.Rect(cx - 10, shoulder + 14, 3, 3, skin);
+            p.Rect(cx - 2, shoulder - 2, 4, 2, skin);                            // neck
+            Head(p, cx, shoulder - 8, skin, hair, longHair);
+        }
+
+        /// <summary>A round head with hair, happy closed eyes and a smile; cy is the middle of the face.</summary>
+        static void Head(PixelPainter p, int cx, int cy, Color skin, Color hair, bool longHair)
+        {
+            if (longHair)                                                        // hair falling behind the shoulders
+            {
+                p.Ellipse(cx, cy + 1, 8f, 8.5f, hair);
+                p.Rect(cx - 8, cy + 1, 3, 10, hair);
+                p.Rect(cx + 6, cy + 1, 3, 10, hair);
+            }
+            p.Ellipse(cx, cy, 6.2f, 6.6f, skin);
+            p.Rect(cx - 7, cy - 8, 14, 4, hair);                                 // fringe
+            p.Rect(cx - 7, cy - 5, 2, 4, hair);
+            p.Rect(cx + 5, cy - 5, 2, 4, hair);
+            Color line = Rgb(60, 36, 36);
+            foreach (int side in new[] { -3, 3 })                                // ^ ^ eyes
+            {
+                p.Set(cx + side - 1, cy, line); p.Set(cx + side, cy - 1, line); p.Set(cx + side + 1, cy, line);
+            }
+            p.Set(cx - 2, cy + 3, line); p.Rect(cx - 1, cy + 4, 3, 1, line); p.Set(cx + 2, cy + 3, line); // smile
+            p.Set(cx - 5, cy + 2, Rgb(236, 140, 140)); p.Set(cx + 5, cy + 2, Rgb(236, 140, 140));       // cheeks
+        }
+
+        /// <summary>Brightens the pixels around a point towards a colour, strongest in the middle.</summary>
+        static void Glow(PixelPainter p, float cx, float cy, float radius, Color c, float strength)
+        {
+            for (int y = (int)(cy - radius); y <= cy + radius; y++)
+            for (int x = (int)(cx - radius); x <= cx + radius; x++)
+            {
+                float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / radius;
+                if (d >= 1f || !p.Inside(x, y)) continue;
+                float k = (1f - d) * (1f - d) * strength;
+                p.Set(x, y, Color.Lerp(p.Get(x, y), c, k));
+            }
+        }
+
+        // ------------------------------------------------------------------ the metro station
+
+        /// <summary>A tiny 3x5 pixel font, only the letters the station signs need (Turkish dots and cedillas too).</summary>
+        static readonly Dictionary<char, string[]> Letters = new Dictionary<char, string[]>
+        {
+            ['A'] = new[] { ".#.", "#.#", "###", "#.#", "#.#" },
+            ['B'] = new[] { "##.", "#.#", "##.", "#.#", "##." },
+            ['C'] = new[] { ".##", "#..", "#..", "#..", ".##" },
+            ['D'] = new[] { "##.", "#.#", "#.#", "#.#", "##." },
+            ['E'] = new[] { "###", "#..", "##.", "#..", "###" },
+            ['F'] = new[] { "###", "#..", "##.", "#..", "#.." },
+            ['G'] = new[] { ".##", "#..", "#.#", "#.#", ".##" },
+            ['H'] = new[] { "#.#", "#.#", "###", "#.#", "#.#" },
+            ['I'] = new[] { "###", ".#.", ".#.", ".#.", "###" },
+            ['İ'] = new[] { "###", ".#.", ".#.", ".#.", "###" },
+            ['K'] = new[] { "#.#", "#.#", "##.", "#.#", "#.#" },
+            ['L'] = new[] { "#..", "#..", "#..", "#..", "###" },
+            ['M'] = new[] { "#.#", "###", "###", "#.#", "#.#" },
+            ['N'] = new[] { "##.", "#.#", "#.#", "#.#", "#.#" },
+            ['O'] = new[] { ".#.", "#.#", "#.#", "#.#", ".#." },
+            ['Ö'] = new[] { ".#.", "#.#", "#.#", "#.#", ".#." },
+            ['P'] = new[] { "##.", "#.#", "##.", "#..", "#.." },
+            ['R'] = new[] { "##.", "#.#", "##.", "#.#", "#.#" },
+            ['S'] = new[] { ".##", "#..", ".#.", "..#", "##." },
+            ['Ş'] = new[] { ".##", "#..", ".#.", "..#", "##." },
+            ['Ç'] = new[] { ".##", "#..", "#..", "#..", ".##" },
+            ['T'] = new[] { "###", ".#.", ".#.", ".#.", ".#." },
+            ['U'] = new[] { "#.#", "#.#", "#.#", "#.#", "###" },
+            ['Ü'] = new[] { "#.#", "#.#", "#.#", "#.#", "###" },
+            ['V'] = new[] { "#.#", "#.#", "#.#", "#.#", ".#." },
+            ['Y'] = new[] { "#.#", "#.#", ".#.", ".#.", ".#." },
+            ['Z'] = new[] { "###", "..#", ".#.", "#..", "###" },
+            [' '] = new[] { "...", "...", "...", "...", "..." },
+        };
+
+        /// <summary>Writes capital letters at (x, y) = the top-left of the first letter; returns the width used.</summary>
+        static int Write(PixelPainter p, string text, int x, int y, Color c)
+        {
+            int start = x;
+            foreach (char ch in text)
+            {
+                string[] rows = Letters[ch];
+                for (int ry = 0; ry < 5; ry++)
+                for (int rx = 0; rx < 3; rx++)
+                    if (rows[ry][rx] == '#') p.Set(x + rx, y + ry, c);
+                if (ch == 'İ') p.Set(x + 1, y - 2, c);          // the dot of the Turkish İ
+                if (ch == 'Ü' || ch == 'Ö') { p.Set(x, y - 2, c); p.Set(x + 2, y - 2, c); }   // the two dots
+                if (ch == 'Ş' || ch == 'Ç') p.Set(x + 1, y + 6, c); // the cedilla
+                x += 4;
+            }
+            return x - start - 1;
+        }
+
+        /// <summary>The track bed, two cells high: gravel, wooden sleepers and the steel rails (top or bottom half).</summary>
+        static PixelPainter MetroTrack(bool top)
+        {
+            var p = new PixelPainter(16, 16, top ? 90 : 91);
+            p.FillNoise(Rgb(44, 42, 44), 0.06f);                  // gravel, deep below the platform
+            for (int x = 1; x < 16; x += 8)                       // sleepers across both halves
+                p.Rect(x, top ? 5 : 0, 4, top ? 11 : 11, Rgb(70, 56, 46));
+            int rail = top ? 10 : 4;
+            p.Rect(0, rail, 16, 2, Rgb(120, 122, 132));
+            p.Rect(0, rail, 16, 1, Rgb(188, 190, 200));           // the shine on top of the rail
+            if (top) p.Rect(0, 0, 16, 3, Rgb(18, 16, 20));        // the shadow of the platform edge
+            for (int i = 0; i < 6; i++) p.Set((int)(p.Rand() * 16), (int)(p.Rand() * 16), Rgb(70, 68, 66));
+            return p;
+        }
+
+        /// <summary>The platform floor: big concrete slabs.</summary>
+        static PixelPainter MetroPlatform(int edge)
+        {
+            var p = new PixelPainter(16, 16, 92 + edge);
+            p.FillNoise(Rgb(118, 116, 112), 0.03f);
+            p.Rect(0, 15, 16, 1, Rgb(96, 94, 92));
+            p.Rect(15, 0, 1, 16, Rgb(96, 94, 92));
+            // edge: 1 = the tracks are below this cell, 2 = above. The yellow tactile strip, with bumps.
+            if (edge != 0)
+            {
+                int y0 = edge == 1 ? 10 : 2;
+                p.Rect(0, y0, 16, 4, Rgb(214, 180, 52));
+                for (int x = 1; x < 16; x += 3) { p.Set(x, y0 + 1, Rgb(240, 210, 90)); p.Set(x + 1, y0 + 2, Rgb(240, 210, 90)); }
+                p.Rect(0, edge == 1 ? 14 : 0, 16, 2, Rgb(150, 150, 150));   // the stone edge itself
+            }
+            return p;
+        }
+
+        /// <summary>The metal walkway over the tracks.</summary>
+        static PixelPainter MetroGrate()
+        {
+            var p = new PixelPainter(16, 16, 95);
+            p.Fill(Rgb(84, 88, 96));
+            for (int y = 1; y < 16; y += 3) p.Rect(0, y, 16, 1, Rgb(54, 56, 64));
+            p.Rect(0, 0, 1, 16, Rgb(200, 170, 50)); p.Rect(15, 0, 1, 16, Rgb(200, 170, 50));   // painted edges
+            return p;
+        }
+
+        /// <summary>The wall facing the platform: cream tiles, a red line stripe, a dark skirting.</summary>
+        static PixelPainter MetroWallFace()
+        {
+            var p = new PixelPainter(16, 16, 96);
+            p.Fill(Rgb(206, 200, 182));
+            for (int i = 0; i < 16; i += 4) { p.Rect(i, 0, 1, 16, Rgb(160, 154, 140)); p.Rect(0, i, 16, 1, Rgb(160, 154, 140)); }
+            p.Rect(0, 2, 16, 2, Rgb(176, 52, 56));                // the line's colour
+            p.Rect(0, 13, 16, 3, Rgb(64, 64, 74));                // skirting
+            for (int i = 0; i < 5; i++) p.Set((int)(p.Rand() * 16), 5 + (int)(p.Rand() * 7), Rgb(150, 140, 120)); // dirt
+            return p;
+        }
+
+        /// <summary>A sign board, 'cells' wide: white letters on a colour, centred; optionally the round M of the metro.</summary>
+        static PixelPainter SignBoard(int cells, Color board, string text, bool metroLogo)
+        {
+            var p = new PixelPainter(cells * 16, 16, 97);
+            p.Rect(0, 3, cells * 16, 10, Rgb(40, 40, 48));
+            p.Rect(1, 4, cells * 16 - 2, 8, board);
+            int x = 4;
+            if (metroLogo)
+            {
+                p.Circle(7.5f, 8f, 3.6f, Color.white);
+                p.Circle(7.5f, 8f, 2.6f, Rgb(176, 52, 56));
+                p.Rect(6, 7, 1, 3, Color.white);   // the M inside the circle p.Rect(9, 7, 1, 3, Color.white); p.Set(7, 8, Color.white); p.Set(8, 8, Color.white);
+                x = 14;
+            }
+            int width = text.Length * 4 - 1;
+            int free = cells * 16 - x - 3;
+            Write(p, text, x + Mathf.Max(0, (free - width) / 2), 6, Color.white);
+            return p;
+        }
+
+        /// <summary>A framed advertising poster (2 cells): a sunny beach, as far from this night as it gets.</summary>
+        static PixelPainter MetroAd()
+        {
+            var p = new PixelPainter(32, 16, 98);
+            p.Rect(0, 1, 32, 14, Rgb(48, 48, 56));
+            for (int y = 2; y < 9; y++) p.Rect(2, y, 28, 1, Color.Lerp(Rgb(250, 170, 110), Rgb(120, 190, 230), (9 - y) / 7f));
+            p.Circle(22, 6, 2.5f, Rgb(255, 236, 160));
+            p.Rect(2, 9, 28, 2, Rgb(60, 140, 200));
+            p.Rect(2, 11, 28, 2, Rgb(236, 210, 150));
+            p.Rect(4, 3, 8, 1, Color.white); p.Rect(4, 5, 5, 1, Color.white);   // the slogan
+            return p;
+        }
+
+        /// <summary>The line map (2 cells): one red line, the stations as dots, "you are here" blinking yellow.</summary>
+        static PixelPainter MetroMap()
+        {
+            var p = new PixelPainter(32, 16, 99);
+            p.Rect(0, 1, 32, 14, Rgb(48, 48, 56));
+            p.Rect(1, 2, 30, 12, Rgb(236, 234, 226));
+            p.Line(3, 11, 12, 6, Rgb(190, 50, 54)); p.Rect(12, 6, 10, 1, Rgb(190, 50, 54)); p.Line(22, 6, 28, 10, Rgb(190, 50, 54));
+            foreach (int x in new[] { 4, 9, 14, 18, 23, 27 }) p.Set(x, x < 12 ? 11 - (x - 3) * 5 / 9 : x <= 22 ? 6 : 6 + (x - 22) * 4 / 6, Rgb(30, 30, 36));
+            p.Rect(17, 5, 3, 3, Rgb(250, 210, 40));
+            p.Line(3, 12, 28, 12, Rgb(80, 130, 200));             // a second, blue line
+            return p;
+        }
+
+        /// <summary>The station clock: it says 04:20.</summary>
+        static PixelPainter MetroClock()
+        {
+            var p = new PixelPainter(16, 16, 100);
+            p.Circle(7.5f, 7.5f, 6.5f, Rgb(40, 40, 48));
+            p.Circle(7.5f, 7.5f, 5.5f, Rgb(240, 238, 228));
+            p.Line(7, 7, 10, 9, Rgb(30, 30, 36));                 // hour hand: just past four
+            p.Line(7, 7, 10, 11, Rgb(30, 30, 36));                // minute hand: twenty past
+            return p;
+        }
+
+        /// <summary>The green exit sign (2 cells): a running figure, the word, an arrow.</summary>
+        static PixelPainter ExitSign()
+        {
+            PixelPainter p = SignBoard(2, Rgb(40, 150, 80), "ÇIKIŞ", false);
+            return p;
+        }
+
+        /// <summary>A ticket turnstile seen from above: a metal box, a green light, the arm.</summary>
+        static PixelPainter Turnstile()
+        {
+            var p = new PixelPainter(16, 16, 101);
+            p.Ellipse(8, 14, 6, 1.5f, Rgb(0, 0, 0, 80));
+            p.Rect(4, 2, 8, 12, Rgb(120, 124, 136));
+            p.Rect(4, 2, 8, 3, Rgb(170, 174, 186));
+            p.Rect(6, 3, 4, 1, Rgb(40, 40, 50));                  // card reader
+            p.Set(10, 3, Rgb(90, 230, 120));                      // green: open... for someone
+            p.Rect(12, 7, 4, 1, Rgb(200, 200, 210));              // the arm
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>The last train, parked and dark (12 x 2 cells), seen from above and a little from the side.</summary>
+        static PixelPainter MetroTrain()
+        {
+            var p = new PixelPainter(192, 32, 102);
+            p.Rect(4, 0, 188, 8, Rgb(140, 144, 156));             // roof
+            for (int x = 20; x < 186; x += 40) p.Rect(x, 2, 14, 4, Rgb(110, 114, 126));   // air-conditioning units
+            p.Rect(4, 8, 188, 2, Rgb(96, 100, 112));
+            p.Rect(4, 10, 188, 20, Rgb(172, 176, 188));           // the side
+            p.Rect(4, 24, 188, 3, Rgb(176, 52, 56));               // the line's colour
+            for (int x = 18; x < 186; x += 24)
+            {
+                if ((x - 18) % 72 == 48) { p.Rect(x, 11, 14, 18, Rgb(128, 132, 146)); p.Rect(x + 6, 11, 1, 18, Rgb(90, 94, 106)); p.Rect(x + 2, 13, 10, 6, Rgb(26, 30, 44)); continue; }  // a door
+                p.Rect(x, 12, 18, 9, Rgb(26, 30, 44));             // dark windows: nobody in it
+                p.Line(x + 2, 19, x + 7, 13, Rgb(64, 72, 96));
+            }
+            p.Rect(0, 4, 8, 26, Rgb(156, 160, 172));               // the front, facing the station
+            p.Rect(1, 10, 6, 9, Rgb(26, 30, 44));
+            p.Rect(1, 22, 3, 2, Rgb(90, 90, 90));                  // headlights, off
+            p.Rect(4, 29, 188, 3, Rgb(56, 56, 64));                // under the train
+            p.Outline(Outline);
+            return p;
+        }
+
+        // ------------------------------------------------------------------ Ece's house
+
+        /// <summary>
+        /// Ece's house at the end of the last level (7 x 5 cells), seen from the street: a tiled roof, her room
+        /// upstairs with the light on ("Işığı açık bıraktım"), the front door with the number 7, a porch lamp,
+        /// flowers. open = the door is open: warm light inside, and Ece standing in it, her wrist in a cast.
+        /// </summary>
+        static PixelPainter EceHouse(bool open)
+        {
+            var p = new PixelPainter(112, 80, 110);
+            Color roof = Rgb(140, 64, 56), roofDark = Rgb(108, 46, 42), wall = Rgb(200, 184, 160), wallDark = Rgb(170, 154, 132),
+                  frame = Rgb(236, 232, 222), wood = Rgb(110, 70, 48), woodDark = Rgb(84, 52, 36), warm = Rgb(255, 214, 140);
+            // roof
+            p.Rect(0, 4, 112, 16, roof);
+            for (int y = 7; y < 20; y += 4) p.Rect(0, y, 112, 1, roofDark);
+            for (int y = 4; y < 20; y += 4) for (int x = (y / 4) % 2 * 4; x < 112; x += 8) p.Rect(x, y, 1, 3, roofDark);
+            p.Rect(0, 3, 112, 2, Rgb(90, 40, 36));
+            p.Rect(82, 0, 10, 10, Rgb(120, 90, 80)); p.Rect(81, 0, 12, 2, Rgb(80, 60, 54));  // chimney
+            // walls
+            p.Rect(2, 20, 108, 60, wall);
+            p.Rect(2, 20, 108, 2, Rgb(120, 100, 88));             // shadow under the roof
+            p.Rect(2, 47, 108, 2, wallDark);                      // between the floors
+            for (int i = 0; i < 40; i++) p.Set(2 + (int)(p.Rand() * 108), 22 + (int)(p.Rand() * 56), wallDark);
+            // upstairs: Ece's room (lit; dark once she has come down to open the door) and a dark window
+            p.Rect(16, 25, 22, 19, frame); p.Rect(18, 27, 18, 15, open ? Rgb(52, 50, 72) : warm);
+            p.Rect(18, 27, 5, 15, Rgb(220, 120, 130)); p.Rect(31, 27, 5, 15, Rgb(220, 120, 130));   // pink curtains
+            p.Rect(26, 27, 1, 15, frame); p.Rect(18, 34, 18, 1, frame);
+            p.Rect(14, 44, 26, 2, frame);
+            p.Rect(74, 25, 22, 19, frame); p.Rect(76, 27, 18, 15, Rgb(40, 46, 66)); p.Line(78, 39, 86, 29, Rgb(80, 88, 112));
+            p.Rect(84, 27, 1, 15, frame); p.Rect(76, 34, 18, 1, frame); p.Rect(72, 44, 26, 2, frame);
+            // downstairs: a window with a flower box
+            p.Rect(10, 53, 24, 16, frame); p.Rect(12, 55, 20, 12, Rgb(56, 52, 70));
+            p.Rect(12, 55, 20, 3, Rgb(150, 110, 120));
+            p.Rect(9, 69, 26, 4, woodDark);
+            for (int x = 11; x < 34; x += 3) { p.Set(x, 68, Rgb(220, 60, 70)); p.Set(x + 1, 67, Rgb(60, 150, 70)); }
+            // the door, in the middle cell (x 48..63)
+            p.Rect(46, 50, 20, 30, frame);
+            if (!open)
+            {
+                p.Rect(48, 52, 16, 28, wood);
+                p.Rect(50, 55, 5, 9, woodDark); p.Rect(57, 55, 5, 9, woodDark);
+                p.Rect(50, 67, 5, 10, woodDark); p.Rect(57, 67, 5, 10, woodDark);
+                p.Rect(60, 65, 2, 2, Rgb(220, 190, 90));          // the brass handle
+            }
+            else
+            {
+                p.Rect(48, 52, 16, 28, warm);                     // light from inside
+                p.Rect(48, 52, 3, 28, woodDark);                  // the door, swung in
+                // Ece in the doorway: red jacket, the cast on her wrist
+                p.Rect(53, 70, 3, 9, Rgb(62, 82, 132)); p.Rect(57, 70, 3, 9, Rgb(62, 82, 132));
+                p.Rect(52, 60, 9, 11, Rgb(176, 62, 74));
+                p.Rect(61, 61, 2, 6, Rgb(176, 62, 74)); p.Rect(61, 66, 3, 3, Rgb(244, 244, 238));
+                p.Circle(56.5f, 56f, 3.4f, Rgb(236, 198, 168));
+                p.Rect(52, 52, 9, 3, Rgb(86, 48, 36)); p.Rect(52, 54, 2, 8, Rgb(86, 48, 36)); p.Rect(59, 54, 2, 8, Rgb(86, 48, 36));
+                p.Set(55, 57, Rgb(60, 36, 36)); p.Set(58, 57, Rgb(60, 36, 36)); p.Rect(55, 59, 4, 1, Rgb(150, 70, 70));
+            }
+            p.Rect(52, 45, 8, 4, Rgb(40, 70, 120)); p.Rect(55, 46, 2, 2, Color.white);   // the house number plate
+            // porch lamp: off while the door is shut, on when it opens
+            p.Rect(70, 55, 4, 6, Rgb(60, 60, 66)); p.Rect(71, 56, 2, 4, open ? Rgb(255, 230, 160) : Rgb(120, 116, 100));
+            // a flower pot and the step
+            p.Rect(38, 72, 6, 7, Rgb(170, 90, 60)); p.Circle(41, 70, 3.5f, Rgb(70, 140, 70)); p.Set(40, 68, Rgb(240, 200, 70));
+            p.Rect(44, 78, 24, 2, Rgb(150, 146, 140));
+            return p;
+        }
+
+        // ------------------------------------------------------------------ decoration: Alihan's home
+
+        /// <summary>A poster of Kuzgun over his bed: the bike in black against an orange sunset, its name below.</summary>
+        static PixelPainter PosterKuzgun()
+        {
+            var p = new PixelPainter(32, 16, 120);
+            p.Rect(1, 0, 30, 16, Rgb(30, 28, 34));
+            for (int y = 1; y < 15; y++) p.Rect(2, y, 28, 1, Color.Lerp(Rgb(240, 150, 60), Rgb(130, 40, 50), y / 14f));
+            Color ink = Rgb(18, 16, 20);
+            p.Circle(9.5f, 6.5f, 2.6f, ink); p.Circle(22.5f, 6.5f, 2.6f, ink);       // wheels
+            p.Circle(9.5f, 6.5f, 1f, Rgb(200, 100, 60)); p.Circle(22.5f, 6.5f, 1f, Rgb(200, 100, 60));
+            p.Rect(10, 4, 12, 2, ink); p.Rect(13, 3, 5, 1, ink); p.Rect(17, 2, 4, 1, ink);   // frame, tank, seat
+            p.Line(21, 4, 23, 1, ink);                                                    // fork and handlebar
+            Write(p, "KUZGUN", 5, 9, Rgb(255, 220, 90));
+            p.Set(4, 1, Rgb(200, 200, 210)); p.Set(27, 1, Rgb(200, 200, 210));          // pins
+            return p;
+        }
+
+        /// <summary>A window at night: curtains, the rain on the glass, a few lit windows far away.</summary>
+        static PixelPainter WindowNight()
+        {
+            var p = new PixelPainter(32, 16, 121);
+            Color frame = Rgb(220, 214, 200);
+            p.Rect(3, 0, 26, 14, frame);
+            p.Rect(5, 1, 22, 11, Rgb(22, 28, 52));
+            for (int i = 0; i < 6; i++) p.Set(6 + (int)(p.Rand() * 20), 7 + (int)(p.Rand() * 4), Rgb(240, 200, 110));   // other homes
+            for (int i = 0; i < 9; i++) { int x = 6 + (int)(p.Rand() * 20), y = 1 + (int)(p.Rand() * 7); p.Line(x, y, x - 1, y + 2, Rgb(80, 96, 140)); }
+            p.Rect(15, 1, 2, 11, frame); p.Rect(5, 6, 22, 1, frame);
+            p.Rect(2, 13, 28, 2, Rgb(180, 170, 156));                                     // sill
+            Color curtain = Rgb(120, 42, 54), fold = Shade(curtain, -0.25f);
+            p.Rect(0, 0, 6, 15, curtain); p.Rect(26, 0, 6, 15, curtain);
+            for (int y = 0; y < 15; y++) { p.Set(2, y, fold); p.Set(4, y, fold); p.Set(28, y, fold); p.Set(30, y, fold); }
+            p.Rect(0, 0, 32, 1, Rgb(90, 70, 60));                                         // curtain rod
+            return p;
+        }
+
+        /// <summary>A small framed photo: his mother in her nurse's uniform and Alihan.</summary>
+        static PixelPainter FrameFamily()
+        {
+            var p = new PixelPainter(16, 16, 122);
+            p.Line(8, 0, 4, 3, Rgb(60, 60, 60)); p.Line(8, 0, 12, 3, Rgb(60, 60, 60));
+            p.Rect(3, 3, 10, 10, Rgb(120, 80, 50));
+            p.Rect(4, 4, 8, 8, Rgb(200, 214, 220));
+            Color skin = Rgb(232, 192, 160);
+            p.Rect(5, 8, 3, 4, Rgb(90, 170, 170)); p.Circle(6.5f, 6.5f, 1.4f, skin); p.Rect(5, 4, 3, 2, Rgb(80, 50, 40));     // mother
+            p.Rect(9, 8, 2, 4, Rgb(64, 96, 132)); p.Circle(9.8f, 6.8f, 1.2f, skin); p.Rect(9, 5, 2, 1, Rgb(52, 40, 44));       // Alihan
+            p.Rect(9, 8, 2, 1, Rgb(240, 196, 72));
+            return p;
+        }
+
+        /// <summary>A landscape painting in a gold frame: the sea, a mountain, the sun.</summary>
+        static PixelPainter FrameLandscape()
+        {
+            var p = new PixelPainter(32, 16, 123);
+            p.Rect(2, 1, 28, 13, Rgb(190, 150, 60));
+            p.Rect(4, 3, 24, 5, Rgb(130, 180, 220));
+            p.Rect(4, 8, 24, 4, Rgb(40, 100, 160));
+            for (int i = 0; i < 6; i++) p.Rect(8 + i, 7 - i, 12 - 2 * i, 1, Rgb(90, 110, 90));   // mountain
+            p.Circle(23, 5, 1.6f, Rgb(255, 230, 140));
+            p.Rect(6, 10, 3, 1, Rgb(200, 230, 250)); p.Rect(17, 9, 4, 1, Rgb(200, 230, 250));
+            return p;
+        }
+
+        /// <summary>Coat hooks by the door: a jacket, a scarf, and Kuzgun's black helmet that he no longer wears.</summary>
+        static PixelPainter CoatHooks()
+        {
+            var p = new PixelPainter(32, 16, 124);
+            p.Rect(1, 2, 30, 2, Rgb(120, 84, 56));
+            foreach (int x in new[] { 6, 16, 25 }) p.Rect(x, 4, 1, 2, Rgb(170, 170, 176));
+            p.Rect(3, 5, 7, 10, Rgb(110, 76, 50)); p.Rect(5, 5, 3, 2, Rgb(80, 54, 36)); p.Rect(6, 7, 1, 8, Rgb(80, 54, 36));  // jacket
+            p.Rect(14, 5, 4, 9, Rgb(150, 160, 170)); p.Rect(15, 13, 1, 2, Rgb(150, 160, 170));  // a grey scarf
+            p.Circle(25, 9, 4.6f, Rgb(24, 24, 30));                                           // the helmet
+            p.Rect(21, 8, 8, 3, Rgb(70, 90, 120));
+            p.Rect(22, 8, 2, 1, Rgb(200, 220, 240));
+            p.Rect(23, 13, 5, 1, Rgb(240, 196, 72));                                          // a yellow stripe: his
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>His desk: the monitor still on, keyboard, a cold mug of tea.</summary>
+        static PixelPainter DeskPc()
+        {
+            var p = new PixelPainter(32, 16, 125);
+            p.Rect(0, 7, 32, 3, Rgb(170, 126, 84));
+            p.Rect(0, 10, 32, 6, Rgb(130, 92, 60));
+            p.Rect(20, 11, 10, 3, Rgb(110, 76, 50)); p.Rect(24, 12, 2, 1, Rgb(220, 190, 110));   // drawer
+            p.Rect(8, 0, 15, 8, Rgb(20, 20, 26));
+            p.Rect(9, 1, 13, 5, Rgb(70, 130, 210)); p.Rect(10, 2, 6, 1, Rgb(150, 200, 250)); p.Rect(10, 4, 9, 1, Rgb(110, 170, 230));
+            p.Rect(14, 7, 3, 1, Rgb(40, 40, 46));
+            p.Rect(9, 8, 13, 1, Rgb(200, 200, 206));
+            p.Rect(26, 5, 3, 3, Rgb(236, 236, 240)); p.Set(29, 6, Rgb(236, 236, 240)); p.Rect(26, 5, 3, 1, Rgb(150, 90, 60));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Wardrobe()
+        {
+            var p = new PixelPainter(32, 16, 126);
+            p.Rect(0, 0, 32, 16, Rgb(130, 90, 60));
+            p.Rect(0, 0, 32, 2, Rgb(150, 108, 74));
+            p.Rect(2, 3, 12, 12, Rgb(116, 80, 54)); p.Rect(18, 3, 12, 12, Rgb(116, 80, 54));
+            p.Rect(15, 2, 2, 14, Rgb(90, 60, 40));
+            p.Set(13, 9, Rgb(230, 200, 110)); p.Set(18, 9, Rgb(230, 200, 110));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter ClothesPile()
+        {
+            var p = new PixelPainter(16, 16, 127);
+            p.Ellipse(7, 9, 5.5f, 3.2f, Rgb(64, 96, 132));
+            p.Rect(8, 10, 6, 3, Rgb(60, 80, 130)); p.Rect(8, 12, 6, 1, Rgb(44, 60, 100));
+            p.Rect(3, 6, 3, 2, Rgb(230, 230, 230));
+            p.Outline(Rgb(0, 0, 0, 120));
+            return p;
+        }
+
+        /// <summary>A rug, w x h cells: a coloured field, a darker border, a pattern, fringes on the short ends.</summary>
+        static PixelPainter Rug(int w, int h, Color field, Color border, int seed)
+        {
+            var p = new PixelPainter(w * 16, h * 16, seed);
+            int W = w * 16, H = h * 16;
+            Color fringe = Shade(field, 0.3f);
+            p.Rect(2, 1, W - 4, H - 2, border);
+            p.Rect(4, 3, W - 8, H - 6, field);
+            for (int x = 6; x < W - 6; x += 6)
+            for (int y = 5; y < H - 5; y += 6)
+            { p.Set(x, y, border); p.Set(x + 1, y + 1, border); p.Set(x - 1, y + 1, border); p.Set(x, y + 2, border); }
+            for (int y = 2; y < H - 2; y += 2) { p.Set(0, y, fringe); p.Set(1, y, fringe); p.Set(W - 1, y, fringe); p.Set(W - 2, y, fringe); }
+            return p;
+        }
+
+        static PixelPainter TvStand()
+        {
+            var p = new PixelPainter(32, 16, 128);
+            p.Rect(0, 10, 32, 6, Rgb(80, 60, 48));
+            p.Rect(2, 12, 12, 3, Rgb(64, 48, 38)); p.Rect(18, 12, 12, 3, Rgb(64, 48, 38));
+            p.Rect(3, 0, 26, 10, Rgb(18, 18, 22));
+            p.Rect(4, 1, 24, 8, Rgb(30, 34, 46));
+            p.Line(6, 7, 11, 2, Rgb(56, 62, 80));
+            p.Set(27, 9, Rgb(220, 40, 40));                                                   // standby light
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Sofa()
+        {
+            var p = new PixelPainter(64, 16, 129);
+            Color fabric = Rgb(110, 70, 90);
+            p.Rect(2, 0, 60, 7, Shade(fabric, -0.15f));
+            p.Rect(4, 6, 56, 8, fabric);
+            p.Rect(22, 6, 1, 8, Shade(fabric, -0.3f)); p.Rect(41, 6, 1, 8, Shade(fabric, -0.3f));
+            p.Rect(0, 3, 5, 13, Shade(fabric, -0.2f)); p.Rect(59, 3, 5, 13, Shade(fabric, -0.2f));
+            p.Rect(8, 4, 8, 5, Rgb(230, 190, 80));                                            // a cushion
+            p.Rect(48, 7, 8, 4, Rgb(150, 160, 190));                                          // a folded blanket
+            p.Outline(Outline);
+            return p;
+        }
+
+        static readonly Color[] BookColors =
+            { Rgb(170, 60, 60), Rgb(60, 100, 160), Rgb(70, 140, 90), Rgb(220, 180, 80), Rgb(200, 200, 190), Rgb(120, 70, 130) };
+
+        static PixelPainter Bookshelf()
+        {
+            var p = new PixelPainter(32, 16, 130);
+            p.Rect(0, 0, 32, 16, Rgb(110, 74, 48));
+            foreach (int row in new[] { 1, 8 })
+            {
+                p.Rect(1, row, 30, 6, Rgb(56, 38, 28));
+                for (int x = 2; x < 30;)
+                {
+                    int w = Mathf.Min(1 + (int)(p.Rand() * 3), 30 - x), hgt = 3 + (int)(p.Rand() * 3);
+                    p.Rect(x, row + 6 - hgt, w, hgt, BookColors[(int)(p.Rand() * BookColors.Length)]);
+                    x += w + (p.Rand() < 0.2f ? 2 : 0);
+                }
+            }
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Plant()
+        {
+            var p = new PixelPainter(16, 16, 131);
+            p.Rect(5, 10, 6, 5, Rgb(170, 90, 60)); p.Rect(4, 10, 8, 1, Rgb(190, 110, 74));
+            p.Circle(8, 6, 4.2f, Rgb(60, 130, 70));
+            p.Circle(5, 5, 2.4f, Rgb(80, 160, 90)); p.Circle(11, 5, 2.4f, Rgb(80, 160, 90)); p.Circle(8, 2.5f, 2f, Rgb(90, 170, 100));
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>The kitchen counter, 5 cells: a sink, a cupboard, the stove with the oven, a cutting board, the kettle.</summary>
+        static PixelPainter KitchenCounter()
+        {
+            var p = new PixelPainter(80, 16, 132);
+            p.Rect(0, 0, 80, 5, Rgb(186, 186, 192));
+            p.Rect(0, 5, 80, 11, Rgb(222, 214, 196));
+            for (int x = 15; x < 80; x += 16) p.Rect(x, 5, 1, 11, Rgb(170, 160, 140));
+            foreach (int x in new[] { 6, 22, 54, 70 }) p.Rect(x, 8, 4, 1, Rgb(140, 140, 150));
+            p.Rect(3, 1, 10, 3, Rgb(120, 132, 144)); p.Rect(7, 0, 2, 1, Rgb(200, 200, 210));       // sink and tap
+            p.Rect(32, 0, 16, 5, Rgb(40, 40, 46));
+            p.Circle(36, 2.5f, 1.6f, Rgb(90, 90, 96)); p.Circle(43, 2.5f, 1.6f, Rgb(90, 90, 96));
+            p.Rect(33, 6, 14, 9, Rgb(50, 50, 56)); p.Rect(35, 8, 10, 5, Rgb(30, 30, 36)); p.Rect(35, 7, 10, 1, Rgb(170, 170, 176));
+            p.Rect(51, 1, 9, 3, Rgb(196, 150, 100)); p.Circle(57, 2.5f, 1.2f, Rgb(220, 60, 50));   // cutting board, a tomato
+            p.Circle(71, 2.5f, 2.2f, Rgb(200, 60, 60)); p.Set(73, 1, Rgb(60, 60, 60));             // kettle
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Fridge()
+        {
+            var p = new PixelPainter(16, 16, 133);
+            p.Rect(1, 0, 14, 16, Rgb(230, 232, 236));
+            p.Rect(1, 5, 14, 1, Rgb(170, 174, 180));
+            p.Rect(12, 2, 1, 2, Rgb(150, 154, 160)); p.Rect(12, 7, 1, 4, Rgb(150, 154, 160));
+            p.Rect(3, 8, 4, 3, Rgb(120, 180, 220)); p.Set(4, 9, Rgb(240, 200, 80));             // a photo under a magnet
+            p.Rect(8, 11, 3, 2, Rgb(250, 240, 150));                                             // a note from his mother
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>The kitchen table from above: two chairs, two plates (one never used), his mother's note.</summary>
+        static PixelPainter DiningTable()
+        {
+            var p = new PixelPainter(32, 32, 134);
+            Color chair = Rgb(110, 76, 50);
+            p.Rect(10, 0, 12, 5, chair); p.Rect(10, 27, 12, 5, chair);
+            p.Rect(2, 5, 28, 22, Rgb(176, 126, 84));
+            p.Rect(2, 25, 28, 2, Rgb(140, 98, 64));
+            p.Circle(11, 14, 3.4f, Rgb(240, 240, 236)); p.Circle(11, 14, 1.8f, Rgb(220, 200, 150));
+            p.Circle(22, 17, 3.4f, Rgb(240, 240, 236));
+            p.Rect(17, 8, 6, 4, Rgb(250, 248, 220)); p.Rect(18, 9, 4, 1, Rgb(120, 120, 140)); p.Rect(18, 11, 3, 1, Rgb(120, 120, 140));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter KitchenCabinet()
+        {
+            var p = new PixelPainter(32, 16, 135);
+            p.Rect(0, 1, 32, 12, Rgb(222, 214, 196));
+            p.Rect(15, 1, 2, 12, Rgb(170, 160, 140));
+            p.Rect(12, 9, 1, 3, Rgb(140, 140, 150)); p.Rect(19, 9, 1, 3, Rgb(140, 140, 150));
+            p.Rect(0, 13, 32, 2, Rgb(0, 0, 0, 70));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter ShoeRack()
+        {
+            var p = new PixelPainter(32, 16, 136);
+            p.Rect(0, 5, 32, 11, Rgb(120, 84, 56));
+            p.Rect(1, 6, 30, 4, Rgb(70, 50, 36)); p.Rect(1, 11, 30, 4, Rgb(70, 50, 36));
+            p.Rect(3, 7, 3, 3, Rgb(230, 230, 236)); p.Rect(7, 7, 3, 3, Rgb(230, 230, 236)); p.Rect(3, 9, 7, 1, Rgb(200, 60, 60));  // his sneakers
+            p.Rect(14, 7, 3, 3, Rgb(40, 40, 46)); p.Rect(18, 7, 3, 3, Rgb(40, 40, 46));                                           // boots
+            p.Rect(4, 12, 3, 3, Rgb(160, 200, 200)); p.Rect(8, 12, 3, 3, Rgb(160, 200, 200));                                      // mother's work shoes
+            p.Rect(23, 12, 6, 2, Rgb(90, 140, 210));                                                                               // slippers
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Stairs going down to the car park: each step darker than the one above.</summary>
+        static PixelPainter StairsDown()
+        {
+            var p = new PixelPainter(32, 32, 137);
+            for (int i = 0; i < 8; i++)
+            {
+                Color step = Color.Lerp(Rgb(150, 124, 96), Rgb(26, 22, 20), i / 7f);
+                p.Rect(0, i * 4, 32, 4, step);
+                p.Rect(0, i * 4, 32, 1, Shade(step, 0.25f));
+            }
+            p.Rect(0, 0, 2, 32, Rgb(60, 60, 66)); p.Rect(30, 0, 2, 32, Rgb(60, 60, 66));       // railings
+            return p;
+        }
+
+        // ------------------------------------------------------------------ decoration: the school
+
+        static PixelPainter Blackboard()
+        {
+            var p = new PixelPainter(64, 16, 140);
+            p.Rect(0, 0, 64, 14, Rgb(120, 84, 52));
+            p.Rect(2, 1, 60, 11, Rgb(36, 72, 54));
+            for (int i = 0; i < 20; i++) p.Set(3 + (int)(p.Rand() * 58), 2 + (int)(p.Rand() * 9), Rgb(56, 92, 74));   // old chalk dust
+            Write(p, "YARIN SINAV", 10, 3, Rgb(226, 228, 214));
+            p.Line(12, 9, 52, 10, Rgb(180, 190, 176));
+            p.Rect(2, 12, 60, 2, Rgb(150, 110, 70));
+            p.Rect(10, 12, 3, 1, Color.white); p.Rect(46, 12, 2, 1, Rgb(250, 220, 120));
+            return p;
+        }
+
+        static PixelPainter FlagTr()
+        {
+            var p = new PixelPainter(16, 16, 141);
+            p.Rect(1, 2, 14, 10, Rgb(214, 28, 40));
+            p.Circle(6, 7, 3.2f, Color.white);
+            p.Circle(7.1f, 7, 2.6f, Rgb(214, 28, 40));
+            p.Set(10, 7, Color.white); p.Set(9, 7, Color.white); p.Set(11, 7, Color.white); p.Set(10, 6, Color.white); p.Set(10, 8, Color.white);
+            p.Rect(0, 1, 1, 14, Rgb(200, 180, 120));                                           // the pole
+            return p;
+        }
+
+        static PixelPainter BulletinBoard()
+        {
+            var p = new PixelPainter(32, 16, 142);
+            p.Rect(0, 0, 32, 15, Rgb(120, 84, 52));
+            p.Rect(1, 1, 30, 13, Rgb(184, 140, 90));
+            p.Rect(3, 3, 7, 8, Rgb(244, 244, 236)); p.Rect(4, 5, 5, 1, Rgb(140, 140, 150)); p.Rect(4, 7, 4, 1, Rgb(140, 140, 150));
+            p.Rect(12, 2, 6, 6, Rgb(250, 230, 120));
+            p.Rect(20, 4, 8, 7, Rgb(170, 210, 240)); p.Rect(21, 6, 6, 1, Rgb(90, 110, 150));
+            p.Rect(13, 9, 5, 4, Rgb(240, 170, 190));
+            foreach (var (x, y) in new[] { (6, 3), (15, 2), (24, 4), (15, 9) }) p.Set(x, y, Rgb(220, 40, 40));
+            return p;
+        }
+
+        static PixelPainter TeacherDesk()
+        {
+            var p = new PixelPainter(32, 16, 143);
+            p.Rect(0, 5, 32, 11, Rgb(140, 100, 66));
+            p.Rect(0, 5, 32, 3, Rgb(176, 130, 88));
+            p.Rect(3, 2, 8, 2, Rgb(170, 60, 60)); p.Rect(3, 4, 8, 2, Rgb(60, 100, 160));        // a stack of books
+            p.Rect(14, 3, 8, 4, Rgb(244, 244, 236)); p.Rect(15, 4, 5, 1, Rgb(200, 60, 60));     // graded papers
+            p.Circle(26, 4, 1.8f, Rgb(210, 40, 40)); p.Set(26, 2, Rgb(70, 140, 60));            // an apple
+            p.Rect(4, 10, 24, 1, Rgb(110, 76, 50));
+            p.Outline(Outline);
+            return p;
+        }
+
+        static PixelPainter Lockers()
+        {
+            var p = new PixelPainter(16, 16, 144);
+            p.Rect(0, 0, 16, 16, Rgb(72, 104, 144));
+            p.Rect(7, 0, 2, 16, Rgb(46, 66, 96));
+            foreach (int x in new[] { 2, 10 })
+            {
+                for (int y = 2; y < 6; y += 2) p.Rect(x, y, 4, 1, Rgb(46, 66, 96));
+                p.Rect(x + 3, 8, 1, 3, Rgb(200, 200, 210));
+            }
+            p.Rect(0, 15, 16, 1, Rgb(40, 50, 70));
+            return p;
+        }
+
+        static PixelPainter BasketballHoop()
+        {
+            var p = new PixelPainter(32, 16, 145);
+            Color edge = Rgb(60, 60, 70), red = Rgb(220, 60, 40);
+            p.Rect(4, 0, 24, 10, Color.white);
+            p.Rect(4, 0, 24, 1, edge); p.Rect(4, 9, 24, 1, edge); p.Rect(4, 0, 1, 10, edge); p.Rect(27, 0, 1, 10, edge);
+            p.Rect(12, 3, 8, 1, red); p.Rect(12, 7, 8, 1, red); p.Rect(12, 3, 1, 5, red); p.Rect(19, 3, 1, 5, red);
+            p.Rect(11, 10, 10, 1, Rgb(240, 120, 30));
+            for (int x = 12; x < 21; x += 2) p.Line(x, 11, x + (x < 16 ? 1 : -1), 15, Rgb(220, 220, 220));
+            return p;
+        }
+
+        /// <summary>The lines of the gym floor (transparent between them), 22 x 8 cells.</summary>
+        static PixelPainter GymCourt()
+        {
+            int W = 22 * 16, H = 8 * 16;
+            var p = new PixelPainter(W, H, 146);
+            Color line = Rgb(236, 236, 230, 150), key = Rgb(200, 90, 50, 70);
+            p.Rect(8, H / 2 - 18, 44, 36, key); p.Rect(W - 52, H / 2 - 18, 44, 36, key);       // the painted keys
+            p.Rect(6, 6, W - 12, 2, line); p.Rect(6, H - 8, W - 12, 2, line);
+            p.Rect(6, 6, 2, H - 12, line); p.Rect(W - 8, 6, 2, H - 12, line);
+            p.Rect(W / 2 - 1, 6, 2, H - 12, line);
+            for (float a = 0; a < Mathf.PI * 2f; a += 0.02f)
+                p.Set(W / 2 + Mathf.RoundToInt(Mathf.Cos(a) * 18f), H / 2 + Mathf.RoundToInt(Mathf.Sin(a) * 18f), line);
+            return p;
+        }
+
+        static PixelPainter GymBench()
+        {
+            var p = new PixelPainter(64, 16, 147);
+            p.Rect(0, 4, 64, 6, Rgb(190, 146, 96));
+            p.Rect(0, 4, 64, 1, Rgb(214, 172, 120));
+            foreach (int x in new[] { 3, 31, 59 }) p.Rect(x, 10, 2, 5, Rgb(90, 90, 96));
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>A tall library shelf seen from above, 1 x 5 cells: rows of book tops in many colours.</summary>
+        static PixelPainter BookshelfTall()
+        {
+            var p = new PixelPainter(16, 80, 148);
+            p.Rect(0, 0, 16, 80, Rgb(100, 68, 44));
+            p.Rect(2, 1, 12, 78, Rgb(56, 38, 28));
+            for (int y = 2; y < 77;)
+            {
+                int t = 1 + (int)(p.Rand() * 2);
+                p.Rect(2 + (int)(p.Rand() * 2), y, 10 + (int)(p.Rand() * 2), t, BookColors[(int)(p.Rand() * BookColors.Length)]);
+                y += t + (p.Rand() < 0.15f ? 2 : 0);
+            }
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>A school desk with its chair: the 'T' prop of the school level.</summary>
+        static PixelPainter SchoolDesk()
+        {
+            var p = new PixelPainter(16, 16, 149);
+            p.Rect(1, 1, 14, 7, Rgb(196, 156, 104));
+            p.Rect(1, 7, 14, 1, Rgb(140, 100, 66));
+            p.Rect(3, 2, 4, 4, Rgb(70, 110, 170)); p.Rect(9, 3, 4, 3, Rgb(244, 244, 236)); p.Set(12, 4, Rgb(60, 60, 70));
+            p.Rect(2, 8, 1, 3, Rgb(90, 90, 96)); p.Rect(13, 8, 1, 3, Rgb(90, 90, 96));
+            p.Rect(4, 10, 8, 3, Rgb(70, 90, 120)); p.Rect(4, 13, 8, 2, Rgb(52, 68, 94));     // the chair
+            p.Outline(Outline);
+            return p;
+        }
+
+        // ------------------------------------------------------------------ decoration: the street
+
+        /// <summary>A parked car seen from above, 2 x 1 cells, facing right.</summary>
+        static PixelPainter ParkedCar(Color body, int seed)
+        {
+            var p = new PixelPainter(32, 16, seed);
+            Color tyre = Rgb(20, 20, 22), glass = Rgb(40, 52, 70);
+            p.Rect(4, 1, 5, 2, tyre); p.Rect(22, 1, 5, 2, tyre); p.Rect(4, 13, 5, 2, tyre); p.Rect(22, 13, 5, 2, tyre);
+            p.Rect(1, 2, 30, 12, body);
+            p.Rect(1, 2, 30, 1, Shade(body, 0.25f));
+            p.Rect(10, 3, 12, 10, Shade(body, -0.15f));                                       // the roof
+            p.Rect(21, 3, 4, 10, glass); p.Rect(7, 3, 3, 10, glass);                           // windscreens
+            p.Rect(22, 4, 1, 3, Rgb(110, 130, 160));
+            p.Rect(30, 3, 1, 2, Rgb(230, 230, 200)); p.Rect(30, 11, 1, 2, Rgb(230, 230, 200)); // headlights (off)
+            p.Rect(1, 3, 1, 2, Rgb(150, 30, 30)); p.Rect(1, 11, 1, 2, Rgb(150, 30, 30));
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Three memorial candles in red glass, next to the flowers.</summary>
+        static PixelPainter Candles()
+        {
+            var p = new PixelPainter(16, 16, 150);
+            foreach (var (x, h) in new[] { (3, 5), (7, 7), (11, 4) })
+            {
+                p.Rect(x, 15 - h, 3, h, Rgb(170, 30, 40));
+                p.Rect(x, 15 - h, 3, 1, Rgb(220, 80, 80));
+                p.Set(x + 1, 13 - h, Rgb(255, 220, 120)); p.Set(x + 1, 14 - h, Rgb(255, 160, 60));
+            }
+            return p;
+        }
+
+        // ------------------------------------------------------------------ the ApexTFT billboard (metro)
+
+        /// <summary>A bigger 5 x 9 font, only for the ApexTFT logo (lowercase sits on the same baseline).</summary>
+        static readonly Dictionary<char, string[]> BigLetters = new Dictionary<char, string[]>
+        {
+            ['A'] = new[] { ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#", ".....", "....." },
+            ['T'] = new[] { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", ".....", "....." },
+            ['F'] = new[] { "#####", "#....", "#....", "####.", "#....", "#....", "#....", ".....", "....." },
+            ['p'] = new[] { ".....", ".....", "####.", "#...#", "#...#", "#...#", "####.", "#....", "#...." },
+            ['e'] = new[] { ".....", ".....", ".###.", "#...#", "#####", "#....", ".###.", ".....", "....." },
+            ['x'] = new[] { ".....", ".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", ".....", "....." },
+        };
+
+        /// <summary>Writes with BigLetters (and a darker shadow row under each pixel); returns the x after the text.</summary>
+        static int WriteBig(PixelPainter p, string text, int x, int y, Color c)
+        {
+            foreach (char ch in text)
+            {
+                string[] rows = BigLetters[ch];
+                for (int ry = 0; ry < rows.Length; ry++)
+                for (int rx = 0; rx < 5; rx++)
+                    if (rows[ry][rx] == '#') { p.Set(x + rx, y + ry, c); p.Set(x + rx, y + ry + 1, Shade(c, -0.45f)); }
+                x += 6;
+            }
+            return x;
+        }
+
+        /// <summary>
+        /// The ApexTFT billboard, 4 x 2 cells: a dark gradient, an apex (mountain peak) logo, the name in big
+        /// letters ("Apex" white, "TFT" gold) and a browser address bar under it: it is a website.
+        /// </summary>
+        static PixelPainter ApexTftAd()
+        {
+            var p = new PixelPainter(64, 32, 151);
+            p.Rect(0, 0, 64, 32, Rgb(40, 40, 48));
+            for (int x = 2; x < 62; x++) p.Rect(x, 2, 1, 28, Color.Lerp(Rgb(14, 20, 46), Rgb(70, 30, 96), (x - 2) / 59f));
+            Color gold = Rgb(244, 192, 64), teal = Rgb(120, 220, 230);
+            // the apex logo: a peak with a smaller one inside
+            p.Line(3, 20, 9, 6, gold); p.Line(9, 6, 15, 20, gold); p.Rect(3, 20, 13, 1, gold);
+            p.Line(6, 20, 9, 13, teal); p.Line(9, 13, 12, 20, teal);
+            int after = WriteBig(p, "Apex", 18, 6, Color.white);
+            WriteBig(p, "TFT", after, 6, gold);
+            // the address bar of a browser, with a padlock and a blinking cursor
+            p.Rect(18, 21, 41, 6, Rgb(232, 234, 240));
+            p.Rect(20, 23, 3, 2, Rgb(60, 160, 90)); p.Set(20, 22, Rgb(60, 160, 90)); p.Set(22, 22, Rgb(60, 160, 90));
+            p.Rect(25, 23, 22, 2, Rgb(120, 124, 140));
+            p.Rect(48, 22, 1, 4, Rgb(30, 30, 40));
+            p.Rect(1, 1, 62, 1, Rgb(90, 90, 104));                                            // a lamp strip lighting it
             return p;
         }
 
@@ -506,6 +1538,33 @@ namespace Hopeless.EditorTools
             p.Set(9, 4, Rgb(40, 30, 30));
             p.Outline(Outline);
             if (shadow) p.Tint(c => new Color(0.08f, 0.05f, 0.13f, c.a * 0.95f));
+            return p;
+        }
+
+        /// <summary>
+        /// Alihan of that night, riding Kuzgun: on the front seat, leaning forward, hands on the handlebar,
+        /// the yellow scarf flying behind him. Drawn on Ece's canvas and scaled the same way, so they match.
+        /// </summary>
+        static PixelPainter AlihanRiding()
+        {
+            var p = new PixelPainter(32, 30, 26);
+            Color skin = Rgb(232, 192, 160), hair = Rgb(52, 40, 44), hoodie = Rgb(64, 96, 132), hoodieDark = Rgb(46, 70, 100),
+                  scarf = Rgb(240, 196, 72), pants = Rgb(44, 44, 58), shoe = Rgb(28, 26, 32);
+            p.Rect(12, 13, 7, 2, pants);                   // thigh on the seat
+            p.Rect(17, 15, 2, 5, pants);                   // shin down to the footpeg
+            p.Rect(17, 20, 3, 1, shoe);
+            p.Rect(12, 6, 5, 8, hoodie);                   // leaning forward
+            p.Rect(12, 6, 1, 8, hoodieDark);
+            p.Line(16, 8, 22, 9, hoodieDark);              // arm to the handlebar
+            p.Line(15, 9, 21, 10, hoodieDark);
+            p.Rect(22, 9, 2, 1, skin);
+            p.Rect(12, 6, 5, 1, scarf);
+            p.Set(11, 7, scarf); p.Set(10, 7, scarf); p.Set(9, 8, scarf);   // the scarf in the wind
+            p.Circle(15.5f, 4, 2.4f, skin);
+            p.Rect(13, 1, 5, 2, hair);
+            p.Rect(13, 2, 2, 3, hair);
+            p.Set(17, 4, Rgb(40, 30, 30));
+            p.Outline(Outline);
             return p;
         }
 

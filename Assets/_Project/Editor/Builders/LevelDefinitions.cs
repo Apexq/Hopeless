@@ -30,7 +30,6 @@ namespace Hopeless.EditorTools
         public string TableSprite = "table";
 
         public int StartMinutes, EndMinutes;
-        public int DoorRequiredMemories = 2;
         public float WaveInterval = 38f;   // calm seconds between despair waves
         public float AmbientIntensity = 0.16f;
         public float[] AmbientColor = { 0.45f, 0.5f, 0.85f };
@@ -49,6 +48,19 @@ namespace Hopeless.EditorTools
         public string[] MessageTexts;     // in reading order of the 'S' cells
         public string[] MessageReplies = new string[0]; // the lying voice answers each message (same order)
         public readonly Dictionary<char, string> Hints = new Dictionary<char, string>();
+        /// <summary>
+        /// Decoration: (sprite, left cell x, top cell y, width and height in cells, kind). The sprite is exactly
+        /// w x h cells. Placed with OnWall / Prop / OnFloor below, so a level reads like a list of furniture.
+        /// </summary>
+        public readonly List<(string sprite, int x, int y, int w, int h, DecorKind kind)> Decor = new List<(string, int, int, int, int, DecorKind)>();
+
+        /// <summary>A picture, window, sign... on the wall cells (the row above the floor). Not solid.</summary>
+        public LevelDefinition OnWall(string sprite, int x, int y, int w = 1, int h = 1) { Decor.Add((sprite, x, y, w, h, DecorKind.Wall)); return this; }
+        /// <summary>Furniture standing on the floor: solid, so the player and the shadows go around it (PathGrid sees it).</summary>
+        public LevelDefinition Prop(string sprite, int x, int y, int w = 1, int h = 1) { Decor.Add((sprite, x, y, w, h, DecorKind.Prop)); return this; }
+        /// <summary>Something lying flat on the floor (a rug, lines, stairs): drawn under everyone, not solid.</summary>
+        public LevelDefinition OnFloor(string sprite, int x, int y, int w = 1, int h = 1) { Decor.Add((sprite, x, y, w, h, DecorKind.Floor)); return this; }
+        public string[] DoorLies = new string[0];   // what the lying voice says while nobody opens Ece's door ('H')
 
         public LevelDefinition Enemy(char type, int x, int y, params (int, int)[] route)
         {
@@ -58,13 +70,15 @@ namespace Hopeless.EditorTools
     }
 
     /// <summary>Texts of the playable nightmare the game opens with (see NightmarePrologue).</summary>
+    public enum DecorKind { Wall, Prop, Floor }
+
     public class NightmareScene
     {
         // Alihan's own words, shown in a speech bubble over his head:
         // [0] he sees Kuzgun, [1] he sees Ece on it, [2] when it slips away, [3] when Ece does not get up
         public string[] Lines;
-        public string CallVoice;    // Ece, laughing on the back seat
-        public string WarningVoice; // Ece, just before the crash
+        public string CallVoice;    // Ece, laughing on the back seat (her speech bubble, no voice)
+        public string WarningVoice; // Ece, just before the crash (her speech bubble, no voice)
         public string ShadowVoice;  // what the darkness answers
         public string WakeLine;     // first thought after waking up
         public string Denial;       // Alihan, while the voices pile up
@@ -117,7 +131,7 @@ namespace Hopeless.EditorTools
             m.Fill(10, 11, 8, 1, 'g').Fill(17, 12, 1, 4, 'g');      // glass pen
 
             // Kitchen: a free Whisper patrols - use the flare. A box to push.
-            m.Put(25, 13, '.').Fill(26, 7, 13, 9, '.').Fill(30, 7, 5, 1, 'T').Put(27, 8, '5').Put(36, 8, 'M')
+            m.Put(25, 13, '.').Fill(26, 7, 13, 9, '.').Put(27, 8, '5').Put(36, 8, 'M')
              .Put(30, 11, 'B').Put(36, 15, 'M');
 
             // Door (needs memories) to the stairwell and exit.
@@ -135,13 +149,12 @@ namespace Hopeless.EditorTools
                 PitTile = "pit_floor",
                 StartMinutes = 3 * 60,
                 EndMinutes = 3 * 60 + 40,
-                DoorRequiredMemories = 2,
                 WaveInterval = 45f,
                 AmbientIntensity = 0.16f,
                 ChapterTitle = "1. Bölüm: Ev",
                 Nightmare = new NightmareScene
                 {
-                    Lines = new[] { "Kuzgun?! Sen... çalışıyor musun?", "Ece?! Ne işin var orada?", "Ece, in oradan! Bekle!", "ECE!" },
+                    Lines = new[] { "Kuzgun?! O... ben miyim?", "Ece de arkada... Bu o gece!", "Dur! Yavaşla! Fren yap!", "ECE!" },
                     CallVoice = "Hadi Alihan! Daha hızlı!",
                     WarningVoice = "Alihan... yavaşla.",
                     ShadowVoice = "Senin yüzünden.",
@@ -179,6 +192,27 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 20, 14, (19, 14), (23, 14), (23, 11), (19, 11));             // living room patrol
             def.Enemy('F', 32, 10, (28, 9), (37, 9), (37, 14), (28, 14));               // kitchen patrol
 
+            // A real home: Alihan's room (Kuzgun's poster, his desk, clothes on the floor), the hallway (coats,
+            // Kuzgun's helmet he no longer wears, family photos), the living room, the kitchen (mother's note on the
+            // fridge, two plates on the table: one never used), and the stairs down to the car park.
+            // Bedroom
+            def.OnWall("poster_kuzgun", 3, 0, 2).OnWall("window_night", 6, 0, 2)
+               .Prop("wardrobe", 7, 1, 2).Prop("desk_pc", 6, 7, 2)
+               .OnFloor("rug_bedroom", 4, 5, 3, 2).OnFloor("clothes_pile", 1, 7);
+            // Hallway
+            def.OnWall("coat_hooks", 11, 2, 2).OnWall("frame_family", 18, 2).OnWall("frame_landscape", 22, 2, 2).OnWall("metro_clock", 27, 2)
+               .OnFloor("rug_runner", 23, 4, 4).Prop("plant", 30, 3);
+            // Living room
+            def.OnWall("window_night", 11, 6, 2).OnWall("frame_landscape", 16, 6, 2).OnWall("window_night", 22, 6, 2)
+               .Prop("tv_stand", 13, 7, 2).OnFloor("rug_living", 12, 8, 4).Prop("sofa", 12, 9, 4)
+               .Prop("bookshelf", 17, 7, 2).Prop("plant", 24, 7);
+            // Kitchen
+            def.OnWall("window_night", 30, 6, 2).OnWall("kitchen_cabinet", 33, 6, 2).OnWall("metro_clock", 36, 6)
+               .Prop("kitchen_counter", 30, 7, 5).Prop("fridge", 35, 7).Prop("dining_table", 33, 11, 2, 2).Prop("plant", 26, 15);
+            // Stairwell: shoes by the door, the stairs down
+            def.OnWall("coat_hooks", 29, 16, 2).OnWall("frame_family", 35, 16)
+               .Prop("shoe_rack", 33, 17, 2).OnFloor("stairs_down", 36, 20, 2, 2).Prop("plant", 26, 22);
+
             def.Hints['1'] = "[WASD / Sol çubuk] Yürü";
             def.Hints['2'] = "[Space / A] Atıl - kırık zeminin üstünden atlayabilirsin. Umudun azken bacağın sızlar, atılışın kısalır";
             def.Hints['3'] = "Gölgeler ışığını görür. [Shift / LT] basılı tut: ışığını kıs, sessizce yürü";
@@ -215,7 +249,7 @@ namespace Hopeless.EditorTools
 
             // Library: narrow aisles between the shelves.
             m.Fill(35, 3, 14, 9, ',').Fill(42, 12, 1, 2, '.').Put(35, 4, 'M').Put(48, 4, 'S');
-            foreach (int x in new[] { 37, 40, 44, 47 }) m.Fill(x, 5, 1, 5, 'T');
+            // (the four tall shelves are props, placed below)
 
             // Teachers' room, and the front door.
             m.Fill(52, 5, 6, 7, '.').Fill(54, 12, 1, 2, '.').Put(56, 6, 'L').Put(53, 6, 'T').Put(53, 7, 'T');
@@ -230,9 +264,9 @@ namespace Hopeless.EditorTools
                 FloorAlt = "floor_wood",
                 Wall = "wall_interior",
                 PitTile = "pit_floor",
+                TableSprite = "school_desk",   // every 'T' here is a desk with its chair
                 StartMinutes = 3 * 60 + 40,
                 EndMinutes = 4 * 60 + 15,
-                DoorRequiredMemories = 3,
                 WaveInterval = 42f,
                 AmbientIntensity = 0.14f,
                 ChapterTitle = "2. Bölüm: Okul",
@@ -264,6 +298,23 @@ namespace Hopeless.EditorTools
             def.Enemy('A', 33, 26, (25, 23), (40, 27));                                  // gym
             def.Enemy('F', 50, 15, (36, 15), (56, 15));                                  // corridor, right
 
+            // A real school: blackboards ("YARIN SINAV"), the flag, notice boards, teachers' desks, lockers along the
+            // corridor, tall shelves in the library, the court lines and a hoop in the gym.
+            foreach (int left in new[] { 3, 18 })                               // two classrooms, the same layout
+                def.OnWall("flag_tr", left + 1, 3).OnWall("blackboard", left + 3, 3, 4).OnWall("bulletin_board", left + 8, 3, 2)
+                   .Prop("teacher_desk", left + 4, 4, 2);
+            // corridor: lockers, notice boards, a clock
+            foreach (int x in new[] { 3, 4, 5, 6, 7, 10, 11, 12, 13, 18, 19, 20, 21, 25, 26, 27, 33, 34, 35, 36, 37, 38, 44, 45, 49, 50, 51, 52, 56, 57 })
+                def.OnWall("lockers", x, 13);
+            def.OnWall("bulletin_board", 15, 13, 2).OnWall("bulletin_board", 29, 13, 2).OnWall("bulletin_board", 47, 13, 2).OnWall("metro_clock", 40, 13);
+            // library
+            foreach (int x in new[] { 37, 40, 44, 47 }) def.Prop("bookshelf_tall", x, 5, 1, 5);
+            def.OnWall("library_sign", 40, 2, 3).OnWall("metro_clock", 36, 2);
+            // teachers' room
+            def.OnWall("bulletin_board", 52, 4, 2).OnWall("metro_clock", 56, 4).Prop("bookshelf", 55, 11, 2).Prop("plant", 57, 9);
+            // gym
+            def.OnFloor("gym_court", 21, 21, 22, 8).OnWall("basketball_hoop", 31, 19, 2).Prop("gym_bench", 34, 29, 4);
+
             def.Hints['1'] = "Umudun azaldıkça gördüğün çember daralır. Anılar ve lambalar onu yeniden açar.";
             def.Hints['2'] = "Zemin çökmüş. Umudun yüksekse atılarak geç, değilse spor salonundan dolaş.";
             def.Hints['3'] = "Sıralar gölgelerin yolunu uzatır. Etraflarında dönerek kurtulabilirsin.";
@@ -280,7 +331,7 @@ namespace Hopeless.EditorTools
 
             // Ticket hall, turnstiles with one opening, stairs down.
             m.Fill(2, 2, 18, 8, '.').Put(4, 5, 'P').Put(3, 3, 'l').Put(9, 3, 'S').Put(6, 6, '1');
-            m.Fill(13, 2, 1, 8, 'T').Fill(13, 5, 1, 2, '.');
+            m.Fill(13, 2, 1, 8, 'U').Fill(13, 5, 1, 2, '.');      // turnstiles
             m.Fill(17, 10, 2, 4, '.');
 
             // Platform A (north), tracks, platform B (south).
@@ -309,13 +360,12 @@ namespace Hopeless.EditorTools
                 NextScene = Level4,
                 Map = m,
                 FloorMain = "floor_metro",
-                FloorAlt = "floor_sidewalk",
+                FloorAlt = "metro_platform",
                 Wall = "wall_metro",
-                PitTile = "pit_street",
+                PitTile = "metro_tracks",   // rails and sleepers, with a yellow strip on the platform edges
                 TableSprite = "bench",
                 StartMinutes = 4 * 60 + 15,
                 EndMinutes = 4 * 60 + 50,
-                DoorRequiredMemories = 3,
                 WaveInterval = 38f,
                 AmbientIntensity = 0.11f,
                 ChapterTitle = "3. Bölüm: Metro",
@@ -350,10 +400,21 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 51, 8, (51, 9), (46, 9), (55, 9));                            // lost property
             def.Enemy('A', 66, 16, (61, 16), (70, 16));                                  // guards the way up
 
+            // A real station: its name on the walls, adverts, the line map, a clock, the exit sign, the dark last train.
+            foreach (int x in new[] { 5, 24, 41, 55 }) def.OnWall("metro_sign", x, 13, 3);
+            // Lit billboards for the ApexTFT website along the platform and in the ticket hall.
+            foreach (int x in new[] { 9, 19, 28, 45 }) def.OnWall("ad_apextft", x, 12, 4, 2);
+            def.OnWall("ad_apextft", 15, 0, 4, 2);
+            def.OnWall("metro_ad", 33, 13, 2).OnWall("metro_ad", 59, 13, 2);
+            def.OnWall("metro_map", 14, 13, 2).OnWall("metro_clock", 52, 13);
+            def.OnWall("metro_sign", 3, 1, 3).OnWall("metro_map", 7, 1, 2);
+            def.OnWall("lost_property_sign", 47, 3, 3).OnWall("exit_sign", 66, 4, 2);
+            def.Prop("metro_train", 60, 18, 12, 2);
+
             def.Hints['1'] = "Fısıltıların sıklığı ne kadar umudun kaldığını söyler. Yükselirse bir lamba ara.";
             def.Hints['2'] = "Peron ileride çökmüş. Bakım geçidinden karşı perona geç.";
             def.Hints['3'] = "Geçit yok. Lambada umudunu topla, sonra rayların üstünden atıl.";
-            def.Hints['4'] = "Yukarısı Ece'nin mahallesi. Kapı için 3 anı gerekiyor.";
+            def.Hints['4'] = "Yukarısı Ece'nin mahallesi. Kapı ancak bütün anılarını topladığında açılır.";
             return def;
         }
 
@@ -380,17 +441,23 @@ namespace Hopeless.EditorTools
             m.Put(30, 15, 'T');                                                          // a bench
 
             // --- Underpass ---
-            m.Fill(51, 12, 1, 2, '.');
-            m.Fill(52, 8, 15, 2, '.').Fill(52, 17, 15, 2, '.').Fill(52, 8, 2, 11, '.').Fill(58, 8, 2, 11, '.')
-             .Fill(65, 8, 2, 11, '.').Fill(52, 12, 15, 2, '.');
-            m.Put(55, 12, 'O').Put(55, 13, 'O').Put(62, 17, 'O').Put(62, 18, 'O');
-            m.Put(58, 15, 'M').Put(59, 12, 'L').Put(53, 12, '8');
-            m.Put(62, 12, 'K');                                                          // where the accident happened
+            // The crossroads where it happened. Built with the same characters as the nightmare street, so it
+            // looks the same: two lanes and a dashed line, sidewalks, zebra crossings, the side road the car came
+            // down, shops on every side (SceneFactory.WallTile) and street lamps (SceneFactory.StreetLights).
+            m.Fill(51, 12, 2, 2, ',');                                   // the path out of the park
+            m.Fill(53, 9, 14, 2, '=').Fill(53, 15, 14, 2, '=');          // sidewalks
+            m.Fill(53, 11, 14, 4, ':').Fill(53, 12, 14, 1, '_');         // road, middle line under row 12
+            m.Fill(58, 3, 4, 18, ':').Fill(59, 3, 1, 18, '|');           // the side road
+            m.Fill(58, 11, 4, 4, ':');                                   // the crossing itself has no lines
+            m.Fill(58, 9, 4, 2, '%').Fill(58, 15, 4, 2, '%');            // zebra crossings
+            m.Put(55, 12, 'O').Put(55, 13, 'O');                         // an open manhole: dash over it or go round
+            m.Put(64, 10, 'M').Put(63, 15, 'L').Put(53, 12, '8');
+            m.Put(60, 13, 'K');                                          // where the accident happened
             m.Fill(67, 12, 1, 2, '.');
 
             // --- Ece's street ---
             m.Fill(68, 8, 15, 2, ',').Fill(68, 10, 15, 6, '.').Fill(68, 16, 15, 2, ',');
-            m.Fill(79, 3, 1, 5, ',').Put(79, 6, 'D').Put(79, 3, 'E');
+            m.Put(79, 8, 'H');                                                          // Ece's door: knock here
             m.Put(70, 8, 'l').Put(74, 8, 'l').Put(78, 8, 'l').Put(77, 10, '9');
 
             var def = new LevelDefinition
@@ -405,7 +472,6 @@ namespace Hopeless.EditorTools
                 TableSprite = "bench",
                 StartMinutes = 4 * 60 + 50,
                 EndMinutes = 5 * 60 + 50,
-                DoorRequiredMemories = 3,
                 WaveInterval = 35f,
                 AmbientIntensity = 0.12f,
                 Dawn = true,
@@ -425,6 +491,7 @@ namespace Hopeless.EditorTools
                     "Birkaç hafta sonra, Usta Rıza'nın tamirhanesi. Kuzgun'un kaputu açık, ellerim yine yağ içinde.\nHer salı bir uzmanla konuşuyorum. Sesler bazen hâlâ geliyor.\nArtık ne zaman yalan söylediklerini biliyorum.\n\nKuzgun'u yeniden topluyoruz.\nKendimi de.",
                 },
                 WhisperLines = new[] { "Kapıyı kimse açmayacak.", "Orada kimse yok.", "Çiçekler onun için.", "O gece onu kaybettin.", "Biz hiç yalan söylemedik.", "Dön artık." },
+                DoorLies = new[] { "Kimse açmayacak.", "Gördün mü? Dön artık." },
                 IntroLines = new[] { "04:50. Sokak lambalarının çoğu sönük.", "Son birkaç sokak." },
                 MemoryTexts = new[]
                 {
@@ -446,14 +513,16 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 33, 14, (34, 14), (34, 10), (31, 7), (30, 17));               // park, west
             def.Enemy('F', 44, 10, (40, 6), (48, 6), (49, 10));                          // park, north
             def.Enemy('A', 42, 16, (38, 17), (47, 15));                                  // park, south
-            def.Enemy('F', 56, 9, (53, 9), (64, 9));                                     // underpass top
-            def.Enemy('F', 61, 17, (53, 18), (65, 18));                                  // underpass bottom
+            def.Enemy('F', 56, 9, (53, 9), (65, 9));                                     // crossroads, top sidewalk
+            def.Enemy('F', 61, 16, (53, 16), (66, 16));                                  // crossroads, bottom sidewalk
+            // parked cars along the kerb: cover from the shadows' eyes
+            def.Prop("parked_car_blue", 63, 11, 2).Prop("parked_car_white", 53, 14, 2);
             def.Enemy('F', 72, 13, (69, 11), (81, 11), (81, 14), (69, 14));             // Ece's street
             def.Enemy('A', 76, 16);                                                       // guards the door
 
             def.Hints['7'] = "Çalılar görüşü keser. Ağırlık uzaktan kara düşünceler fırlatır - atılarak içinden geçebilirsin.";
-            def.Hints['8'] = "Alt geçit. Lambanın ışığı gölgelerin yolunu keser - nereye ışık yakacağını iyi seç.";
-            def.Hints['9'] = "Ece'nin kapısı. Penceresinde ışık var... değil mi?";
+            def.Hints['8'] = "Bu kavşak... rüyalarımdaki kavşak. Lambanın ışığı gölgelerin yolunu keser - nereye ışık yakacağını iyi seç.";
+            def.Hints['9'] = "Ece'nin evi. Penceresinde ışık var... değil mi? Kapıyı çal.";
             return def;
         }
     }

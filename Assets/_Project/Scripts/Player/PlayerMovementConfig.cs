@@ -20,7 +20,8 @@ namespace Hopeless.Player
         [Header("Dash")]
         public float dashDistance = 3.2f;
         public float dashDuration = 0.15f;
-        public float dashCooldown = 0.45f;
+        [Tooltip("Seconds after a dash before the next one (shown on the HUD).")]
+        public float dashCooldown = 1.5f;
         [Tooltip("A dash pressed this long before the cooldown ends still happens (input buffering).")]
         public float dashBufferTime = 0.15f;
 

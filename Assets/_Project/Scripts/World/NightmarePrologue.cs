@@ -17,13 +17,14 @@ namespace Hopeless.World
     /// Then Alihan wakes up in his bed.
     ///
     ///  1. Dream    - a night street in the rain, shops on both sides. Kuzgun (his motorbike) waits ahead
-    ///                with its headlight on and the engine running. Alihan jumps ("!"): "Kuzgun?!", and then
-    ///                he sees Ece on the back seat: "Hadi Alihan! Daha hızlı!". His own words and Ece's are
-    ///                speech bubbles; the voices in his head stay whispers. Walk to them (your legs are
-    ///                heavy, like in a dream): they keep sliding away.
+    ///                with its headlight on and the engine running, and on it... Alihan himself, the Alihan
+    ///                of that night, with Ece on the back seat. He jumps ("!"): "Kuzgun?! O... ben miyim?".
+    ///                Ece laughs "Hadi Alihan! Daha hızlı!" to the one riding. He watches it happen again.
+    ///                His words and Ece's are speech bubbles only (no voices yet: they come after the crash).
+    ///                Walk to them (your legs are heavy, like in a dream): they keep sliding away.
     ///  2. Crash    - just as you catch up, Ece says "Alihan... yavaşla." and Kuzgun takes off at full
     ///                throttle. A car comes out of the crossroads: horn, locked brakes, impact. The bike
-    ///                falls and slides on its side throwing sparks, Ece is thrown onto the road.
+    ///                falls and slides on its side throwing sparks, both of them are thrown onto the road.
     ///                Then only the rain, and the engine sputtering out.
     ///  3. Collapse - Ece does not get up... then she does, as a shadow: "Senin yüzünden." Then the guilt:
     ///                the voices pile up from every side, faster and louder ("Ece öldü.", "Yavaşlamadın.",
@@ -77,6 +78,8 @@ namespace Hopeless.World
         [SerializeField] SpriteRenderer motorbike;
         [Tooltip("Ece on the back seat (a child of the bike until the crash throws her off).")]
         [SerializeField] SpriteRenderer ece;
+        [Tooltip("Alihan of that night on the front seat: the player watches himself ride into the crash.")]
+        [SerializeField] SpriteRenderer rider;
         [SerializeField] Sprite eceShadow;
         [SerializeField] Light2D headlight;
         [Tooltip("Headlight glow drawn above the darkness, so it can be seen from far away.")]
@@ -137,16 +140,15 @@ namespace Hopeless.World
         [Tooltip("Alihan's words: [0] he sees Kuzgun, [1] he sees Ece, [2] it slips away, [3] Ece does not get up.")]
         [SerializeField] string[] dreamLines;
         [SerializeField] string wakeLine;
-        [Tooltip("Subtitles of the three voices (what callVoice, warningVoice and shadowVoice say).")]
+        [Tooltip("Ece's words: only in her speech bubble. The voices in his head only start after the crash.")]
         [SerializeField] string callWords;
         [SerializeField] string warningWords;
+        [Tooltip("Subtitle of shadowVoice.")]
         [SerializeField] string shadowWords;
 
         [Header("Sounds")]
         [SerializeField] AudioClip dreamMusic;
         [SerializeField] AudioClip levelMusic;
-        [SerializeField] AudioClip callVoice;
-        [SerializeField] AudioClip warningVoice;
         [SerializeField] AudioClip shadowVoice;
         [SerializeField] AudioClip engineDies;
         [SerializeField] AudioClip sting;
@@ -207,6 +209,7 @@ namespace Hopeless.World
         IEnumerator Dream()
         {
             Current = Phase.Dream;
+            input.AbilitiesEnabled = false;   // no dash, no Selektör in the dream
             foreach (GameObject part in hiddenHud) part.SetActive(false);
             player.Teleport(dreamStart.position);
             cameraFollow.SnapToTarget();
@@ -242,7 +245,7 @@ namespace Hopeless.World
                     {
                         case 0: StartCoroutine(Hop()); CameraShake.Add(0.15f); AlihanSays("!", 1.1f); nextLine = t + 1f; break;
                         case 1: AlihanSays(dreamLines[0], 2.2f); nextLine = t + 2f; break;
-                        case 2: EceSays(callWords, callVoice, 0.9f); nextLine = t + 3f; break;
+                        case 2: EceSays(callWords, 2.8f); nextLine = t + 3f; break;
                         default: AlihanSays(dreamLines[1], 2.2f); nextLine = t + 2.2f; break;
                     }
                     talk++;
@@ -288,7 +291,7 @@ namespace Hopeless.World
             //    If he still pushes on until the bike has no room left, it takes off right then.
             if (music != null) music.SetMusicDuck(0.15f);
             engine.volume *= 0.5f;
-            EceSays(warningWords, warningVoice, 1f);
+            EceSays(warningWords, 2.2f);
             float lastWait = crashX - 4f;
             for (float t = 0f; t < 3.3f; t += Time.deltaTime)
             {
@@ -341,6 +344,8 @@ namespace Hopeless.World
             skidMarks.enabled = true;
             ece.transform.SetParent(transform, true);
             StartCoroutine(Throw(ece.transform, new Vector3(Mathf.Min(crashX + 4.5f, roadEndX), roadY - 0.3f, 0f)));
+            rider.transform.SetParent(transform, true);   // he is thrown too, not as far
+            StartCoroutine(Throw(rider.transform, new Vector3(Mathf.Min(crashX + 2.2f, roadEndX - 1.5f), roadY + 0.55f, 0f), false));
             sparks.Play();
 
             Transform bike = motorbike.transform;
@@ -403,8 +408,8 @@ namespace Hopeless.World
             carLight.intensity = 3.5f * alpha;
         }
 
-        /// <summary>Ece flies off in an arc, turning, lands with a thud and slides a little.</summary>
-        IEnumerator Throw(Transform body, Vector3 to)
+        /// <summary>Someone flies off in an arc, turning, lands (with a thud) and slides a little.</summary>
+        IEnumerator Throw(Transform body, Vector3 to, bool thudSound = true)
         {
             Vector3 from = body.position;
             const float flight = 0.75f;
@@ -415,8 +420,7 @@ namespace Hopeless.World
                 body.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -95f, k));
                 yield return null;
             }
-            Say(thud, 0.7f);
-            CameraShake.Add(0.3f);
+            if (thudSound) { Say(thud, 0.7f); CameraShake.Add(0.3f); }
             Vector3 landed = to;
             for (float t = 0f; t < 0.3f; t += Time.deltaTime)
             {
@@ -455,13 +459,17 @@ namespace Hopeless.World
             shadowEyes.enabled = true;
             Voice(shadowWords, shadowVoice, 1f, 0f);
             Quaternion lying = ece.transform.rotation;
+            Color riderColor = rider.color;
             for (float t = 0f; t < 2.4f; t += Time.deltaTime)
             {
                 HoldHope(dreamHope);
                 LookAtCrash();
                 ece.transform.rotation = Quaternion.Slerp(lying, Quaternion.identity, Mathf.SmoothStep(0f, 1f, t / 0.9f));
+                riderColor.a = 1f - t / 2.4f;        // the Alihan of that night fades: only this one is left
+                rider.color = riderColor;
                 yield return null;
             }
+            rider.gameObject.SetActive(false);
 
             // f) The guilt. The shadows come, and the voices pile up from every side, faster and louder.
             SpawnShadows();
@@ -540,7 +548,7 @@ namespace Hopeless.World
             if (time < nextVoice || guiltLines.Length == 0) return;
             int i = line % guiltLines.Length;
             float pan = Random.Range(0.3f, 0.9f) * (line % 2 == 0 ? -1f : 1f);
-            Voice(guiltLines[i], guiltClips[i], Mathf.Lerp(0.55f, 1f, k), pan);
+            whispers.Say(guiltLines[i], guiltClips[i], Mathf.Lerp(0.55f, 1f, k), pan, chorus: true); // they talk over each other on purpose
             line++;
             nextVoice = time + Mathf.Lerp(1.3f, 0.25f, k);
         }
@@ -588,6 +596,7 @@ namespace Hopeless.World
             shadows.Clear();
             motorbike.gameObject.SetActive(false);
             ece.gameObject.SetActive(false);
+            rider.gameObject.SetActive(false);
             headlightGlow.gameObject.SetActive(false);
             skidMarks.enabled = false;
             SetFocus(Vector2.zero, 0f);
@@ -631,6 +640,7 @@ namespace Hopeless.World
             yield return new WaitForSeconds(2.6f);
 
             input.SetGameplayEnabled(true);
+            input.AbilitiesEnabled = true;
             Current = Phase.Done;
             chapterPages.enabled = true; // its Start opens the chapter pages (the game freezes)
             yield return null;
@@ -664,13 +674,8 @@ namespace Hopeless.World
         /// <summary>Alihan says something: a speech bubble over his head.</summary>
         void AlihanSays(string words, float seconds) => alihanBubble.Show(player.transform, words, seconds, 0.95f);
 
-        /// <summary>Ece says something: her voice, from where she is, and a bubble over her head.</summary>
-        void EceSays(string words, AudioClip clip, float volume)
-        {
-            float pan = Mathf.Clamp((ece.transform.position.x - player.transform.position.x) / 10f, -0.7f, 0.7f);
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfxPanned(clip, volume, pan);
-            eceBubble.Show(ece.transform, words, clip != null ? clip.length * 0.8f : 2.5f, 1.1f);
-        }
+        /// <summary>Ece says something: only a speech bubble over her head (no voice, it is a memory).</summary>
+        void EceSays(string words, float seconds) => eceBubble.Show(ece.transform, words, seconds, 1.1f);
 
         /// <summary>A voice in his head: played from the given side, with its words on screen as a whisper.</summary>
         void Voice(string words, AudioClip clip, float volume, float pan) => whispers.Say(words, clip, volume, pan);

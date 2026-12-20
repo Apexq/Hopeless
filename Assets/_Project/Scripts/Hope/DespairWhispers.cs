@@ -66,6 +66,9 @@ namespace Hopeless.Hope
             // The clock runs faster the less hope there is, so a sudden drop is heard right away.
             timer -= Time.deltaTime * (rareInterval / Mathf.Lerp(rareInterval, frequentInterval, strength));
             if (timer > 0f) return;
+
+            // Someone else is speaking (an enemy, a story line): try again in a moment.
+            if (AudioManager.Instance != null && AudioManager.Instance.IsVoiceBusy(VoicePriority.Whisper)) { timer = 1f; return; }
             timer = rareInterval * Random.Range(0.75f, 1.25f);
             Speak(strength);
         }
@@ -73,10 +76,16 @@ namespace Hopeless.Hope
         /// <summary>
         /// Plays one specific voice line and shows its words like the other whispers
         /// (used by the nightmare, so every voice the player hears also has a subtitle).
+        /// It goes on the voice channel and cuts off a random whisper or a shout.
+        /// chorus = true: plays over the others on purpose (the guilt at the end of the nightmare).
         /// </summary>
-        public void Say(string words, AudioClip clip, float volume, float pan)
+        public void Say(string words, AudioClip clip, float volume, float pan, bool chorus = false)
         {
-            if (AudioManager.Instance != null) AudioManager.Instance.PlaySfxPanned(clip, volume, pan);
+            if (AudioManager.Instance != null)
+            {
+                if (chorus) AudioManager.Instance.PlaySfxPanned(clip, volume, pan);
+                else AudioManager.Instance.PlayVoice(clip, volume, pan, VoicePriority.Story);
+            }
             OnWhisper?.Invoke(words, pan, 1f);
         }
 
@@ -90,9 +99,30 @@ namespace Hopeless.Hope
             StartCoroutine(SayAfter(words, clip, delay));
         }
 
+        /// <summary>
+        /// The lying voice answering something the player is reading (Ece's message, the flowers): it waits
+        /// until the text has left the screen, then 'pause' more seconds, so the player reads it first.
+        /// </summary>
+        public void SayAfterReading(string words, AudioClip clip, CollectionTracker story, float pause)
+        {
+            if (string.IsNullOrEmpty(words)) return;
+            StartCoroutine(SayAfterStory(words, clip, story, pause));
+        }
+
+        System.Collections.IEnumerator SayAfterStory(string words, AudioClip clip, CollectionTracker story, float pause)
+        {
+            yield return null;   // the popup starts showing the text this frame
+            for (float waited = 0f; story != null && story.IsStoryShowing && waited < 15f; waited += Time.deltaTime)
+                yield return null;
+            yield return SayAfter(words, clip, pause);
+        }
+
         System.Collections.IEnumerator SayAfter(string words, AudioClip clip, float delay)
         {
             yield return new WaitForSeconds(delay);
+            // If another story line is still being said, wait for it to finish instead of talking over it.
+            while (AudioManager.Instance != null && AudioManager.Instance.IsVoiceBusy(VoicePriority.Story)) yield return null;
+            if (Silenced) yield break;   // the voices were silenced meanwhile (Ece opened the door): the lie stays unsaid
             Say(words, clip, 0.9f, Random.Range(0.4f, 0.8f) * (Random.value < 0.5f ? -1f : 1f));
         }
 
@@ -105,7 +135,7 @@ namespace Hopeless.Hope
 
             float pan = Random.Range(0.35f, 0.9f) * (Random.value < 0.5f ? -1f : 1f);
             if (AudioManager.Instance != null && i < clips.Length)
-                AudioManager.Instance.PlaySfxPanned(clips[i], Mathf.Lerp(quietVolume, loudVolume, strength), pan);
+                AudioManager.Instance.PlayVoice(clips[i], Mathf.Lerp(quietVolume, loudVolume, strength), pan, VoicePriority.Whisper);
             OnWhisper?.Invoke(lines[i], pan, strength);
         }
     }
