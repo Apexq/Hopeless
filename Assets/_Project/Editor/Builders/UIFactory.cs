@@ -44,6 +44,8 @@ namespace Hopeless.EditorTools
             public StoryCardUI StoryCard;
             public Image ScreenFlash;
             public GameObject[] DreamHiddenHud;
+            public SpeechBubble AlihanBubble;
+            public SpeechBubble EceBubble;
         }
 
         static void Init(GameAssets a)
@@ -67,7 +69,7 @@ namespace Hopeless.EditorTools
 
             // whispered words (first child, so every other HUD element is drawn over them)
             RectTransform whisperRoot = Stretch(NewRect("Whispers", hud));
-            var whisperLabels = new Text[4];
+            var whisperLabels = new Text[8];   // enough for the chorus at the end of the nightmare
             for (int i = 0; i < whisperLabels.Length; i++)
             {
                 whisperLabels[i] = NewText(whisperRoot, "Whisper " + i, "", 30, TextAnchor.MiddleCenter, Color.clear, FontStyle.Italic);
@@ -76,6 +78,10 @@ namespace Hopeless.EditorTools
             var whisperText = whisperRoot.gameObject.AddComponent<WhisperTextUI>();
             Set(whisperText, "source", r.Whispers);
             Set(whisperText, "labels", whisperLabels);
+
+            // Speech bubbles for the opening nightmare: Alihan's own words, and Ece's.
+            r.AlihanBubble = BuildSpeechBubble(hud, r.Camera, "Alihan", new Color(0.96f, 0.94f, 0.88f, 0.96f), new Color(0.1f, 0.1f, 0.14f));
+            r.EceBubble = BuildSpeechBubble(hud, r.Camera, "Ece", new Color(1f, 0.84f, 0.84f, 0.96f), new Color(0.32f, 0.08f, 0.12f));
 
             BuildAIDebugView(a, r, hud);
 
@@ -392,6 +398,32 @@ namespace Hopeless.EditorTools
             go.AddComponent<EventSystem>();
             var module = go.AddComponent<InputSystemUIInputModule>();
             module.AssignDefaultActions();
+        }
+
+        /// <summary>A rounded box with dark text, kept above someone's head by SpeechBubble.</summary>
+        static SpeechBubble BuildSpeechBubble(Transform hud, Camera worldCamera, string who, Color background, Color textColor)
+        {
+            RectTransform root = Stretch(NewRect("Speech Bubble - " + who, hud));
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            Image box = NewImage(root, "Box", background, AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"));
+            box.type = Image.Type.Sliced;
+            Place(box.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50), new Vector2(0.5f, 0f));
+
+            Text label = NewText(box.transform, "Text", "", 28, TextAnchor.MiddleCenter, textColor, FontStyle.Bold);
+            Object.DestroyImmediate(label.GetComponent<Shadow>());   // dark text on a light box needs no shadow
+            Stretch(label.rectTransform, 0f);
+            label.rectTransform.offsetMin = new Vector2(14, 8);
+            label.rectTransform.offsetMax = new Vector2(-14, -8);
+
+            var bubble = root.gameObject.AddComponent<SpeechBubble>();
+            Set(bubble, "box", box.rectTransform);
+            Set(bubble, "label", label);
+            Set(bubble, "group", group);
+            Set(bubble, "worldCamera", worldCamera);
+            return bubble;
         }
 
         static RectTransform NewRect(string name, Transform parent)

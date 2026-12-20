@@ -82,6 +82,12 @@ namespace Hopeless.EditorTools
             NightmareScene dream = LevelDefinitions.Home().Nightmare;
             sounds["voice_ece_call"] = WhisperSynth.Speak(dream.CallVoice, 501, 1.1f, 0.8f);
             sounds["voice_ece_warning"] = WhisperSynth.Speak(dream.WarningVoice, 503, 1.35f, 0.8f);
+            // The guilt chorus: every other line slowed down, so high and low voices alternate.
+            for (int i = 0; i < dream.GuiltLines.Length; i++)
+            {
+                float[] line = WhisperSynth.Speak(dream.GuiltLines[i], 900 + i);
+                sounds[GuiltName(i)] = i % 2 == 1 ? Slow(line, 0.75f) : line;
+            }
             sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
 
             foreach (var kv in sounds) WriteWav($"{Folder}/{kv.Key}.wav", kv.Value);
@@ -96,6 +102,7 @@ namespace Hopeless.EditorTools
         /// <summary>Clip name of a level's i-th whisper line.</summary>
         public static string VoiceName(LevelDefinition level, int i) => $"voice_{level.SceneName}_{i}";
         public static string ReplyName(LevelDefinition level, int i) => $"reply_{level.SceneName}_{i}";
+        public static string GuiltName(int i) => $"voice_guilt_{i}";
         public static string AccidentReplyName(LevelDefinition level) => $"reply_{level.SceneName}_accident";
 
         // ---------------- building blocks ----------------

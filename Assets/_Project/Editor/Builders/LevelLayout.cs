@@ -15,6 +15,8 @@ namespace Hopeless.EditorTools
     ///   T  table/bench     g  glass            b  bush
     ///   Z  bed (top cell)  :  nightmare road   N  nightmare start   G  Kuzgun the motorbike (nightmare)
     ///   K  accident crossroads (skid marks, flowers, a thought)
+    ///   Night street of the nightmare:  =  sidewalk   _  road with the middle line (horizontal road)
+    ///   |  road with the middle line (vertical road)   %  zebra crossing. The walls next to it become shops.
     ///   1-9 tutorial hint (3x3 trigger, the cell itself is floor)
     /// Enemies are listed separately in LevelDefinition (with their patrol routes).
     /// </summary>
@@ -46,7 +48,10 @@ namespace Hopeless.EditorTools
 
         public LevelLayout Put(int x, int y, char c) => Fill(x, y, 1, 1, c);
 
-        public static bool IsFloorChar(char c) => c == '.' || c == ',' || c == ';' || c == ':';
+        public static bool IsFloorChar(char c) => c == '.' || c == ',' || c == ';' || IsStreetChar(c);
+
+        /// <summary>The night street of the nightmare (road, its markings and the sidewalk).</summary>
+        public static bool IsStreetChar(char c) => c == ':' || c == '_' || c == '|' || c == '%' || c == '=';
         public bool IsEmpty(int x, int y) => this[x, y] == ' ';
 
         /// <summary>

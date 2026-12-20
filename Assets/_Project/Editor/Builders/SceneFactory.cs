@@ -47,7 +47,7 @@ namespace Hopeless.EditorTools
             for (int x = -2; x <= map.Width + 1; x++)
             {
                 char c = map[x, y];
-                if (map.IsWall(x, y)) { walls.SetTile(TileOf(x, y), a.Tiles[def.Wall]); continue; }
+                if (map.IsWall(x, y)) { walls.SetTile(TileOf(x, y), a.Tiles[WallTile(def, map, x, y)]); continue; }
                 if (c == ' ') continue;
                 string tile = c == 'O' ? def.PitTile : FloorTile(def, map.FloorUnder(x, y));
                 floor.SetTile(TileOf(x, y), a.Tiles[tile]);
@@ -309,8 +309,88 @@ namespace Hopeless.EditorTools
             }
         }
 
-        static string FloorTile(LevelDefinition def, char c) =>
-            c == ',' ? def.FloorAlt : c == ';' ? def.FloorGrass : c == ':' ? "floor_void" : def.FloorMain;
+        static string FloorTile(LevelDefinition def, char c)
+        {
+            switch (c)
+            {
+                case ',': return def.FloorAlt;
+                case ';': return def.FloorGrass;
+                // the night street of the nightmare
+                case ':': return "floor_void";
+                case '_': return "road_line_h";
+                case '|': return "road_line_v";
+                case '%': return "road_zebra";
+                case '=': return "sidewalk_night";
+                default: return def.FloorMain;
+            }
+        }
+
+        static bool IsStreet(LevelLayout map, int x, int y) => LevelLayout.IsStreetChar(map[x, y]);
+
+        /// <summary>
+        /// Which wall tile a wall cell gets. Next to the nightmare's night street the walls become buildings:
+        /// the row right above the sidewalk is a shop front (window, door or shutter), the row above that its
+        /// sign board, everything else a flat roof seen from above. Everywhere else: the level's own wall.
+        /// </summary>
+        static string WallTile(LevelDefinition def, LevelLayout map, int x, int y)
+        {
+            bool nearStreet = false;
+            for (int dx = -2; dx <= 2 && !nearStreet; dx++)
+            for (int dy = -2; dy <= 2 && !nearStreet; dy++)
+                nearStreet = IsStreet(map, x + dx, y + dy);
+            if (!nearStreet) return def.Wall;
+
+            if (IsStreet(map, x, y + 1))
+            {
+                switch (ShopKind(x, y))
+                {
+                    case 0: return x % 3 == 1 ? "shop_door" : "shop_window";
+                    case 1: return "shop_window";
+                    case 2: return "shop_dark";
+                    default: return "shop_shutter";
+                }
+            }
+            if (IsStreet(map, x, y + 2) && map.IsWall(x, y + 1))
+            {
+                int kind = ShopKind(x, y + 1);
+                if (kind >= 2) return "shop_sign_off";
+                return new[] { "shop_sign_red", "shop_sign_green", "shop_sign_blue" }[(x / 3 + y) % 3];
+            }
+            return (x * 31 + y * 17) % 7 == 0 ? "roof_unit" : "roof";
+        }
+
+        /// <summary>Every 3 cells is one shop: 0-1 open (lit), 2 dark, 3 shutter closed. Fixed, so every build looks the same.</summary>
+        static int ShopKind(int x, int y) => ((x / 3) * 7 + y * 13) % 4;
+
+        /// <summary>
+        /// Light for the night street: warm street lamps along the sidewalks, and the glow of every open shop
+        /// on the pavement in front of it.
+        /// </summary>
+        static void StreetLights(GameAssets a, LevelLayout map, Transform parent)
+        {
+            var root = new GameObject("Street Lights");
+            root.transform.SetParent(parent, false);
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                if (map[x, y] != '=') continue;
+                // open shops: a warm light in front of the window (the cell above is the shop front)
+                if (map.IsWall(x, y - 1) && ShopKind(x, y - 1) <= 1 && x % 3 == 1)
+                    PrefabFactory.PointLight(root, "Shop Light", new Color(1f, 0.8f, 0.5f), 0.7f, 3f, 0.3f, WorldOf((x, y)) + new Vector3(0f, 0.3f, 0f));
+                // street lamps on the outer edge of both sidewalks, every 6 cells
+                bool outerEdge = !IsStreet(map, x, y - 1) || !IsStreet(map, x, y + 1);
+                if (outerEdge && x % 6 == 5)
+                {
+                    // two cells tall, standing on the bottom of its cell; the light hangs from the head
+                    var lamp = new GameObject("Street Lamp").AddComponent<SpriteRenderer>();
+                    lamp.transform.SetParent(root.transform, false);
+                    lamp.transform.position = WorldOf((x, y)) + new Vector3(0f, 0.5f, 0f);
+                    lamp.sprite = a.S("street_lamp");
+                    lamp.sharedMaterial = a.SpriteLit;
+                    PrefabFactory.PointLight(lamp.gameObject, "Light", new Color(1f, 0.86f, 0.58f), 0.9f, 4.5f, 0.5f, new Vector3(0.25f, 0.4f, 0f));
+                }
+            }
+        }
 
         static Tilemap NewTilemap(GameAssets a, GameObject grid, string name, int order, int layer)
         {
@@ -440,7 +520,7 @@ namespace Hopeless.EditorTools
             var bike = new GameObject("Kuzgun");
             bike.transform.SetParent(root.transform, false);
             bike.transform.position = WorldOf(map.Find('G')[0]);
-            bike.transform.localScale = Vector3.one * 1.4f; // a bit bigger than life, so it reads in the dark
+            bike.transform.localScale = Vector3.one * 1.15f; // a little bigger than Alihan, like a real motorbike
             var body = bike.AddComponent<SpriteRenderer>();
             body.sprite = a.S("kuzgun");
             body.sharedMaterial = a.SpriteLit;
@@ -453,6 +533,10 @@ namespace Hopeless.EditorTools
             ece.sprite = a.S("ece_riding");
             ece.sharedMaterial = a.SpriteLit;
             ece.sortingOrder = body.sortingOrder + 1;
+            // Her sprite is drawn on the bike's canvas; scaled down she is a seated person next to the bike,
+            // and moved a little to the left so she still sits on the back seat.
+            ece.transform.localScale = Vector3.one * 0.75f;
+            ece.transform.localPosition = new Vector3(-0.125f, 0f, 0f);
             var eyes = new GameObject("Eyes").AddComponent<SpriteRenderer>();
             eyes.transform.SetParent(ece.transform, false);
             eyes.sprite = a.S("ece_eyes");
@@ -508,10 +592,13 @@ namespace Hopeless.EditorTools
             Set(prologue, "sparks", sparks);
             Set(prologue, "skidMarks", skid);
             // The side road of the crossroads: the ':' cells above the main road.
-            int mainRoadTop = map.Find('N')[0].y - 1;
-            float carX = (float)map.Find(':').Where(c => c.y < mainRoadTop).Average(c => c.x) + 0.5f;
+            // The side road's middle line is on the right edge of its '|' cells; the car comes down the
+            // left (southbound) lane, half a road-width left of the line.
+            float sideRoadLine = map.Find('|')[0].x + 1f;
+            float carX = sideRoadLine - 1f;
             Set(prologue, "carX", carX);
-            Set(prologue, "crashX", carX - 1f);
+            Set(prologue, "crashX", carX - 1.2f);
+            StreetLights(a, map, root.transform);
             Set(prologue, "headlight", headlight);
             Set(prologue, "headlightGlow", glow);
             Set(prologue, "shadowEyes", eyes);
@@ -536,6 +623,11 @@ namespace Hopeless.EditorTools
             Set(prologue, "bedEmpty", a.S("bed"));
             Set(prologue, "dreamLines", text.Lines);
             Set(prologue, "wakeLine", text.WakeLine);
+            Set(prologue, "denial", text.Denial);
+            Set(prologue, "guiltLines", text.GuiltLines);
+            Set(prologue, "guiltClips", text.GuiltLines.Select((_, i) => a.A(SoundGenerator.GuiltName(i))).ToArray());
+            Set(prologue, "alihanBubble", refs.AlihanBubble);
+            Set(prologue, "eceBubble", refs.EceBubble);
             Set(prologue, "callWords", text.CallVoice);
             Set(prologue, "warningWords", text.WarningVoice);
             Set(prologue, "shadowWords", text.ShadowVoice);

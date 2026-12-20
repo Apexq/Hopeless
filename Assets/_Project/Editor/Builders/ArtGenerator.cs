@@ -35,7 +35,23 @@ namespace Hopeless.EditorTools
             Add("wall_interior", WallInterior());
             Add("wall_metro", WallMetro());
             Add("wall_brick", WallBrick());
-            Add("floor_void", FloorVoid());
+            Add("floor_void", WetAsphalt(13));
+            // the night street of the nightmare
+            Add("road_line_h", RoadLine(false));
+            Add("road_line_v", RoadLine(true));
+            Add("road_zebra", Zebra());
+            Add("sidewalk_night", SidewalkNight());
+            Add("street_lamp", StreetLamp());
+            Add("shop_window", ShopFront(0));
+            Add("shop_door", ShopFront(1));
+            Add("shop_dark", ShopFront(2));
+            Add("shop_shutter", ShopFront(3));
+            Add("shop_sign_red", ShopSign(Rgb(200, 58, 64), true));
+            Add("shop_sign_green", ShopSign(Rgb(70, 176, 104), true));
+            Add("shop_sign_blue", ShopSign(Rgb(76, 128, 214), true));
+            Add("shop_sign_off", ShopSign(Rgb(90, 86, 96), false));
+            Add("roof", Roof(false));
+            Add("roof_unit", Roof(true));
             Add("pit_floor", PitTile(Rgb(80, 66, 58)));
             Add("pit_street", PitTile(Rgb(70, 72, 78)));
 
@@ -137,16 +153,138 @@ namespace Hopeless.EditorTools
         }
 
         /// <summary>The nightmare road: wet night asphalt, puddles that reflect a red light.</summary>
-        static PixelPainter FloorVoid()
+        // ------------------------------------------------------------------ the nightmare's night street
+
+        /// <summary>Wet asphalt at night: dark, with puddles that mirror the shop lights and a red sign.</summary>
+        static PixelPainter WetAsphalt(int seed)
         {
-            var p = new PixelPainter(16, 16, 13);
-            p.FillNoise(Rgb(40, 36, 42), 0.04f);
-            p.Ellipse(5, 6, 4f, 1.6f, Rgb(24, 22, 30));
-            p.Ellipse(12, 12, 3f, 1.2f, Rgb(24, 22, 30));
-            p.Rect(4, 5, 1, 3, Rgb(118, 34, 42));          // red light reflected in the puddles
-            p.Rect(6, 6, 1, 2, Rgb(90, 28, 36));
-            p.Rect(12, 11, 1, 2, Rgb(118, 34, 42));
-            p.Set(9, 2, Rgb(70, 66, 74)); p.Set(2, 13, Rgb(70, 66, 74)); p.Set(14, 4, Rgb(70, 66, 74));
+            var p = new PixelPainter(16, 16, seed);
+            p.FillNoise(Rgb(46, 44, 52), 0.04f);
+            // one puddle per tile, somewhere else on each kind of tile, with a faint warm shine in it
+            float px = 3 + p.Rand() * 10, py = 3 + p.Rand() * 10;
+            p.Ellipse(px, py, 3.5f, 1.4f, Rgb(36, 36, 46));
+            p.Set((int)px, (int)py, Rgb(92, 82, 74));
+            p.Set(9, 2, Rgb(62, 60, 68)); p.Set(2, 13, Rgb(62, 60, 68)); p.Set(14, 4, Rgb(62, 60, 68));
+            return p;
+        }
+
+        /// <summary>The dashed middle line of the road: on the bottom edge (horizontal road) or the right edge (vertical road).</summary>
+        static PixelPainter RoadLine(bool vertical)
+        {
+            PixelPainter p = WetAsphalt(vertical ? 33 : 32);
+            Color paint = Rgb(206, 196, 156);
+            if (vertical) p.Rect(14, 2, 2, 9, paint);
+            else p.Rect(2, 14, 9, 2, paint);
+            return p;
+        }
+
+        /// <summary>A zebra crossing: white bars, a bit worn.</summary>
+        static PixelPainter Zebra()
+        {
+            PixelPainter p = WetAsphalt(34);
+            foreach (int x in new[] { 1, 6, 11 }) p.Rect(x, 0, 3, 16, Rgb(186, 184, 178));
+            for (int i = 0; i < 10; i++) p.Set((int)(p.Rand() * 16), (int)(p.Rand() * 16), Rgb(60, 58, 66));
+            return p;
+        }
+
+        /// <summary>A street lamp, two cells tall: a pole on a base, an arm, and the lit head.</summary>
+        static PixelPainter StreetLamp()
+        {
+            var p = new PixelPainter(16, 32, 36);
+            p.Ellipse(8, 30, 4, 1.5f, Rgb(0, 0, 0, 90));    // shadow
+            p.Rect(6, 28, 4, 3, Rgb(52, 54, 64));            // base
+            p.Rect(7, 6, 2, 23, Rgb(70, 72, 84));            // pole
+            p.Rect(7, 4, 6, 2, Rgb(70, 72, 84));             // arm
+            p.Rect(10, 5, 5, 2, Rgb(90, 92, 104));           // head
+            p.Rect(11, 7, 3, 1, Rgb(255, 232, 168));         // bulb
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Wet paving stones of the sidewalk.</summary>
+        static PixelPainter SidewalkNight()
+        {
+            var p = new PixelPainter(16, 16, 35);
+            p.FillNoise(Rgb(80, 80, 90), 0.03f);
+            Color joint = Rgb(58, 58, 68);
+            p.Rect(0, 0, 16, 1, joint);
+            p.Rect(0, 8, 16, 1, joint);
+            p.Rect(0, 0, 1, 8, joint);
+            p.Rect(8, 8, 1, 8, joint);
+            p.Set(4, 3, Rgb(120, 112, 100)); p.Set(12, 12, Rgb(120, 112, 100)); // wet shine
+            return p;
+        }
+
+        /// <summary>
+        /// The lower half of a shop, facing the street (the wall row just above the sidewalk).
+        /// 0 = lit window with shelves, 1 = lit glass door, 2 = dark window, 3 = closed metal shutter.
+        /// </summary>
+        static PixelPainter ShopFront(int kind)
+        {
+            var p = new PixelPainter(16, 16, 40 + kind);
+            p.FillNoise(Rgb(72, 66, 74), 0.03f);
+            Color frame = Rgb(40, 36, 42), light = Rgb(236, 200, 124);
+            switch (kind)
+            {
+                case 0:
+                    p.Rect(1, 1, 14, 12, frame);
+                    p.Rect(2, 2, 12, 10, light);
+                    p.Rect(2, 6, 12, 1, Rgb(168, 128, 78));                      // shelves
+                    p.Rect(2, 10, 12, 1, Rgb(168, 128, 78));
+                    for (int i = 0; i < 7; i++)
+                        p.Set(3 + (int)(p.Rand() * 10), (p.Rand() < 0.5f ? 5 : 9), new[] { Rgb(200, 70, 70), Rgb(80, 150, 90), Rgb(90, 110, 190) }[i % 3]);
+                    break;
+                case 1:
+                    p.Rect(4, 1, 8, 15, frame);
+                    p.Rect(5, 2, 6, 14, Rgb(220, 186, 118));
+                    p.Rect(10, 8, 1, 2, Rgb(90, 80, 70));                       // handle
+                    break;
+                case 2:
+                    p.Rect(1, 1, 14, 12, frame);
+                    p.Rect(2, 2, 12, 10, Rgb(30, 34, 48));
+                    p.Line(3, 10, 9, 3, Rgb(60, 66, 86));                        // reflection
+                    break;
+                default:
+                    p.Rect(0, 0, 16, 15, Rgb(96, 98, 108));
+                    for (int y = 1; y < 15; y += 2) p.Rect(0, y, 16, 1, Rgb(72, 74, 84));
+                    p.Rect(7, 12, 2, 2, Rgb(180, 160, 90));                      // padlock
+                    p.Rect(2, 5, 4, 1, Rgb(150, 70, 140)); p.Rect(3, 6, 2, 1, Rgb(150, 70, 140)); // graffiti
+                    break;
+            }
+            if (kind != 1 && kind != 3) p.Rect(1, 13, 14, 1, Rgb(98, 92, 100)); // window sill
+            p.Rect(0, 15, 16, 1, Rgb(34, 30, 36));                                // where it meets the sidewalk
+            return p;
+        }
+
+        /// <summary>The upper half of a shop: the roof seen from above, then the sign board over the window.</summary>
+        static PixelPainter ShopSign(Color sign, bool lit)
+        {
+            var p = new PixelPainter(16, 16, 50);
+            p.FillNoise(Rgb(30, 28, 36), 0.03f);             // roof
+            p.Rect(0, 6, 16, 2, Rgb(52, 48, 58));             // roof edge
+            p.Rect(0, 8, 16, 8, Rgb(72, 66, 74));             // facade
+            p.Rect(0, 9, 16, 5, sign);                        // the sign board
+            if (lit)
+            {
+                Color letters = Color.Lerp(sign, Color.white, 0.7f);
+                foreach (int x in new[] { 2, 5, 8, 11 }) p.Rect(x, 10, 2, 3, letters);
+            }
+            p.Rect(0, 14, 16, 2, Rgb(56, 50, 58));            // shadow over the window
+            return p;
+        }
+
+        /// <summary>A flat roof seen from above (the blocks around the street); some have an air-conditioning unit.</summary>
+        static PixelPainter Roof(bool unit)
+        {
+            var p = new PixelPainter(16, 16, unit ? 61 : 60);
+            p.FillNoise(Rgb(32, 30, 38), 0.04f);
+            for (int i = 0; i < 8; i++) p.Set((int)(p.Rand() * 16), (int)(p.Rand() * 16), Rgb(46, 44, 54));
+            if (unit)
+            {
+                p.Rect(4, 4, 8, 6, Rgb(86, 88, 98));
+                p.Rect(5, 5, 6, 4, Rgb(64, 66, 76));
+                for (int x = 5; x < 11; x += 2) p.Rect(x, 5, 1, 4, Rgb(100, 102, 112));
+            }
             return p;
         }
 

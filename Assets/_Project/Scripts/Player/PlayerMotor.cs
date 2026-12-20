@@ -38,6 +38,9 @@ namespace Hopeless.Player
         public float SpeedNormalized => config.maxSpeed > 0f ? body.linearVelocity.magnitude / config.maxSpeed : 0f;
         public PlayerMovementConfig Config => config;
 
+        /// <summary>Scripted scenes can slow Alihan down (in the nightmare his legs are heavy). 1 = normal.</summary>
+        public float ExternalSpeedMultiplier { get; set; } = 1f;
+
         public event Action<Vector2> OnDashStarted;
         public event Action OnDashEnded;
 
@@ -102,6 +105,7 @@ namespace Hopeless.Player
         {
             float m = hc != null ? hc.moveSpeedMultiplier.Evaluate(hopeN) : 1f;
             if (status != null) m *= status.SpeedMultiplier;
+            m *= ExternalSpeedMultiplier;
             if (dim != null && dim.IsDimmed) m *= config.dimSpeedMultiplier;
             return m;
         }

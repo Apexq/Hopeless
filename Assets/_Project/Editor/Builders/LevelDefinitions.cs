@@ -60,11 +60,15 @@ namespace Hopeless.EditorTools
     /// <summary>Texts of the playable nightmare the game opens with (see NightmarePrologue).</summary>
     public class NightmareScene
     {
-        public string[] Lines;      // [0] at the start, [1] when the motorbike slips away, [2] when its light goes out
+        // Alihan's own words, shown in a speech bubble over his head:
+        // [0] he sees Kuzgun, [1] he sees Ece on it, [2] when it slips away, [3] when Ece does not get up
+        public string[] Lines;
         public string CallVoice;    // Ece, laughing on the back seat
         public string WarningVoice; // Ece, just before the crash
         public string ShadowVoice;  // what the darkness answers
         public string WakeLine;     // first thought after waking up
+        public string Denial;       // Alihan, while the voices pile up
+        public string[] GuiltLines; // the voices at the end of the nightmare: they get faster and louder, then all at once
     }
 
     public static class LevelDefinitions
@@ -87,16 +91,21 @@ namespace Hopeless.EditorTools
         // =====================================================================
         public static LevelDefinition Home()
         {
-            var m = new LevelLayout(40, 50);
+            var m = new LevelLayout(40, 56);
 
             // Bedroom (start): carpet, a lit lamp, the first message.
             m.Fill(1, 1, 8, 7, ',').Put(6, 2, 'l').Put(3, 4, 'P').Put(5, 4, '1').Put(2, 6, 'S').Put(2, 3, 'Z');
 
-            // The nightmare: a wet road at night with a crossroads (the side road runs down to the map edge),
-            // where the car comes from. Walled off and far enough below the house that the camera never shows
-            // both; only the opening scene uses it.
-            m.Fill(2, 41, 36, 3, ':').Put(3, 42, 'N').Put(11, 42, 'G');
-            m.Fill(29, 33, 3, 17, ':');
+            // The nightmare: a night street with shops on both sides and a crossroads, where the car comes
+            // down the side road. Two lanes with a dashed middle line, sidewalks, zebra crossings; the walls
+            // along it are drawn as shop fronts and roofs (SceneFactory.WallTile). Far enough below the house
+            // that the camera never shows both; only the opening scene uses it.
+            m.Fill(2, 43, 36, 2, '=').Fill(2, 49, 36, 2, '=');          // sidewalks
+            m.Fill(2, 45, 36, 4, ':').Fill(2, 46, 36, 1, '_');          // road, middle line under row 46
+            m.Fill(28, 36, 4, 20, ':').Fill(29, 36, 1, 20, '|');        // side road, middle line right of column 29
+            m.Fill(28, 45, 4, 4, ':');                                   // the crossing itself has no lines
+            m.Fill(28, 43, 4, 2, '%').Fill(28, 49, 4, 2, '%');          // zebra crossings over the side road
+            m.Put(3, 47, 'N').Put(11, 47, 'G');                          // eastbound lane
 
             // Hallway with a broken floor (1-wide pit) - learn to dash.
             m.Fill(10, 3, 21, 3, '.').Put(9, 4, '.').Fill(15, 3, 1, 3, 'O').Put(12, 4, '2');
@@ -132,11 +141,18 @@ namespace Hopeless.EditorTools
                 ChapterTitle = "1. Bölüm: Ev",
                 Nightmare = new NightmareScene
                 {
-                    Lines = new[] { "Kuzgun...?", "Ece, in oradan! Bekle!", "ECE!" },
+                    Lines = new[] { "Kuzgun?! Sen... çalışıyor musun?", "Ece?! Ne işin var orada?", "Ece, in oradan! Bekle!", "ECE!" },
                     CallVoice = "Hadi Alihan! Daha hızlı!",
                     WarningVoice = "Alihan... yavaşla.",
                     ShadowVoice = "Senin yüzünden.",
                     WakeLine = "...Yine o gece. Yine aynı rüya.",
+                    Denial = "Hayır... Hayır, ben...",
+                    // The guilt speaks. It also lies: Ece is alive (the lying voice of the whole game starts here).
+                    GuiltLines = new[]
+                    {
+                        "Ece öldü.", "Senin yüzünden öldü.", "Yavaşlamadın.", "Frene basmadın.",
+                        "Onu sen bindirdin.", "Daha hızlı dedi, sen de dinledin.", "Sen yaşıyorsun. O değil.", "Katil.",
+                    },
                 },
                 IntroPages = new[]
                 {
