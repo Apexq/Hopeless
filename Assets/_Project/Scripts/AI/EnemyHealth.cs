@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Hopeless.AI
 {
-    /// <summary>Health for enemies that can be hurt by light (the Weight).</summary>
+    /// <summary>Health of a shadow. EnemyBrain sets the maximum from its config and decides what happens at zero.</summary>
     public class EnemyHealth : MonoBehaviour
     {
         [SerializeField] int maxHealth = 3;

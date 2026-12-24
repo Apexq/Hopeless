@@ -19,15 +19,12 @@ namespace Hopeless.AI.Weight
         public float projectileSpeed = 6.5f;
         [Tooltip("0 = aim at the player, 1 = fully predict where they are going.")]
         [Range(0f, 1f)] public float aimPrediction = 0.5f;
-        public float projectileDamage = 8f;
+        public float projectileDamage = 18f;
         public float heavinessDuration = 3f;
 
-        [Header("Health")]
-        public int maxHealth = 3;
+        [Header("Low health")]
         [Tooltip("Flees and calls for help at or below this health.")]
         public int fleeAtHealth = 1;
         public float alertRadius = 11f;
-        [Tooltip("Seconds to recover one health point while not fighting.")]
-        public float healthRegenInterval = 6f;
     }
 }

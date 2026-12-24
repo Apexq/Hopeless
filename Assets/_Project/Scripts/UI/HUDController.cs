@@ -18,10 +18,10 @@ namespace Hopeless.UI
         [SerializeField] CollectionTracker collection;
         [SerializeField] LevelClock clock;
         [SerializeField] PlayerFlare flare;
+        [SerializeField] PlayerAttack attack;
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerStatusEffects status;
         [SerializeField] CheckpointTracker checkpoints;
-        [SerializeField] DespairWave wave;
 
         [Header("Widgets")]
         [SerializeField] Image hopeFill;
@@ -30,6 +30,7 @@ namespace Hopeless.UI
         [SerializeField] Text clockText;
         [SerializeField] Image flareCooldownFill;
         [SerializeField] Image dashCooldownFill;
+        [SerializeField] Image attackCooldownFill;
         [SerializeField] Color dashReadyColor = new Color(0.55f, 0.8f, 1f);
         [SerializeField] Color dashWaitColor = new Color(0.35f, 0.4f, 0.5f);
         [SerializeField] GameObject heavyIndicator;
@@ -48,10 +49,10 @@ namespace Hopeless.UI
             if (collection != null) collection.OnMemoriesChanged += UpdateMemories;
             if (clock != null) clock.OnMinuteChanged += UpdateClock;
             if (flare != null) flare.OnFlare += StartFlareCooldown;
+            if (attack != null) attack.OnAttack += StartAttackCooldown;
             if (motor != null) motor.OnDashStarted += StartDashCooldown;
             if (status != null) status.OnHeavyChanged += UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached += ShowCheckpointToast;
-            if (wave != null) wave.OnPhaseChanged += ShowWaveToast;
             Refresh();
         }
 
@@ -61,10 +62,10 @@ namespace Hopeless.UI
             if (collection != null) collection.OnMemoriesChanged -= UpdateMemories;
             if (clock != null) clock.OnMinuteChanged -= UpdateClock;
             if (flare != null) flare.OnFlare -= StartFlareCooldown;
+            if (attack != null) attack.OnAttack -= StartAttackCooldown;
             if (motor != null) motor.OnDashStarted -= StartDashCooldown;
             if (status != null) status.OnHeavyChanged -= UpdateHeavy;
             if (checkpoints != null) checkpoints.OnCheckpointReached -= ShowCheckpointToast;
-            if (wave != null) wave.OnPhaseChanged -= ShowWaveToast;
             if (toastText != null) toastText.text = ""; // its coroutine stops with the HUD
         }
 
@@ -78,9 +79,11 @@ namespace Hopeless.UI
         void Refresh()
         {
             if (hope != null) { UpdateHope(hope.Normalized); UpdateTier(hope.Tier); }
+            if (collection != null) UpdateMemories(collection.Memories, collection.TotalMemories);
             UpdateHeavy(status != null && status.IsHeavy);
             if (flare != null) StartFlareCooldown();
             if (motor != null) StartDashCooldown(Vector2.zero);
+            if (attack != null) StartAttackCooldown(Vector2.zero, 0);
         }
 
         void UpdateHope(float normalized)
@@ -140,13 +143,20 @@ namespace Hopeless.UI
             if (flareCooldownFill != null) flareCooldownFill.fillAmount = 1f;
         }
 
-        void ShowCheckpointToast() => ShowToast("Lamba yandı - burası güvenli. Burada nefes alabilirsin.");
+        void StartAttackCooldown(Vector2 direction, int hits) => StartCoroutine(AttackCooldownRoutine());
 
-        void ShowWaveToast(WavePhase phase)
+        IEnumerator AttackCooldownRoutine()
         {
-            if (phase == WavePhase.Warning) ShowToast("Umutsuzluk dalgası geliyor... Yanan bir lambaya sığın!");
-            else if (phase == WavePhase.Active && !wave.IsSheltered) ShowToast("Dalga üstünden geçiyor. Gölgeler seni hissetti!");
+            if (attackCooldownFill == null) yield break;
+            while (attack.CooldownProgress < 1f)
+            {
+                attackCooldownFill.fillAmount = attack.CooldownProgress;
+                yield return null;
+            }
+            attackCooldownFill.fillAmount = 1f;
         }
+
+        void ShowCheckpointToast() => ShowToast("Lamba yandı - burası güvenli. Burada nefes alabilirsin.");
 
         void ShowToast(string message)
         {

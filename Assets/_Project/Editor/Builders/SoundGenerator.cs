@@ -59,6 +59,22 @@ namespace Hopeless.EditorTools
                 ["door_knock"] = Knock(),
                 ["steps_inside"] = StepsInside(),
                 ["door_unlock"] = Unlock(),
+                // the lamp swing and the shadows being hurt
+                ["lamp_swing"] = LampSwing(),
+                ["shadow_hit"] = ShadowHit(),
+                ["lie_reveal"] = LieReveal(),
+                ["whisper_pounce"] = WhisperPounce(),
+                ["whisper_hurt"] = Groan(0.22f, 420f, 230f),
+                ["shadow_defeat"] = ShadowDefeat(),
+                ["spark"] = Bells(new[] { 1318.5f, 1760f }, 0.06f, 0.5f),
+                // the people of the night: soft mumbling notes, one pitch per kind of voice (the words are in the bubbles)
+                ["npc_talk_low"] = Mumble(150f, 5),
+                ["npc_talk_high"] = Mumble(250f, 6),
+                ["npc_talk_child"] = Mumble(340f, 7),
+                ["dog_bark"] = Bark(),
+                ["wave_rise"] = WaveRise(5f),
+                ["wave_hit"] = WaveHit(),
+                ["wave_roar"] = WaveRoar(),
             };
 
             // The voices: every whispered line of every level, the shadows calling his name, and the crowd loop.
@@ -70,6 +86,7 @@ namespace Hopeless.EditorTools
                     allLines.Add(level.WhisperLines[i]);
                 }
             sounds["voice_alihan"] = WhisperSynth.Speak("Alihan", 77, 1.5f, 0.85f);
+            sounds["voice_lie"] = WhisperSynth.Speak("Kandırdım seni", 78, 1.2f, 0.9f);
 
             // The lying voice: its answers to Ece's messages and to the flowers at the crossroads.
             int replySeed = 700;
@@ -93,6 +110,9 @@ namespace Hopeless.EditorTools
             }
             sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
 
+            // The despair wave speaks too: very low and slow.
+            for (int i = 0; i < WaveLines.Length; i++) sounds[WaveLineName(i)] = Slow(WhisperSynth.Speak(WaveLines[i], 970 + i, 1.1f, 1.0f), 0.65f);
+
             // The lying voice at Ece's door, while nobody opens.
             string[] doorLies = LevelDefinitions.Street().DoorLies;
             for (int i = 0; i < doorLies.Length; i++) sounds[DoorLieName(i)] = WhisperSynth.Speak(doorLies[i], 950 + i);
@@ -105,6 +125,12 @@ namespace Hopeless.EditorTools
                 clips[name] = AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{name}.wav");
             return clips;
         }
+
+        /// <summary>What the despair wave says while it rolls in, one after the other.</summary>
+        public static readonly string[] WaveLines = { "Kaçamazsın.", "Işığını söndüreceğim.", "Karanlık geldi." };
+        public static string WaveLineName(int i) => $"voice_wave_{i}";
+        /// <summary>When the three thumps of "door_knock" fall, in seconds (the "TAK!" words use the same times).</summary>
+        public static readonly float[] KnockTimes = { 0f, 0.45f, 0.9f };
 
         /// <summary>Clip name of a level's i-th whisper line.</summary>
         public static string VoiceName(LevelDefinition level, int i) => $"voice_{level.SceneName}_{i}";
@@ -541,12 +567,91 @@ namespace Hopeless.EditorTools
             return b;
         }
 
-        /// <summary>A dull, low thud: someone hitting the ground.</summary>
+        /// <summary>
+        /// The wave coming: a distant siren of three close, sliding tones, wind that rises, and a heartbeat of
+        /// low drums that gets faster. It grows for the whole warning and stops dead where wave_hit begins.
+        /// </summary>
+        static float[] WaveRise(float seconds)
+        {
+            float[] b = Buffer(seconds);
+            Band wind = default, howl = default;
+            float[] tones = { 98f, 104f, 147f };
+            var phase = new float[tones.Length];
+            float drum = 0f, sinceDrum = 10f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate, k = t / seconds;
+                float s = 0f;
+                for (int v = 0; v < tones.Length; v++)
+                {
+                    phase[v] += tones[v] * (1f + 0.9f * k * k + 0.03f * Mathf.Sin(t * (2f + v))) / Rate;
+                    float saw = 2f * (phase[v] - Mathf.Floor(phase[v])) - 1f;
+                    s += saw * 0.16f;
+                }
+                float n = Noise();
+                float air = wind.Run(n, 300f + 900f * k * k, 200f) * 3f + howl.Run(n, 620f + 160f * Mathf.Sin(t * 1.9f) + 500f * k, 50f) * 5f;
+                drum -= 1f / Rate;
+                sinceDrum += 1f / Rate;
+                if (drum <= 0f) { drum = Mathf.Lerp(0.8f, 0.24f, k); sinceDrum = 0f; }
+                float hit = Sine(52f - 30f * sinceDrum, sinceDrum) * Mathf.Exp(-sinceDrum * 13f);
+                b[i] = (s + air * 0.5f) * Mathf.Lerp(0.1f, 1f, k * k) + hit * Mathf.Lerp(0.5f, 1.1f, k);
+            }
+            LowPass(b, t => 900f + 3600f * (t / seconds));
+            Normalize(b, 0.9f);
+            FadeEdges(b, 0.02f);
+            return b;
+        }
+
+        /// <summary>The wave breaking: a sub drop, a burst of noise and a scream that falls apart (five gliding, rough voices).</summary>
+        static float[] WaveHit()
+        {
+            float[] b = Buffer(2.2f);
+            float[] voices = { 640f, 690f, 910f, 1230f, 1310f };
+            var phase = new float[voices.Length];
+            float sub = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                sub += (34f + 70f * Mathf.Exp(-t * 6f)) / Rate;
+                float s = Mathf.Sin(2f * Mathf.PI * sub) * Mathf.Exp(-t * 1.8f) * 1.3f + Noise() * Mathf.Exp(-t * 7f) * 0.8f;
+                float scream = 0f;
+                for (int v = 0; v < voices.Length; v++)
+                {
+                    float rough = 1f + 0.06f * Mathf.Sin(2f * Mathf.PI * (31f + 7f * v) * t);
+                    phase[v] += voices[v] * rough * Mathf.Lerp(1.15f, 0.5f, Mathf.Clamp01(t / 1.6f)) / Rate;
+                    scream += 2f * (phase[v] - Mathf.Floor(phase[v])) - 1f;
+                }
+                b[i] = s + (scream * 0.16f + Noise() * 0.12f) * Mathf.Clamp01(t * 25f) * Mathf.Exp(-t * 2.4f);
+            }
+            LowPass(b, t => 5200f * Mathf.Exp(-t * 1.1f) + 250f);
+            Normalize(b, 0.95f);
+            FadeEdges(b, 0.004f);
+            return b;
+        }
+
+        /// <summary>Inside the wave: howling wind with moaning tones. A 4 s loop (every movement fits it a whole number of times).</summary>
+        static float[] WaveRoar()
+        {
+            float[] noise = Buffer(4f), low = Buffer(4f), b = Buffer(4f);
+            for (int i = 0; i < b.Length; i++) { noise[i] = Noise(); low[i] = noise[i]; }
+            PeriodicLowPass(low, 260f);
+            PeriodicLowPass(noise, 1100f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                float gust = 0.6f + 0.4f * Sine(0.5f, t);
+                float moan = Sine(110f, t + 0.004f * Sine(0.75f, t)) + 0.7f * Sine(116.5f, t) + 0.5f * Sine(164.5f, t + 0.003f * Sine(1.25f, t));
+                b[i] = low[i] * 5f + (noise[i] * 1.6f) * gust + moan * 0.12f * (0.6f + 0.4f * Sine(0.25f, t));
+            }
+            Normalize(b, 0.75f);
+            return b;
+        }
+
         /// <summary>Three knocks on a wooden door: a low knuckle thump (a resonant wood band) plus the door's boom.</summary>
         static float[] Knock()
         {
-            float[] b = Buffer(1f);
-            foreach (float at in new[] { 0f, 0.26f, 0.5f })
+            float[] b = Buffer(1.4f);
+            foreach (float at in KnockTimes)
             {
                 Band wood = default;
                 int start = (int)(at * Rate);
@@ -677,6 +782,136 @@ namespace Hopeless.EditorTools
             }
             LowPass(b, t => 400f + t * 9000f);
             Normalize(b, 0.7f);
+            return b;
+        }
+
+        /// <summary>A quick airy whoosh with a little electric hum of the lamp in it.</summary>
+        static float[] LampSwing()
+        {
+            float[] b = Buffer(0.2f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] = Noise() * Mathf.Sin(Mathf.PI * t / 0.2f);
+            }
+            LowPass(b, t => 1200f + 5200f * Mathf.Sin(Mathf.PI * t / 0.2f));
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] += 0.08f * Sine(520f, t) * Mathf.Sin(Mathf.PI * t / 0.2f);
+            }
+            Normalize(b, 0.6f);
+            return b;
+        }
+
+        /// <summary>Light hitting a shadow: a soft low thump and a bright crackle on top.</summary>
+        static float[] ShadowHit()
+        {
+            float[] b = Buffer(0.3f);
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] = Sine(150f - 260f * t, t) * Mathf.Exp(-t * 18f) + Noise() * Mathf.Exp(-t * 45f) * 0.5f + Sine(1900f, t) * Mathf.Exp(-t * 30f) * 0.15f;
+            }
+            Normalize(b, 0.8f);
+            FadeEdges(b, 0.002f);
+            return b;
+        }
+
+        /// <summary>The message sound of the phone, but it breaks: the notes bend down and turn into a rattle.</summary>
+        static float[] LieReveal()
+        {
+            float[] b = Buffer(0.5f);
+            float phase = 0f;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                phase += (t < 0.1f ? 1318f : 1318f * Mathf.Exp(-(t - 0.1f) * 6f)) / Rate;
+                float tone = Mathf.Sin(phase * Mathf.PI * 2f);
+                float broken = Mathf.Sign(tone) * (0.5f + 0.5f * Mathf.Sin(t * 260f));      // harder and chopped
+                b[i] = Mathf.Lerp(tone, broken, Mathf.Clamp01((t - 0.08f) * 8f)) * Mathf.Exp(-t * 4f) + Noise() * 0.25f * Mathf.Clamp01(t * 6f) * Mathf.Exp(-t * 6f);
+            }
+            LowPass(b, _ => 4200f);
+            Normalize(b, 0.7f);
+            FadeEdges(b, 0.003f);
+            return b;
+        }
+
+        /// <summary>A whisper about to leap: a hiss drawn in, rising and louder until it breaks off (0.5 s, like pounceWindup).</summary>
+        static float[] WhisperPounce()
+        {
+            float[] b = Buffer(0.55f);
+            Band hiss = default, throat = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)b.Length;
+                float n = Noise();
+                b[i] = (hiss.Run(n, 1500f + 3800f * t * t, 420f) * 4f + throat.Run(n, 420f + 500f * t, 160f) * 3f) * (0.15f + t * t);
+            }
+            Normalize(b, 0.85f);
+            FadeEdges(b, 0.008f);
+            return b;
+        }
+
+        /// <summary>A shadow dissolving: a breath that rises and thins out, with two quiet bells at the end.</summary>
+        static float[] ShadowDefeat()
+        {
+            float[] b = Buffer(1.1f);
+            Band breath = default;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = i / (float)Rate;
+                b[i] = breath.Run(Noise(), 500f + 1900f * t, 300f) * Mathf.Exp(-t * 3.2f) * 5f;
+            }
+            Pluck(b, 0.12f, 880f, 0.35f, 0.25f, wrap: false);
+            Pluck(b, 0.26f, 1318.5f, 0.3f, 0.3f, wrap: false);
+            Normalize(b, 0.7f);
+            FadeEdges(b);
+            return b;
+        }
+
+        /// <summary>Five short, soft notes around one pitch, like someone talking in the next room.</summary>
+        static float[] Mumble(float pitch, int seed)
+        {
+            var rng = new System.Random(seed);
+            float[] b = Buffer(0.62f);
+            for (int n = 0; n < 5; n++)
+            {
+                float f = pitch * (0.88f + 0.26f * (float)rng.NextDouble());
+                int start = (int)(n * 0.11f * Rate);
+                for (int i = start; i < b.Length; i++)
+                {
+                    float t = (i - start) / (float)Rate;
+                    if (t > 0.1f) break;
+                    b[i] += (Sine(f, t) + 0.35f * Sine(2f * f, t) + 0.12f * Sine(3f * f, t)) * Mathf.Sin(Mathf.PI * t / 0.1f);
+                }
+            }
+            LowPass(b, _ => 1500f);
+            Normalize(b, 0.5f);
+            FadeEdges(b);
+            return b;
+        }
+
+        /// <summary>Two barks: a falling growl through a wide throat formant.</summary>
+        static float[] Bark()
+        {
+            float[] b = Buffer(0.6f);
+            foreach (float at in new[] { 0f, 0.28f })
+            {
+                Band throat = default;
+                float phase = 0f;
+                int start = (int)(at * Rate);
+                for (int i = start; i < b.Length; i++)
+                {
+                    float t = (i - start) / (float)Rate;
+                    if (t > 0.17f) break;
+                    phase += (330f - 1000f * t) / Rate;
+                    float voice = 2f * (phase - Mathf.Floor(phase)) - 1f;             // a saw wave: rough, like a real throat
+                    b[i] += throat.Run(voice + 0.5f * Noise(), 800f, 500f) * Mathf.Sin(Mathf.PI * Mathf.Sqrt(t / 0.17f)) * 4f;
+                }
+            }
+            Normalize(b, 0.8f);
+            FadeEdges(b, 0.003f);
             return b;
         }
 

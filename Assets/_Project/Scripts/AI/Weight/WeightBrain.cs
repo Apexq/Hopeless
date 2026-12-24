@@ -7,21 +7,18 @@ namespace Hopeless.AI.Weight
     /// Ağırlık - a ranged shadow.
     ///   Devriye -> Şüphelen -> Mesafe Koru (find a spot at a good distance with line of sight)
     ///   -> Fırlat (wind up, then throw a dark thought) -> back to Mesafe Koru.
-    ///   Light bursts hurt it; at low health it flees and calls nearby whispers to the player.
+    ///   Hits and light bursts hurt it; at low health it flees and calls nearby whispers to the player.
     /// </summary>
-    [RequireComponent(typeof(EnemyHealth))]
     public class WeightBrain : EnemyBrain
     {
         [SerializeField] WeightConfig config;
         [SerializeField] DarkThoughtProjectile projectilePrefab;
         [SerializeField] Transform firePoint;
         [SerializeField] AudioClip fireClip;
-        [SerializeField] AudioClip hurtClip;
         [SerializeField] AudioClip alertClip;
 
         public WeightConfig Config => config;
         public override EnemyConfig BaseConfig => config;
-        public EnemyHealth Health { get; private set; }
 
         public WeightKeepDistanceState KeepDistance { get; private set; }
         public WeightAttackState Attack { get; private set; }
@@ -31,35 +28,13 @@ namespace Hopeless.AI.Weight
         public Vector2 FirePoint => firePoint != null ? (Vector2)firePoint.position : Position;
         public AudioClip FireClip => fireClip;
 
+        public override float WindupProgress => Machine.Current == Attack ? Attack.WindupProgress : 0f;
         public override bool IsHunting => Machine.Current == KeepDistance || Machine.Current == Attack;
-
-        float regenTimer;
-
-        protected override void Awake()
-        {
-            Health = GetComponent<EnemyHealth>();
-            base.Awake();
-            Health.SetMax(config.maxHealth);
-        }
 
         protected override void CreateStates()
         {
             KeepDistance = new WeightKeepDistanceState(this);
             Attack = new WeightAttackState(this);
-        }
-
-        protected override void Update()
-        {
-            base.Update();
-
-            // Slowly recover while not in a fight.
-            bool fighting = Machine.Current == KeepDistance || Machine.Current == Attack;
-            if (!fighting && Health.Current < Health.Max)
-            {
-                regenTimer += Time.deltaTime;
-                if (regenTimer >= config.healthRegenInterval) { regenTimer = 0f; Health.Heal(1); }
-            }
-            else regenTimer = 0f;
         }
 
         public override void OnPlayerSpotted()
@@ -70,22 +45,26 @@ namespace Hopeless.AI.Weight
 
         public override void Repel(Vector2 sourcePosition, float strength)
         {
-            Health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(strength)));
-            if (Audio.AudioManager.Instance != null) Audio.AudioManager.Instance.PlaySfxAt(hurtClip, Position);
+            if (IsDefeated || !Hurt(Mathf.Max(1, Mathf.RoundToInt(strength)))) return;
 
             // Getting hit tells it exactly where the player is.
             Perception.ForceAlert(sourcePosition);
+            FightOrFlee(sourcePosition);
+        }
 
-            if (Health.Current <= config.fleeAtHealth)
-            {
-                CallForHelp(sourcePosition);
-                Flee.SetThreat(sourcePosition);
-                Machine.ChangeState(Flee);
-            }
-            else
-            {
-                Machine.ChangeState(KeepDistance);
-            }
+        public override void OnStaggerFinished()
+        {
+            if (KnowsPlayer) FightOrFlee(Perception.LastKnownPlayerPosition);
+            else Machine.ChangeState(Patrol);
+        }
+
+        /// <summary>After being hurt: at low health call for help and run, otherwise keep fighting from a distance.</summary>
+        void FightOrFlee(Vector2 playerPosition)
+        {
+            if (Health.Current > config.fleeAtHealth) { Machine.ChangeState(KeepDistance); return; }
+            CallForHelp(playerPosition);
+            Flee.SetThreat(playerPosition);
+            Machine.ChangeState(Flee);
         }
 
         /// <summary>Alert noise: nearby enemies investigate the player's position.</summary>

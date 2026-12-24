@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Hopeless.AI;
+using Hopeless.AI.Lie;
+using Hopeless.AI.Npc;
 using Hopeless.Audio;
 using Hopeless.CameraSystem;
 using Hopeless.Core;
@@ -101,7 +103,6 @@ namespace Hopeless.EditorTools
 
             var wave = systems.AddComponent<DespairWave>();
             Set(wave, "hope", hope);
-            Set(wave, "warningClip", a.A("weight_alert"));
             Set(wave, "interval", def.WaveInterval);
 
             var crowd = systems.AddComponent<AudioSource>();
@@ -150,6 +151,8 @@ namespace Hopeless.EditorTools
             Set(despairVision, "wave", wave);
             Set(despairVision, "targetCamera", cam);
 
+            WaveView(a, wave, player.transform, cam, whispers);
+
             // ---------- level progress / dawn ----------
             (int x, int y) exitCell = map.Find('E').Count > 0 ? map.Find('E')[0] : map.Find('H')[0];
             var startMarker = new GameObject("Start Marker").transform;
@@ -178,6 +181,7 @@ namespace Hopeless.EditorTools
                 Collection = collection,
                 Clock = clock,
                 Flare = player.GetComponent<PlayerFlare>(),
+                Attack = player.GetComponent<PlayerAttack>(),
                 Motor = player.GetComponent<PlayerMotor>(),
                 Status = player.GetComponent<PlayerStatusEffects>(),
                 Interactor = player.GetComponent<PlayerInteractor>(),
@@ -225,7 +229,7 @@ namespace Hopeless.EditorTools
             {
                 // The last level ends at Ece's door: you knock, you do not walk through.
                 Transform door = EceHouse(a, def, world, map.Find('H')[0], collection, gameState,
-                                          player.GetComponent<PlayerInputReader>(), whispers, map.Find('M').Count);
+                                          player, refs, follow, map.Find('M').Count);
                 Set(clock, "exit", door);
             }
             else
@@ -257,7 +261,9 @@ namespace Hopeless.EditorTools
             foreach (var c in map.Find('K')) AccidentSite(a, world, c, def, collection, whispers);
 
             var enemies = new GameObject("Enemies").transform;
-            foreach (EnemySpawn e in def.Enemies) Enemy(a, enemies, e, playerRefs);
+            foreach (EnemySpawn e in def.Enemies) Enemy(a, enemies, e, playerRefs, whispers);
+            var people = new GameObject("People").transform;
+            foreach (NpcSpawn n in def.People) Person(a, people, n, playerRefs, refs.NpcBubble);
 
             string path = $"{SceneFolder}/{def.SceneName}.unity";
             EnsureFolder(SceneFolder);
@@ -525,8 +531,8 @@ namespace Hopeless.EditorTools
         /// the facade sprite (7 x 5 cells), the light in her room, the porch lamp and the door you knock on.
         /// </summary>
         static Transform EceHouse(GameAssets a, LevelDefinition def, Transform parent, (int x, int y) spot,
-                                  CollectionTracker collection, GameStateManager gameState, PlayerInputReader input,
-                                  DespairWhispers whispers, int memories)
+                                  CollectionTracker collection, GameStateManager gameState, GameObject player,
+                                  UIFactory.GameRefs refs, CameraFollow2D follow, int memories)
         {
             var root = new GameObject("Ece's House");
             root.transform.SetParent(parent, false);
@@ -556,9 +562,19 @@ namespace Hopeless.EditorTools
             Set(ece, "tracker", collection);
             Set(ece, "requiredMemories", memories);
             Set(ece, "gameState", gameState);
-            Set(ece, "input", input);
-            Set(ece, "whispers", whispers);
+            Set(ece, "input", player.GetComponent<PlayerInputReader>());
+            Set(ece, "motor", player.GetComponent<PlayerMotor>());
+            Set(ece, "hope", refs.Hope);
+            Set(ece, "alihanBubble", refs.AlihanBubble);
+            Set(ece, "eceBubble", refs.EceBubble);
+            Set(ece, "whispers", refs.Whispers);
+            Set(ece, "wave", refs.Wave);
+            Set(ece, "follow", follow);
+            Set(ece, "sceneCamera", refs.Camera);
+            Set(ece, "view", KnockView(a, root.transform, refs.SoundWords, top));
+            Set(ece, "knockTimes", SoundGenerator.KnockTimes);
             Set(ece, "house", house);
+            Set(ece, "darkSprite", a.S("ece_house_dark"));
             Set(ece, "openSprite", a.S("ece_house_open"));
             Set(ece, "roomLight", roomLight);
             Set(ece, "roomGlow", roomGlow);
@@ -571,6 +587,77 @@ namespace Hopeless.EditorTools
             Set(ece, "lies", def.DoorLies);
             Set(ece, "lieClips", def.DoorLies.Select((_, i) => a.A(SoundGenerator.DoorLieName(i))).ToArray());
             return door.transform;
+        }
+
+        /// <summary>What makes the door stand out and answer to a knock (see DoorKnockView). Its origin is the middle of the door.</summary>
+        static DoorKnockView KnockView(GameAssets a, Transform house, SoundWords words, int top)
+        {
+            var root = new GameObject("Knock View");
+            root.transform.SetParent(house, false);
+            root.transform.localPosition = new Vector3(0f, -1.625f, 0f);   // where ArtGenerator.EceHouse draws the door
+            SpriteRenderer door = PrefabFactory.SpriteChild(a, root, "Door", "ece_door", true, -44);
+            SpriteRenderer frame = PrefabFactory.SpriteChild(a, root, "Frame", "door_frame_glow", false, 1002);
+            SpriteRenderer hand = PrefabFactory.SpriteChild(a, root, "Hand", "icon_knock", false, 1003, new Vector3(1.35f, 0.1f, 0f));
+            hand.transform.localScale = Vector3.one * 1.3f;
+            var rings = new SpriteRenderer[3];
+            for (int i = 0; i < rings.Length; i++) rings[i] = PrefabFactory.SpriteChild(a, root, "Ring " + i, "particle_ring", false, 1002);
+            foreach (SpriteRenderer sr in rings.Concat(new[] { frame, hand })) sr.sortingLayerID = top;   // above the darkness
+
+            var view = root.AddComponent<DoorKnockView>();
+            Set(view, "door", door);
+            Set(view, "frame", frame);
+            Set(view, "hand", hand);
+            Set(view, "rings", rings);
+            Set(view, "words", words);
+            return view;
+        }
+
+        /// <summary>The look and sound of the despair wave.</summary>
+        static void WaveView(GameAssets a, DespairWave wave, Transform player, Camera cam, DespairWhispers whispers)
+        {
+            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = "Despair Wave View";
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            var renderer = quad.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = a.WaveMaterial;
+            renderer.sortingLayerID = top;
+            renderer.sortingOrder = 1002;   // over the circle of view, under the attack warnings
+
+            var inside = new GameObject("In The Smoke");   // not a child of the quad: that one is stretched
+            SpriteRenderer InSmoke(string name, string sprite, int order)
+            {
+                SpriteRenderer sr = PrefabFactory.SpriteChild(a, inside, name, sprite, false, order);
+                sr.sortingLayerID = top;
+                return sr;
+            }
+            var eyes = new SpriteRenderer[16];
+            for (int i = 0; i < eyes.Length; i++) eyes[i] = InSmoke("Eyes " + i, "whisper_eyes", 1003);
+            SpriteRenderer face = InSmoke("Face", "wave_face", 1004);
+
+            AudioSource Source(string clip, bool loop)
+            {
+                var source = quad.AddComponent<AudioSource>();
+                source.clip = a.A(clip);
+                source.loop = loop;
+                source.playOnAwake = false;
+                source.volume = 0f;
+                return source;
+            }
+
+            var view = quad.AddComponent<DespairWaveView>();
+            Set(view, "wave", wave);
+            Set(view, "player", player);
+            Set(view, "targetCamera", cam);
+            Set(view, "face", face);
+            Set(view, "eyes", eyes);
+            Set(view, "stinger", Source("wave_rise", false));
+            Set(view, "roar", Source("wave_roar", true));
+            Set(view, "riseClip", a.A("wave_rise"));
+            Set(view, "hitClip", a.A("wave_hit"));
+            Set(view, "whispers", whispers);
+            Set(view, "voiceLines", SoundGenerator.WaveLines);
+            Set(view, "voiceClips", SoundGenerator.WaveLines.Select((_, i) => a.A(SoundGenerator.WaveLineName(i))).ToArray());
         }
 
         /// <summary>
@@ -682,15 +769,7 @@ namespace Hopeless.EditorTools
             skid.sortingOrder = -90;
             skid.enabled = false;
 
-            // The car: two headlights above the darkness and a light that washes the road white.
-            var carLights = new[]
-            {
-                Glow(a, root.transform, "Car Light L", Vector3.zero, 1f, new Color(1f, 0.97f, 0.85f, 0f), top, 1002),
-                Glow(a, root.transform, "Car Light R", Vector3.zero, 1f, new Color(1f, 0.97f, 0.85f, 0f), top, 1002),
-            };
-            foreach (SpriteRenderer l in carLights) l.enabled = false;
-            Light2D carLight = PrefabFactory.PointLight(root, "Car Light", new Color(1f, 0.96f, 0.85f), 0f, 7f, 1f);
-            carLight.enabled = false;
+            DreamCar car = Car(a, root.transform, top);
 
             float roadEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
             NightmareScene text = def.Nightmare;
@@ -740,8 +819,7 @@ namespace Hopeless.EditorTools
             Set(prologue, "eyesSprite", a.S("whisper_eyes"));
             Set(prologue, "litMaterial", a.SpriteLit);
             Set(prologue, "unlitMaterial", a.SpriteUnlit);
-            Set(prologue, "carLights", carLights);
-            Set(prologue, "carLight", carLight);
+            Set(prologue, "car", car);
             Set(prologue, "bed", bed);
             Set(prologue, "bedSleeping", a.S("bed_sleeping"));
             Set(prologue, "bedEmpty", a.S("bed"));
@@ -767,6 +845,51 @@ namespace Hopeless.EditorTools
             Set(prologue, "scrape", a.A("metal_scrape"));
             Set(prologue, "thud", a.A("body_thud"));
             Set(prologue, "wakeGasp", a.A("wake_gasp"));
+        }
+
+        /// <summary>
+        /// The car that hits Kuzgun, seen from above and driving down the screen. Its origin is the front bumper.
+        /// The glows are above the darkness; the beam is a cone in front of it.
+        /// </summary>
+        static DreamCar Car(GameAssets a, Transform parent, int top)
+        {
+            var root = new GameObject("Dream Car");
+            root.transform.SetParent(parent, false);
+            var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+            body.transform.SetParent(root.transform, false);
+            body.sprite = a.S("dream_car");
+            body.sharedMaterial = a.SpriteLit;
+            body.sortingOrder = -2;    // under Kuzgun and the people it hits, over the road
+            body.transform.localPosition = new Vector3(0f, body.sprite.bounds.extents.y, 0f);
+            float tail = body.sprite.bounds.size.y - 0.1f;
+
+            var white = new Color(1f, 0.97f, 0.85f, 0f);
+            var red = new Color(1f, 0.12f, 0.08f, 0f);
+            var headlights = new[]
+            {
+                Glow(a, root.transform, "Headlight L", new Vector3(-0.6f, 0.1f, 0f), 2.2f, white, top, 1002),
+                Glow(a, root.transform, "Headlight R", new Vector3(0.6f, 0.1f, 0f), 2.2f, white, top, 1002),
+            };
+            var brakeLights = new[]
+            {
+                Glow(a, root.transform, "Brake Light L", new Vector3(-0.62f, tail, 0f), 1.1f, red, top, 1002),
+                Glow(a, root.transform, "Brake Light R", new Vector3(0.62f, tail, 0f), 1.1f, red, top, 1002),
+            };
+            Light2D beam = PrefabFactory.PointLight(root, "Beam", white, 0f, 8f, 1f, new Vector3(0f, 0.3f, 0f));
+            beam.color = new Color(1f, 0.96f, 0.85f);
+            beam.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);   // a spot light shines along its own "up"
+            beam.pointLightInnerAngle = 50f;
+            beam.pointLightOuterAngle = 110f;
+            Light2D bodyLight = PrefabFactory.PointLight(root, "Body Light", new Color(0.85f, 0.88f, 1f), 0f, 3.4f, 1f, new Vector3(0f, 1.8f, 0f));
+
+            var car = root.AddComponent<DreamCar>();
+            Set(car, "body", body);
+            Set(car, "damagedSprite", a.S("dream_car_hit"));
+            Set(car, "headlights", headlights);
+            Set(car, "brakeLights", brakeLights);
+            Set(car, "beam", beam);
+            Set(car, "bodyLight", bodyLight);
+            return car;
         }
 
         /// <summary>A soft unlit glow (lamp or headlight), drawn on the top sorting layer.</summary>
@@ -934,9 +1057,31 @@ namespace Hopeless.EditorTools
             Set(hint, "panel", panel);
         }
 
-        static void Enemy(GameAssets a, Transform parent, EnemySpawn e, PlayerRefs p)
+        /// <summary>A friendly person from the level data: who they are, what they say, where they walk.</summary>
+        static void Person(GameAssets a, Transform parent, NpcSpawn n, PlayerRefs p, SpeechBubble bubble)
         {
-            GameObject go = Spawn(a.Prefabs[e.Type == 'A' ? "Weight" : "Whisper"], WorldOf(e.Cell), parent);
+            var brain = Spawn(a.Prefabs[n.Prefab], WorldOf(n.Cell), parent).GetComponent<NpcBrain>();
+            Set(brain, "displayName", n.Name);
+            Set(brain, "talkPrompt", n.Prompt);
+            Set(brain, "lines", n.Lines);
+            Set(brain, "repeatLine", n.Repeat);
+            Set(brain, "alarmLine", n.Alarm);
+            Set(brain, "hopeGift", n.Gift);
+            Set(brain, "route", n.Route.Select(r => (Vector2)WorldOf(r)).ToArray());
+            Set(brain, "followsAfterTalk", n.Follows);
+            Set(brain, "hasGoal", n.Goal.HasValue);
+            if (n.Goal.HasValue) Set(brain, "goal", (Vector2)WorldOf(n.Goal.Value));
+            Set(brain, "arrivalLine", n.Arrival);
+            Set(brain, "player", p.Transform);
+            Set(brain, "playerHope", p.Hope);
+            Set(brain, "bubble", bubble);
+        }
+
+        static void Enemy(GameAssets a, Transform parent, EnemySpawn e, PlayerRefs p, DespairWhispers whispers)
+        {
+            string prefab = e.Type == 'A' ? "Weight" : e.Type == 'Y' ? "Lie" : "Whisper";
+            GameObject go = Spawn(a.Prefabs[prefab], WorldOf(e.Cell), parent);
+            if (go.TryGetComponent(out LieBrain lie)) Set(lie, "whispers", whispers);
             var brain = go.GetComponent<EnemyBrain>();
             Set(brain, "player", p.Transform);
             Set(brain, "playerHope", p.Hope);

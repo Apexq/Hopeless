@@ -51,8 +51,8 @@ namespace Hopeless.AI.Whisper
 
             brain.Mover.SetDestination(senses.CanSeePlayer ? InterceptPoint() : senses.LastKnownPlayerPosition);
 
-            if (senses.CanSeePlayer && CanGrab())
-                brain.Machine.ChangeState(brain.Latch);
+            if (senses.CanSeePlayer && brain.CanPounce())
+                brain.Machine.ChangeState(brain.Pounce);
         }
 
         /// <summary>
@@ -68,14 +68,6 @@ namespace Hopeless.AI.Whisper
             float lead = brain.Config.interceptTime * Mathf.Clamp01(brain.Perception.DistanceToPlayer / 3f);
             Vector2 ahead = player + Vector2.ClampMagnitude(brain.PlayerMotor.Velocity, 5f) * lead;
             return grid.IsAllowed(grid.WorldToCell(ahead), brain.Mover.Profile) ? ahead : player;
-        }
-
-        bool CanGrab()
-        {
-            if (Time.time < brain.LatchReadyTime) return false;
-            if (brain.PlayerMotor != null && brain.PlayerMotor.IsDashing) return false;
-            if (brain.PlayerHope != null && brain.PlayerHope.IsInvulnerable) return false;
-            return brain.Perception.DistanceToPlayer <= brain.Config.latchRange;
         }
 
         public void Exit() { }

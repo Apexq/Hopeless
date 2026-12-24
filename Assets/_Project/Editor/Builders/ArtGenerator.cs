@@ -101,6 +101,7 @@ namespace Hopeless.EditorTools
             Add("parked_car_white", ParkedCar(Rgb(210, 210, 214), 156));
             Add("candles", Candles());
             Add("ad_apextft", ApexTftAd());
+            Add("poster_apextft", ApexTftPoster());
             Add("shop_window", ShopFront(0));
             Add("shop_door", ShopFront(1));
             Add("shop_dark", ShopFront(2));
@@ -136,6 +137,8 @@ namespace Hopeless.EditorTools
             Add("ece_shadow", Ece(true));
             Add("ece_eyes", EceEyes());
             Add("skid_marks", SkidMarks());
+            Add("dream_car", DreamCar(false));
+            Add("dream_car_hit", DreamCar(true));
             Add("flowers", Flowers());
             Add("cat_1", Cat(1));
 
@@ -148,6 +151,20 @@ namespace Hopeless.EditorTools
                 for (int i = 0; i < 4; i++) Add(prefix + "walk_" + i, Player(PlayerPose.Walk, i, heavy == 1));
             }
             Add("player_dash", Player(PlayerPose.Dash, 0, false));
+            Add("player_attack_0", Player(PlayerPose.Attack, 0, false));
+            Add("player_attack_1", Player(PlayerPose.Attack, 1, false));
+            Add("slash_arc", SlashArc());
+
+            // ---- the people Alihan meets in the night, and a dog ----
+            foreach (var (name, look) in NpcLooks)
+            {
+                for (int i = 0; i < 2; i++) Add($"{name}_idle_{i}", NpcPerson(look, false, i));
+                for (int i = 0; i < 4; i++) Add($"{name}_walk_{i}", NpcPerson(look, true, i));
+            }
+            for (int i = 0; i < 2; i++) Add("dog_idle_" + i, Dog(false, i));
+            for (int i = 0; i < 4; i++) Add("dog_walk_" + i, Dog(true, i));
+            Add("icon_talk", TalkIcon());
+            Add("bakery", Bakery());
             Add("player_hit_0", Player(PlayerPose.Hit, 0, false));
             Add("player_hit_1", Player(PlayerPose.Hit, 1, false));
 
@@ -156,6 +173,8 @@ namespace Hopeless.EditorTools
             Add("whisper_eyes", WhisperEyes());
             for (int i = 0; i < 2; i++) Add("weight_" + i, Weight(i));
             Add("weight_eye", WeightEye());
+            for (int i = 0; i < 2; i++) Add("lie_" + i, Lie(i));
+            Add("lie_eyes", LieEyes());
             Add("dark_thought", DarkThought());
 
             // ---- icons & particles ----
@@ -163,6 +182,13 @@ namespace Hopeless.EditorTools
             Add("icon_exclamation", Glyph(new[] { "..#..", "..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.." }));
             Add("particle_soft", SoftDot());
             Add("ui_circle", UICircle());
+            Add("particle_ring", WarningRing());
+            Add("wave_face", WaveFace());
+            Add("ece_door", EceDoorWood());
+            Add("ece_house_dark", EceHouse(false, roomLit: false));
+            Add("door_frame_glow", DoorFrameGlow());
+            Add("icon_knock", KnockingHand());
+            Add("ui_soft_edge", SoftEdge());
             var white = new PixelPainter(4, 4);
             white.Fill(Color.white);
             Add("ui_white", white);
@@ -178,7 +204,7 @@ namespace Hopeless.EditorTools
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
                 importer.spritePixelsPerUnit = job.name == "ui_circle" ? 64 : PixelsPerUnit;
-                importer.filterMode = job.name.StartsWith("particle") || job.name == "ui_circle" ? FilterMode.Bilinear : FilterMode.Point;
+                importer.filterMode = job.name.StartsWith("particle") || job.name.StartsWith("ui_soft") || job.name == "ui_circle" ? FilterMode.Bilinear : FilterMode.Point;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.alphaIsTransparency = true;
                 importer.mipmapEnabled = false;
@@ -487,6 +513,7 @@ namespace Hopeless.EditorTools
             ['U'] = new[] { "#.#", "#.#", "#.#", "#.#", "###" },
             ['Ü'] = new[] { "#.#", "#.#", "#.#", "#.#", "###" },
             ['V'] = new[] { "#.#", "#.#", "#.#", "#.#", ".#." },
+            ['X'] = new[] { "#.#", "#.#", ".#.", "#.#", "#.#" },
             ['Y'] = new[] { "#.#", "#.#", ".#.", ".#.", ".#." },
             ['Z'] = new[] { "###", "..#", ".#.", "#..", "###" },
             [' '] = new[] { "...", "...", "...", "...", "..." },
@@ -673,7 +700,7 @@ namespace Hopeless.EditorTools
         /// upstairs with the light on ("Işığı açık bıraktım"), the front door with the number 7, a porch lamp,
         /// flowers. open = the door is open: warm light inside, and Ece standing in it, her wrist in a cast.
         /// </summary>
-        static PixelPainter EceHouse(bool open)
+        static PixelPainter EceHouse(bool open, bool roomLit = true)
         {
             var p = new PixelPainter(112, 80, 110);
             Color roof = Rgb(140, 64, 56), roofDark = Rgb(108, 46, 42), wall = Rgb(200, 184, 160), wallDark = Rgb(170, 154, 132),
@@ -690,7 +717,7 @@ namespace Hopeless.EditorTools
             p.Rect(2, 47, 108, 2, wallDark);                      // between the floors
             for (int i = 0; i < 40; i++) p.Set(2 + (int)(p.Rand() * 108), 22 + (int)(p.Rand() * 56), wallDark);
             // upstairs: Ece's room (lit; dark once she has come down to open the door) and a dark window
-            p.Rect(16, 25, 22, 19, frame); p.Rect(18, 27, 18, 15, open ? Rgb(52, 50, 72) : warm);
+            p.Rect(16, 25, 22, 19, frame); p.Rect(18, 27, 18, 15, open || !roomLit ? Rgb(52, 50, 72) : warm);
             p.Rect(18, 27, 5, 15, Rgb(220, 120, 130)); p.Rect(31, 27, 5, 15, Rgb(220, 120, 130));   // pink curtains
             p.Rect(26, 27, 1, 15, frame); p.Rect(18, 34, 18, 1, frame);
             p.Rect(14, 44, 26, 2, frame);
@@ -1161,6 +1188,51 @@ namespace Hopeless.EditorTools
             return p;
         }
 
+        /// <summary>
+        /// The car of the nightmare from above, about 2 x 4 cells, driving down the screen (bonnet at the bottom).
+        /// hit = after the crash: dented bonnet, cracked windscreen, one headlight broken.
+        /// </summary>
+        static PixelPainter DreamCar(bool hit)
+        {
+            const int W = 32, H = 62;
+            var p = new PixelPainter(W, H, 157);
+            Color body = Rgb(176, 184, 200), light = Shade(body, 0.3f), dark = Shade(body, -0.3f), seam = Shade(body, -0.45f),
+                  glass = Rgb(34, 44, 62), shine = Rgb(104, 126, 160), tyre = Rgb(18, 18, 20);
+            foreach (int y in new[] { 9, 42 }) { p.Rect(1, y, 4, 11, tyre); p.Rect(W - 5, y, 4, 11, tyre); }
+
+            // the body, with rounded corners
+            p.Rect(6, 1, 20, 60, body); p.Rect(4, 2, 24, 58, body); p.Rect(3, 4, 26, 54, body);
+            p.Rect(3, 5, 2, 52, light); p.Rect(27, 5, 2, 52, dark);
+            p.Rect(1, 37, 3, 3, dark); p.Rect(28, 37, 3, 3, dark);                      // mirrors
+
+            // boot, rear window, roof, side windows, windscreen
+            p.Rect(5, 9, 22, 1, seam);
+            p.Rect(7, 11, 18, 6, glass); p.Rect(8, 12, 7, 1, shine);
+            p.Rect(6, 17, 20, 17, Shade(body, 0.12f)); p.Rect(7, 18, 18, 1, light);
+            p.Rect(4, 19, 2, 13, glass); p.Rect(26, 19, 2, 13, glass);
+            p.Rect(6, 34, 20, 8, glass); p.Rect(5, 36, 22, 6, glass);
+            p.Rect(17, 35, 6, 4, Rgb(74, 60, 58)); p.Rect(15, 39, 9, 1, Rgb(60, 60, 68)); // the driver and the wheel
+            p.Line(8, 40, 13, 36, shine); p.Line(9, 40, 14, 36, shine);
+
+            // bonnet, grille, bumper, lights
+            p.Rect(8, 43, 1, 13, seam); p.Rect(23, 43, 1, 13, seam); p.Rect(9, 43, 14, 1, light);
+            p.Rect(10, 57, 12, 2, Rgb(26, 26, 32)); p.Rect(6, 59, 20, 2, dark);
+            p.Rect(13, 59, 6, 2, Rgb(230, 230, 225));                                     // number plate
+            p.Rect(4, 55, 5, 4, Rgb(255, 246, 205)); p.Rect(23, 55, 5, 4, Rgb(255, 246, 205));
+            p.Rect(4, 2, 5, 2, Rgb(210, 36, 36)); p.Rect(23, 2, 5, 2, Rgb(210, 36, 36));
+
+            if (hit)
+            {
+                p.Rect(4, 55, 6, 5, Rgb(30, 30, 36));                                     // broken headlight
+                p.Line(5, 53, 12, 49, seam); p.Line(6, 51, 15, 55, seam); p.Line(11, 47, 18, 53, seam);
+                p.Line(6, 52, 13, 48, light); p.Rect(9, 52, 5, 3, dark);
+                Color crack = Rgb(196, 208, 226);
+                p.Line(11, 38, 5, 36, crack); p.Line(11, 38, 8, 41, crack); p.Line(11, 38, 16, 34, crack); p.Line(11, 38, 17, 41, crack);
+            }
+            p.Outline(Outline);
+            return p;
+        }
+
         /// <summary>Three memorial candles in red glass, next to the flowers.</summary>
         static PixelPainter Candles()
         {
@@ -1222,6 +1294,24 @@ namespace Hopeless.EditorTools
             p.Rect(25, 23, 22, 2, Rgb(120, 124, 140));
             p.Rect(48, 22, 1, 4, Rgb(30, 30, 40));
             p.Rect(1, 1, 62, 1, Rgb(90, 90, 104));                                            // a lamp strip lighting it
+            return p;
+        }
+
+        /// <summary>
+        /// A small framed ApexTFT poster for the walls at home (2 x 1 cells): the same dark gradient and apex logo
+        /// as the metro billboard, the name in the small font ("APEX" white, "TFT" gold).
+        /// </summary>
+        static PixelPainter ApexTftPoster()
+        {
+            var p = new PixelPainter(32, 16, 152);
+            p.Rect(1, 0, 30, 16, Rgb(30, 28, 34));
+            for (int x = 2; x < 30; x++) p.Rect(x, 1, 1, 14, Color.Lerp(Rgb(14, 20, 46), Rgb(70, 30, 96), (x - 2) / 27f));
+            Color gold = Rgb(244, 192, 64);
+            p.Line(12, 7, 16, 2, gold); p.Line(16, 2, 20, 7, gold); p.Rect(12, 7, 9, 1, gold);   // the apex logo
+            p.Line(14, 7, 16, 5, Rgb(120, 220, 230)); p.Line(16, 5, 18, 7, Rgb(120, 220, 230));
+            Write(p, "APEX", 3, 9, Color.white);
+            Write(p, "TFT", 19, 9, gold);
+            p.Set(3, 1, Rgb(200, 200, 210)); p.Set(28, 1, Rgb(200, 200, 210));              // pins
             return p;
         }
 
@@ -1727,7 +1817,7 @@ namespace Hopeless.EditorTools
 
         // ================= player =================
 
-        enum PlayerPose { Idle, Walk, Dash, Hit }
+        enum PlayerPose { Idle, Walk, Dash, Hit, Attack }
 
         static PixelPainter Player(PlayerPose pose, int frame, bool heavy)
         {
@@ -1738,7 +1828,7 @@ namespace Hopeless.EditorTools
             int bob = pose == PlayerPose.Idle && frame == 1 ? 1 : 0;
             if (pose == PlayerPose.Walk && (frame == 1 || frame == 3)) bob = 1;
             int head = heavy ? 1 : 0;   // heavy: head hangs lower
-            int lean = pose == PlayerPose.Dash ? 1 : 0;
+            int lean = pose == PlayerPose.Dash || pose == PlayerPose.Attack ? 1 : 0;
 
             // legs
             int leftLeg = 0, rightLeg = 0;
@@ -1753,7 +1843,15 @@ namespace Hopeless.EditorTools
             // arms (swing while walking)
             int swing = pose == PlayerPose.Walk ? (frame == 0 ? 1 : frame == 2 ? -1 : 0) : 0;
             p.Rect(4 + lean, 8 + bob + head + swing, 1, 4, hoodieDark);
-            p.Rect(12 + lean, 8 + bob + head - swing, 1, 4, hoodieDark);
+            if (pose == PlayerPose.Attack)
+            {
+                // the front arm stretched out, holding the lamp made from Kuzgun's headlight: up, then swung down
+                int hand = frame == 0 ? 6 : 10;
+                p.Line(12, 9, 13, hand, hoodieDark);
+                p.Rect(13, hand - 1, 2, 3, Rgb(90, 90, 100));
+                p.Rect(14, hand - 1, 1, 3, Rgb(255, 236, 150));
+            }
+            else p.Rect(12 + lean, 8 + bob + head - swing, 1, 4, hoodieDark);
             // scarf - the little yellow spot of hope
             p.Rect(5 + lean, 7 + bob + head, 7, 1, scarf);
             p.Set(10 + lean, 8 + bob + head, scarf);
@@ -1781,6 +1879,142 @@ namespace Hopeless.EditorTools
             return p;
         }
 
+        /// <summary>The swing of the lamp: a crescent of light opening to the right, thin at both ends (3 x 3 cells).</summary>
+        static PixelPainter SlashArc()
+        {
+            var p = new PixelPainter(48, 48, 33);
+            for (int y = 0; y < 48; y++)
+            for (int x = 0; x < 48; x++)
+            {
+                float dx = x + 0.5f - 24f, dy = y + 0.5f - 24f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                float angle = Mathf.Abs(Mathf.Atan2(dy, dx)) * Mathf.Rad2Deg;
+                if (angle > 65f) continue;
+                float thickness = 9f * (1f - angle / 65f);       // widest in the middle
+                float fromEdge = 23f - r;                         // 0 on the outer edge
+                if (fromEdge < 0f || fromEdge > thickness) continue;
+                float t = fromEdge / Mathf.Max(0.5f, thickness);
+                Color c = Color.Lerp(Rgb(255, 250, 220), Rgb(255, 176, 60), t);
+                c.a = 1f - t * 0.75f;
+                p.Set(x, y, c);
+            }
+            return p;
+        }
+
+        // ================= people of the night =================
+
+        /// <summary>Colours and details of one person. The body is the same for everybody, like Alihan's.</summary>
+        class NpcLook
+        {
+            public Color Skin = Rgb(226, 186, 154), Hair, Top, TopDark, Legs = Rgb(50, 48, 60), Shoes = Rgb(30, 28, 34);
+            public Color? Hat;          // a cap or a baker's hat
+            public bool TallHat, LongHair, Moustache, Glasses, Apron, Skirt, Vest;
+        }
+
+        static readonly (string name, NpcLook look)[] NpcLooks =
+        {
+            ("npc_nermin", new NpcLook { Hair = Rgb(196, 194, 200), Top = Rgb(134, 84, 132), TopDark = Rgb(102, 60, 102), Legs = Rgb(96, 84, 110), LongHair = true, Glasses = true, Skirt = true }),
+            ("npc_salih", new NpcLook { Hair = Rgb(150, 148, 152), Top = Rgb(52, 70, 116), TopDark = Rgb(36, 50, 86), Legs = Rgb(36, 40, 60), Hat = Rgb(36, 50, 86), Moustache = true }),
+            ("npc_elif", new NpcLook { Hair = Rgb(94, 54, 40), Top = Rgb(56, 124, 104), TopDark = Rgb(38, 92, 78), Legs = Rgb(44, 44, 58), LongHair = true, Glasses = true }),
+            ("npc_gul", new NpcLook { Hair = Rgb(48, 38, 40), Top = Rgb(70, 92, 130), TopDark = Rgb(50, 68, 98), Hat = Rgb(220, 90, 90), LongHair = true, Vest = true }),
+            ("npc_deniz", new NpcLook { Hair = Rgb(70, 48, 38), Top = Rgb(206, 70, 64), TopDark = Rgb(156, 48, 46), Legs = Rgb(60, 80, 120), Hat = Rgb(72, 132, 200) }),
+            ("npc_kemal", new NpcLook { Hair = Rgb(120, 116, 118), Top = Rgb(150, 112, 92), TopDark = Rgb(118, 86, 70), Hat = Rgb(196, 190, 178), TallHat = true, Moustache = true, Apron = true }),
+        };
+
+        static PixelPainter NpcPerson(NpcLook look, bool walking, int frame)
+        {
+            var p = new PixelPainter(16, 16, 70 + frame);
+            int bob = walking ? frame % 2 : frame;
+            int left = walking ? (frame == 0 ? -1 : frame == 2 ? 1 : 0) : 0;
+
+            // legs, or a long skirt with the shoes under it
+            foreach (var (x, step) in new[] { (6, left), (9, -left) })
+            {
+                p.Rect(x, 12 + step, 2, 3, look.Legs);
+                p.Rect(x, 15 + step, 2, 1, look.Shoes);
+            }
+            if (look.Skirt) p.Rect(5, 11, 7, 4, look.Legs);
+
+            // body and arms
+            p.Rect(5, 7 + bob, 7, 6, look.Top);
+            p.Rect(5, 11 + bob, 7, 1, look.TopDark);
+            p.Rect(4, 8 + bob - left, 1, 4, look.TopDark);
+            p.Rect(12, 8 + bob + left, 1, 4, look.TopDark);
+            if (look.Vest) { p.Rect(5, 7 + bob, 2, 5, Rgb(240, 132, 40)); p.Rect(10, 7 + bob, 2, 5, Rgb(240, 132, 40)); p.Rect(5, 9 + bob, 7, 1, Rgb(236, 236, 200)); }
+            if (look.Apron) p.Rect(6, 8 + bob, 5, 5, Rgb(196, 190, 178));
+
+            // head
+            int y = 4 + bob;
+            if (look.LongHair) p.Rect(5, y - 2, 7, 6, look.Hair);
+            p.Circle(8.5f, y, 3.2f, look.Skin);
+            p.Rect(5, y - 3, 7, 2, look.Hair);
+            p.Set(5, y - 1, look.Hair); p.Set(11, y - 1, look.Hair);
+            if (look.Hat.HasValue)
+            {
+                p.Rect(5, y - 3, 7, 2, look.Hat.Value);
+                if (look.TallHat) p.Rect(5, y - 4, 7, 2, look.Hat.Value);
+                else p.Rect(5, y - 2, 8, 1, Shade(look.Hat.Value, -0.12f));     // the peak
+            }
+            Color dark = Rgb(40, 30, 30);
+            p.Set(7, y, dark); p.Set(10, y, dark);
+            if (look.Glasses) { p.Set(6, y, Rgb(210, 220, 236)); p.Set(8, y, Rgb(120, 120, 130)); p.Set(9, y, Rgb(120, 120, 130)); p.Set(11, y, Rgb(210, 220, 236)); }
+            if (look.Moustache) p.Rect(7, y + 1, 4, 1, look.Hair);
+
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>Karabaş: a sandy sheepdog with a black face, seen from the side.</summary>
+        static PixelPainter Dog(bool walking, int frame)
+        {
+            var p = new PixelPainter(16, 16, 80 + frame);
+            Color fur = Rgb(206, 172, 122), shade = Rgb(168, 134, 90), black = Rgb(44, 38, 40);
+            int bob = walking ? frame % 2 : 0;
+            int step = walking ? (frame == 0 ? 1 : frame == 2 ? -1 : 0) : 0;
+            p.Rect(3 + step, 11, 2, 4, shade); p.Rect(9 - step, 11, 2, 4, shade);              // far legs
+            p.Rect(4 - step, 11, 2, 4, fur); p.Rect(10 + step, 11, 2, 4, fur);                 // near legs
+            p.Rect(3, 7 + bob, 9, 5, fur); p.Rect(3, 11 + bob, 9, 1, shade);                   // body
+            int wag = frame % 2;
+            p.Line(3, 7 + bob, 1, 5 + bob - wag, fur); p.Set(1 + wag, 4 + bob, fur);           // tail
+            p.Rect(10, 3 + bob, 4, 5, fur); p.Rect(12, 5 + bob, 3, 3, black);                  // head, black muzzle
+            p.Rect(10, 2 + bob, 2, 3, black);                                                  // ear
+            p.Set(12, 4 + bob, black);                                                         // eye
+            p.Rect(10, 8 + bob, 3, 1, Rgb(200, 50, 50));                                       // collar
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>A little speech bubble with three dots: this person has something to say.</summary>
+        static PixelPainter TalkIcon()
+        {
+            var p = new PixelPainter(12, 10, 85);
+            p.Rect(1, 1, 10, 6, Rgb(246, 240, 226)); p.Rect(4, 7, 2, 1, Rgb(246, 240, 226)); p.Set(4, 8, Rgb(246, 240, 226));
+            foreach (int x in new[] { 3, 5, 8 }) p.Rect(x, 3, 1, 2, Rgb(60, 50, 60));
+            p.Outline(Outline);
+            return p;
+        }
+
+        /// <summary>The bakery on Ece's street (3 x 2 cells on the wall): a sign and a window full of warm bread.</summary>
+        static PixelPainter Bakery()
+        {
+            var p = new PixelPainter(48, 32, 86);
+            p.Fill(Rgb(96, 58, 44));
+            p.Rect(2, 1, 44, 9, Rgb(150, 44, 40));
+            p.Rect(2, 9, 44, 1, Rgb(110, 30, 30));
+            Write(p, "FIRIN", 14, 3, Rgb(255, 226, 160));
+            p.Rect(3, 12, 28, 16, Rgb(255, 204, 120));                                         // the lit window
+            p.Rect(3, 12, 28, 3, Rgb(255, 226, 160));
+            p.Rect(3, 19, 28, 1, Rgb(140, 90, 50)); p.Rect(3, 26, 28, 2, Rgb(140, 90, 50));    // shelves
+            for (int i = 0; i < 4; i++)
+            {
+                p.Ellipse(7 + i * 7, 17.5f, 2.8f, 1.6f, Rgb(196, 122, 56));                    // loaves
+                p.Circle(7 + i * 7, 23f, 2.6f, Rgb(186, 108, 48)); p.Circle(7 + i * 7, 23f, 1f, Rgb(255, 204, 120));   // simit
+            }
+            p.Rect(34, 12, 11, 20, Rgb(120, 74, 48)); p.Rect(36, 14, 7, 8, Rgb(255, 204, 120)); // the door
+            p.Rect(43, 23, 1, 2, Rgb(240, 200, 90));
+            return p;
+        }
+
         // ================= enemies =================
 
         static PixelPainter Whisper(int frame)
@@ -1799,6 +2033,35 @@ namespace Hopeless.EditorTools
             }
             p.Set(4, 3 + frame % 2, rim);
             p.Set(12, 4 - frame % 2, rim);
+            return p;
+        }
+
+        /// <summary>The Lie without its costume: claws of shadow around a cracked phone with teeth on the screen.</summary>
+        static PixelPainter Lie(int frame)
+        {
+            var p = new PixelPainter(16, 16, 47 + frame);
+            Color core = Rgb(30, 12, 22, 240), rim = Rgb(112, 34, 58, 230);
+            p.Ellipse(8, 8.5f, 6.4f, 5.4f, rim);
+            p.Ellipse(8, 8.5f, 5.4f, 4.5f, core);
+            foreach (int side in new[] { -1, 1 })                                  // two claws on each side, moving
+            {
+                int x = side < 0 ? 2 : 13, reach = frame == 0 ? 0 : 1;
+                p.Line(8 + side * 4, 7, x, 4 + reach, rim); p.Set(x, 3 + reach, core);
+                p.Line(8 + side * 4, 11, x, 13 - reach, rim); p.Set(x, 14 - reach, core);
+            }
+            p.Rect(5, 3, 7, 11, Rgb(36, 36, 44));                                   // the phone
+            p.Rect(6, 4, 5, 9, Rgb(150, 24, 40));                                   // the screen, red now
+            p.Rect(6, 9, 5, 3, Rgb(24, 6, 12));                                     // a mouth with teeth
+            for (int x = 6; x < 11; x += 2) { p.Set(x, 9, Rgb(250, 236, 230)); p.Set(x, 11 - (frame == 0 ? 0 : 1), Rgb(250, 236, 230)); }
+            p.Line(10, 4, 8, 7, Rgb(230, 120, 120));                                // the crack
+            return p;
+        }
+
+        static PixelPainter LieEyes()
+        {
+            var p = new PixelPainter(16, 16, 49);
+            p.Rect(6, 6, 2, 1, Color.white); p.Set(6, 5, Color.white);              // slanted
+            p.Rect(9, 6, 2, 1, Color.white); p.Set(10, 5, Color.white);
             return p;
         }
 
@@ -1853,6 +2116,102 @@ namespace Hopeless.EditorTools
             for (int x = 0; x < rows[y].Length; x++)
                 if (rows[y][x] == '#') p.Set(x + 1, y + 1, Color.white);
             p.Outline(Rgb(20, 16, 26));
+            return p;
+        }
+
+        /// <summary>The face in the despair wave: a stretched skull of smoke, hollow eyes with a red spark, a torn-open mouth.</summary>
+        static PixelPainter WaveFace()
+        {
+            var p = new PixelPainter(48, 60, 84);
+            Color bone = Rgb(150, 138, 150), shade = Rgb(92, 78, 98), hollow = Rgb(8, 2, 10), spark = Rgb(255, 50, 50);
+            p.Ellipse(24, 21, 18, 19, shade); p.Ellipse(24, 20, 16.5f, 17.5f, bone);        // the skull
+            p.Ellipse(24, 42, 12.5f, 17, shade); p.Ellipse(24, 41, 11, 16, bone);           // the jaw, hanging far too low
+            p.Ellipse(16, 21, 5.5f, 7, hollow); p.Ellipse(32, 21, 5.5f, 7, hollow);         // eyes
+            p.Rect(15, 21, 2, 3, spark); p.Rect(31, 21, 2, 3, spark);
+            p.Line(10, 11, 20, 15, hollow); p.Line(38, 11, 28, 15, hollow);                 // brows
+            p.Line(10, 12, 20, 16, hollow); p.Line(38, 12, 28, 16, hollow);
+            p.Rect(22, 29, 1, 3, hollow); p.Rect(25, 29, 1, 3, hollow);                     // nose
+            p.Ellipse(24, 45, 7.5f, 11.5f, hollow);                                         // the scream
+            for (int x = 19; x <= 29; x += 3) { p.Rect(x, 35, 1, 4, bone); p.Rect(x, 52, 1, 3, bone); }
+            foreach (int x in new[] { 12, 16, 31, 36 }) p.Rect(x, 28, 1, 6 + (int)(p.Rand() * 9), hollow);   // black tears
+            // torn into the smoke: holes and streaks at the rim
+            for (int i = 0; i < 260; i++)
+            {
+                int x = (int)(p.Rand() * 48), y = (int)(p.Rand() * 60);
+                float rim = Mathf.Abs(x - 24) / 18f + Mathf.Abs(y - 28) / 40f;
+                if (rim > 0.75f && p.Inside(x, y) && p.Get(x, y).a > 0) p.Set(x, y, new Color(0.03f, 0f, 0.05f, 0.9f));
+            }
+            return p;
+        }
+
+        /// <summary>The wood of Ece's door alone, exactly as EceHouse draws it.</summary>
+        static PixelPainter EceDoorWood()
+        {
+            var p = new PixelPainter(16, 28, 86);
+            Color wood = Rgb(110, 70, 48), dark = Rgb(84, 52, 36);
+            p.Rect(0, 0, 16, 28, wood);
+            p.Rect(2, 3, 5, 9, dark); p.Rect(9, 3, 5, 9, dark);
+            p.Rect(2, 15, 5, 10, dark); p.Rect(9, 15, 5, 10, dark);
+            p.Rect(12, 13, 2, 2, Rgb(220, 190, 90));
+            return p;
+        }
+
+        /// <summary>A golden light around the door frame: "this is it".</summary>
+        static PixelPainter DoorFrameGlow()
+        {
+            const int W = 36, H = 48;
+            var p = new PixelPainter(W, H, 87);
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                // the distance to the frame, a rectangle 20 x 32 in the middle
+                float dx = Mathf.Abs(x + 0.5f - W * 0.5f) - 10f, dy = Mathf.Abs(y + 0.5f - H * 0.5f) - 16f;
+                float outside = new Vector2(Mathf.Max(dx, 0f), Mathf.Max(dy, 0f)).magnitude + Mathf.Min(Mathf.Max(dx, dy), 0f);
+                float a = outside < 0f ? (outside > -2f ? 1f : 0f) : Mathf.Pow(Mathf.Clamp01(1f - outside / 8f), 2f) * 0.8f;
+                p.Set(x, y, new Color(1f, 1f, 1f, a));
+            }
+            return p;
+        }
+
+        /// <summary>A fist, knocking to the left, with two little knock marks.</summary>
+        static PixelPainter KnockingHand()
+        {
+            var p = new PixelPainter(18, 16, 88);
+            Color skin = Rgb(240, 200, 168), line = Rgb(170, 116, 92), sleeve = Rgb(70, 104, 134);
+            p.Rect(4, 4, 8, 8, skin); p.Rect(5, 3, 6, 10, skin);
+            for (int y = 5; y <= 9; y += 2) p.Rect(4, y, 4, 1, line);      // fingers
+            p.Rect(7, 10, 4, 2, Shade(skin, 0.15f));                       // thumb
+            p.Rect(12, 5, 5, 6, sleeve); p.Rect(12, 5, 1, 6, Shade(sleeve, 0.3f));
+            p.Outline(Rgb(30, 18, 16));
+            p.Line(0, 2, 2, 4, Color.white); p.Line(0, 13, 2, 11, Color.white);
+            return p;
+        }
+
+        /// <summary>The ring that closes in on an enemy just before it strikes (AttackWarning).</summary>
+        static PixelPainter WarningRing()
+        {
+            var p = new PixelPainter(64, 64, 82);
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(32, 32));
+                float line = Mathf.Clamp01(3f - Mathf.Abs(d - 28f));
+                p.Set(x, y, new Color(1, 1, 1, Mathf.Max(line, d < 28f ? 0.12f : 0f)));
+            }
+            return p;
+        }
+
+        /// <summary>Clear in the middle, solid towards the borders: tinted, it is a "danger" frame for the whole screen.</summary>
+        static PixelPainter SoftEdge()
+        {
+            var p = new PixelPainter(96, 54, 83);
+            for (int y = 0; y < 54; y++)
+            for (int x = 0; x < 96; x++)
+            {
+                float border = Mathf.Min(Mathf.Min(x, 95 - x), Mathf.Min(y, 53 - y));
+                float a = Mathf.Clamp01(1f - border / 12f);
+                p.Set(x, y, new Color(1, 1, 1, a * a));
+            }
             return p;
         }
 

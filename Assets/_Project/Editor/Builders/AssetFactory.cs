@@ -1,3 +1,5 @@
+using Hopeless.AI.Lie;
+using Hopeless.AI.Npc;
 using Hopeless.AI.Weight;
 using Hopeless.AI.Whisper;
 using Hopeless.Hope;
@@ -45,6 +47,8 @@ namespace Hopeless.EditorTools
 
             var vision = new Material(AssetDatabase.LoadAssetAtPath<Shader>(EditorUtil.Root + "/Shaders/DespairVision.shader"));
             a.VisionMaterial = EditorUtil.SaveAsset(vision, Gen + "/Materials/DespairVision.mat");
+            var waveMaterial = new Material(AssetDatabase.LoadAssetAtPath<Shader>(EditorUtil.Root + "/Shaders/DespairWave.shader"));
+            a.WaveMaterial = EditorUtil.SaveAsset(waveMaterial, Gen + "/Materials/DespairWave.mat");
 
             // Plain white, unlit: the AI view tints each line with its vertex colour.
             var debugLine = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
@@ -65,6 +69,7 @@ namespace Hopeless.EditorTools
                 c.awarenessGainPerSecond = 2.6f; c.awarenessDecayPerSecond = 0.3f;
                 c.memoryDuration = 5f; c.investigateLookTime = 2.5f;
                 c.fleeSpeed = 4f; c.fleeDuration = 2f; c.fleeDistance = 6f;
+                c.maxHealth = 3; c.staggerTime = 0.35f; c.hopeDrop = 6f;
             });
 
             a.WeightConfig = LoadOrCreate<WeightConfig>(Data + "/WeightConfig.asset", c =>
@@ -75,6 +80,42 @@ namespace Hopeless.EditorTools
                 c.awarenessGainPerSecond = 1.6f; c.hearingMultiplier = 0.8f; c.memoryDuration = 6f;
                 c.wanderRadius = 3f; c.waypointWaitTime = 2f;
                 c.fleeSpeed = 3.2f; c.fleeDuration = 4f; c.fleeDistance = 8f;
+                c.maxHealth = 5; c.fleeAtHealth = 2; c.staggerTime = 0.3f; c.hopeDrop = 12f;
+            });
+
+            a.LieConfig = LoadOrCreate<LieConfig>(Data + "/LieConfig.asset", c =>
+            {
+                c.patrolSpeed = 1.5f; c.chaseSpeed = 3f; c.acceleration = 22f; c.fleeSpeed = 4.8f;
+                c.pathProfile = new PathProfile { avoidLight = true };
+                // the ambush: all around it, only this close, and his light does not matter
+                c.viewDistance = 2.6f; c.viewAngle = 360f; c.lightVisibilityFactor = 0f; c.closeSenseRadius = 1f;
+                c.maxHealth = 4; c.staggerTime = 0.4f; c.hopeDrop = 15f;
+            });
+
+            // The friendly people. All of them keep away from pits and may walk through lamp light.
+            var people = new PathProfile { avoidPits = true };
+            a.CivilianConfig = LoadOrCreate<NpcConfig>(Data + "/NpcCivilianConfig.asset", c =>
+            {
+                c.patrolSpeed = 1.3f; c.chaseSpeed = 3.4f; c.pathProfile = people;
+                c.dangerRadius = 2.6f; c.fearful = true; c.hideDistance = 4f;
+            });
+            a.ChildConfig = LoadOrCreate<NpcConfig>(Data + "/NpcChildConfig.asset", c =>
+            {
+                c.patrolSpeed = 2.6f; c.chaseSpeed = 4.4f; c.acceleration = 20f; c.pathProfile = people;
+                c.dangerRadius = 3.2f; c.fearful = true; c.hideDistance = 3.5f; c.calmDownTime = 1.2f; c.followDistance = 1.2f;
+            });
+            a.GuardConfig = LoadOrCreate<NpcConfig>(Data + "/NpcGuardConfig.asset", c =>
+            {
+                c.patrolSpeed = 1.4f; c.chaseSpeed = 3.6f; c.pathProfile = people;
+                c.dangerRadius = 6f; c.fearful = false; c.protects = true; c.careRadius = 9f; c.leash = 9f;
+                c.attackRange = 1.5f; c.windupTime = 0.4f; c.attackCooldown = 1.3f; c.attackDamage = 1; c.attackKnockback = 7f;
+            });
+            a.DogConfig = LoadOrCreate<NpcConfig>(Data + "/NpcDogConfig.asset", c =>
+            {
+                c.patrolSpeed = 2.8f; c.chaseSpeed = 5f; c.acceleration = 24f; c.pathProfile = people;
+                c.dangerRadius = 4.5f; c.fearful = false; c.protects = true; c.careRadius = 7f; c.leash = 5f;
+                c.seesThroughDisguise = true;
+                c.attackRange = 1f; c.windupTime = 0.25f; c.attackCooldown = 2f; c.attackDamage = 1; c.attackKnockback = 8f; c.followDistance = 1.5f;
             });
         }
 
@@ -152,6 +193,8 @@ namespace Hopeless.EditorTools
             AnimationClip dash = Clip(a, folder, "Player_Dash", 10f, true, "player_dash");
             AnimationClip hit = Clip(a, folder, "Player_Hit", 10f, false, "player_hit_0", "player_hit_1", "player_hit_0");
 
+            AnimationClip attack = Clip(a, folder, "Player_Attack", 14f, false, "player_attack_0", "player_attack_1", "player_attack_1");
+
             string path = folder + "/Player.controller";
             if (AssetDatabase.LoadAssetAtPath<Object>(path) != null) AssetDatabase.DeleteAsset(path);
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
@@ -159,6 +202,7 @@ namespace Hopeless.EditorTools
             controller.AddParameter("Dashing", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Heavy", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
@@ -189,6 +233,18 @@ namespace Hopeless.EditorTools
             hitBack.hasExitTime = true;
             hitBack.exitTime = 1f;
             hitBack.duration = 0.05f;
+
+            // The lamp swing: can start from any state and restart itself, then back to walking.
+            AnimatorState attackState = sm.AddState("Attack");
+            attackState.motion = attack;
+            AnimatorStateTransition toAttack = sm.AddAnyStateTransition(attackState);
+            toAttack.AddCondition(AnimatorConditionMode.If, 0, "Attack");
+            toAttack.duration = 0f;
+            toAttack.canTransitionToSelf = true;
+            AnimatorStateTransition attackBack = attackState.AddTransition(locomotion);
+            attackBack.hasExitTime = true;
+            attackBack.exitTime = 1f;
+            attackBack.duration = 0.05f;
 
             a.PlayerAnimator = controller;
         }

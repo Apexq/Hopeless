@@ -23,6 +23,8 @@ namespace Hopeless.Player
             (IsHeavy ? heavySpeedMultiplier : 1f) * (IsHeld ? heldSpeedMultiplier : 1f);
 
         public event Action<bool> OnHeavyChanged;
+        /// <summary>The first whisper grabbed him (true) / the last one let go (false).</summary>
+        public event Action<bool> OnHeldChanged;
 
         bool wasHeavy;
 
@@ -31,8 +33,18 @@ namespace Hopeless.Player
             heavyUntil = Mathf.Max(heavyUntil, Time.time + seconds);
         }
 
-        public void AddHolder() => holders++;
-        public void RemoveHolder() => holders = Mathf.Max(0, holders - 1);
+        public void AddHolder()
+        {
+            holders++;
+            if (holders == 1) OnHeldChanged?.Invoke(true);
+        }
+
+        public void RemoveHolder()
+        {
+            if (holders == 0) return;
+            holders--;
+            if (holders == 0) OnHeldChanged?.Invoke(false);
+        }
 
         void Update()
         {

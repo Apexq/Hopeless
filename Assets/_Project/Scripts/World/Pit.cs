@@ -1,3 +1,4 @@
+using Hopeless.Pathfinding;
 using Hopeless.Player;
 using UnityEngine;
 
@@ -12,6 +13,9 @@ namespace Hopeless.World
     {
         [Tooltip("How close to the pit centre the player's feet must be to fall (half a tile = 0.5).")]
         [SerializeField] float fallRadius = 0.38f;
+
+        // After PathGrid.Start (execution order -50) has built the final grid.
+        void Start() { if (PathGrid.Instance != null) PathGrid.Instance.MarkPit(transform.position); }
 
         void OnTriggerEnter2D(Collider2D other)
         {

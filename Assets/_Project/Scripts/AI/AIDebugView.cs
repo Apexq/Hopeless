@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hopeless.AI.Npc;
 using Hopeless.Core;
 using Hopeless.Player;
 using UnityEngine;
@@ -13,7 +14,10 @@ namespace Hopeless.AI
     ///  - the remaining A* path and where it is going, the patrol route,
     ///  - last known player position, every noise as an expanding ring,
     ///  - a label with the state name and an awareness bar.
-    /// Colour = state: green patrol, yellow investigate, red hunting, blue fleeing.
+    ///  - its health,
+    ///  - for the friendly NPCs (turquoise): name, state, how far they notice shadows, their A* path, and a line
+    ///    to the shadow they have seen.
+    /// Colour = state: green patrol, yellow investigate, red hunting, blue fleeing, white staggered.
     /// It only reads the AI; it never changes it. Drawn above the darkness so it always shows.
     /// </summary>
     public class AIDebugView : MonoBehaviour
@@ -22,6 +26,7 @@ namespace Hopeless.AI
         static readonly Color Investigate = new Color(1f, 0.85f, 0.2f);
         static readonly Color Hunting = new Color(1f, 0.25f, 0.25f);
         static readonly Color Fleeing = new Color(0.4f, 0.7f, 1f);
+        static readonly Color Friend = new Color(0.35f, 0.95f, 0.9f);
         static readonly Color Blocked = new Color(0.6f, 0.6f, 0.6f, 0.6f);
 
         [SerializeField] PlayerInputReader input;
@@ -48,6 +53,13 @@ namespace Hopeless.AI
             public Image Bar;
         }
 
+        class NpcView
+        {
+            public NpcBrain Brain;
+            public LineRenderer Danger, Threat, Path;
+            public Text Label;
+        }
+
         class Ring
         {
             public LineRenderer Line;
@@ -57,6 +69,7 @@ namespace Hopeless.AI
 
         const float RingLifetime = 0.7f;
         readonly List<EnemyView> views = new List<EnemyView>();
+        readonly List<NpcView> npcViews = new List<NpcView>();
         readonly List<Ring> rings = new List<Ring>();
         readonly List<Vector3> points = new List<Vector3>();
         int sortingLayer;
@@ -66,6 +79,8 @@ namespace Hopeless.AI
             sortingLayer = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
             foreach (EnemyBrain brain in FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
                 views.Add(CreateView(brain));
+            foreach (NpcBrain npc in FindObjectsByType<NpcBrain>(FindObjectsSortMode.None))
+                npcViews.Add(CreateNpcView(npc));
             for (int i = 0; i < 10; i++)
                 rings.Add(new Ring { Line = NewLine("Noise Ring", 0.04f, true), Age = RingLifetime });
             SetVisible(visible);
@@ -100,6 +115,11 @@ namespace Hopeless.AI
                 foreach (LineRenderer line in new[] { v.Cone, v.Close, v.Sight, v.Path, v.Route, v.LastSeen }) line.enabled = show;
                 v.Label.gameObject.SetActive(show);
             }
+            foreach (NpcView v in npcViews)
+            {
+                v.Danger.enabled = v.Threat.enabled = v.Path.enabled = show;
+                v.Label.gameObject.SetActive(show);
+            }
             foreach (Ring r in rings) r.Line.enabled = show && r.Age < RingLifetime;
         }
 
@@ -124,6 +144,7 @@ namespace Hopeless.AI
                 foreach (LineRenderer line in new[] { v.Cone, v.Close, v.Sight, v.Path, v.Route, v.LastSeen }) line.enabled = alive;
                 if (alive) Draw(v);
             }
+            foreach (NpcView v in npcViews) Draw(v);
             DrawRings();
         }
 
@@ -181,15 +202,45 @@ namespace Hopeless.AI
             Circle(v.LastSeen, senses.LastKnownPlayerPosition, 0.3f, 4, Investigate);
 
             // Label above the enemy.
-            Vector2 screen = targetCamera.WorldToScreenPoint(brain.Position + new Vector2(0f, 1.05f));
-            Canvas canvas = labelRoot.GetComponentInParent<Canvas>().rootCanvas;
-            Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(labelRoot, screen, uiCamera, out Vector2 local);
-            ((RectTransform)v.Label.transform).anchoredPosition = local;
-            v.Label.text = brain.CurrentStateName + (senses.CanSeePlayer ? "  (görüyor)" : "");
+            PlaceLabel(v.Label, brain.Position + new Vector2(0f, 1.05f));
+            v.Label.text = $"{brain.CurrentStateName}  {brain.Health.Current}/{brain.Health.Max}" + (senses.CanSeePlayer ? "  (görüyor)" : "");
             v.Label.color = c;
             v.Bar.fillAmount = senses.Awareness;
             v.Bar.color = Color.Lerp(Investigate, Hunting, senses.Awareness);
+        }
+
+        void Draw(NpcView v)
+        {
+            NpcBrain npc = v.Brain;
+            Circle(v.Danger, npc.Position, npc.Config.dangerRadius, 28, Friend * new Color(1, 1, 1, 0.35f));
+
+            v.Threat.enabled = npc.Senses.Threat != null;
+            if (v.Threat.enabled)
+            {
+                points.Clear();
+                points.Add(npc.Position);
+                points.Add(npc.Senses.Threat.Position);
+                SetPoints(v.Threat, npc.IsProtecting ? Hunting : Fleeing);
+            }
+
+            points.Clear();
+            points.Add(npc.Position);
+            IReadOnlyList<Vector2Int> path = npc.Mover.Path;
+            for (int i = npc.Mover.PathIndex; i < path.Count; i++) points.Add(npc.Mover.CellToWorld(path[i]));
+            SetPoints(v.Path, Friend);
+
+            PlaceLabel(v.Label, npc.Position + new Vector2(0f, 1.05f));
+            v.Label.text = $"{npc.DisplayName}: {npc.CurrentStateName}";
+        }
+
+        /// <summary>Puts a UI label over a point in the world.</summary>
+        void PlaceLabel(Text label, Vector2 world)
+        {
+            Vector2 screen = targetCamera.WorldToScreenPoint(world);
+            Canvas canvas = labelRoot.GetComponentInParent<Canvas>().rootCanvas;
+            Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(labelRoot, screen, uiCamera, out Vector2 local);
+            ((RectTransform)label.transform).anchoredPosition = local;
         }
 
         void DrawRings()
@@ -208,6 +259,7 @@ namespace Hopeless.AI
 
         static Color StateColor(EnemyBrain brain)
         {
+            if (brain.IsStaggered || brain.IsDefeated) return Color.white;
             if (brain.IsFleeing) return Fleeing;
             if (brain.IsHunting) return Hunting;
             if (brain.IsInvestigating) return Investigate;
@@ -248,16 +300,8 @@ namespace Hopeless.AI
                 LastSeen = NewLine("Last Seen", 0.06f, true),
             };
 
-            var label = new GameObject(brain.name + " Label", typeof(RectTransform));
-            label.transform.SetParent(labelRoot, false);
-            ((RectTransform)label.transform).sizeDelta = new Vector2(260, 34);
-            v.Label = label.AddComponent<Text>();
-            v.Label.font = font;
-            v.Label.fontSize = 20;
-            v.Label.fontStyle = FontStyle.Bold;
-            v.Label.alignment = TextAnchor.LowerCenter;
-            v.Label.raycastTarget = false;
-            label.AddComponent<Shadow>().effectColor = Color.black;
+            v.Label = NewLabel(brain.name + " Label");
+            GameObject label = v.Label.gameObject;
 
             var barBack = new GameObject("Awareness", typeof(RectTransform));
             barBack.transform.SetParent(label.transform, false);
@@ -282,6 +326,35 @@ namespace Hopeless.AI
             v.Bar.fillMethod = Image.FillMethod.Horizontal;
             v.Bar.raycastTarget = false;
             return v;
+        }
+
+        NpcView CreateNpcView(NpcBrain npc)
+        {
+            var v = new NpcView
+            {
+                Brain = npc,
+                Danger = NewLine("NPC Danger Radius", 0.03f, true),
+                Threat = NewLine("NPC Threat", 0.05f, false),
+                Path = NewLine("NPC A* Path", 0.07f, false),
+                Label = NewLabel(npc.name + " Label"),
+            };
+            v.Label.color = Friend;
+            return v;
+        }
+
+        Text NewLabel(string name)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(labelRoot, false);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(300, 34);
+            var text = go.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = 20;
+            text.fontStyle = FontStyle.Bold;
+            text.alignment = TextAnchor.LowerCenter;
+            text.raycastTarget = false;
+            go.AddComponent<Shadow>().effectColor = Color.black;
+            return text;
         }
 
         LineRenderer NewLine(string name, float width, bool loop)

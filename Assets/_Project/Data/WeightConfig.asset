@@ -41,9 +41,12 @@ MonoBehaviour:
   windupTime: 0.55
   projectileSpeed: 6.5
   aimPrediction: 0.5
-  projectileDamage: 8
+  projectileDamage: 18
   heavinessDuration: 3
-  maxHealth: 3
-  fleeAtHealth: 1
+  maxHealth: 5
+  staggerTime: 0.3
+  surpriseMultiplier: 2
+  hopeDrop: 12
+  fleeAtHealth: 2
   alertRadius: 11
   healthRegenInterval: 6

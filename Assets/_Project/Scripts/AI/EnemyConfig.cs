@@ -1,22 +1,13 @@
-using Hopeless.Pathfinding;
 using UnityEngine;
 
 namespace Hopeless.AI
 {
     /// <summary>
-    /// Values shared by every enemy type: movement, senses and memory.
+    /// Values shared by every enemy type: senses, memory and health (movement is in AgentConfig).
     /// WhisperConfig and WeightConfig add their own values on top.
     /// </summary>
-    public abstract class EnemyConfig : ScriptableObject
+    public abstract class EnemyConfig : AgentConfig
     {
-        [Header("Movement")]
-        public float patrolSpeed = 1.6f;
-        public float chaseSpeed = 3.2f;
-        public float acceleration = 14f;
-        public PathProfile pathProfile;
-        [Tooltip("Seconds between path recalculations while following a moving target.")]
-        public float repathInterval = 0.25f;
-
         [Header("Patrol")]
         public float waypointWaitTime = 1.2f;
         [Tooltip("Used when the enemy has no waypoints: wanders around its spawn point.")]
@@ -48,5 +39,16 @@ namespace Hopeless.AI
         public float fleeSpeed = 4f;
         public float fleeDuration = 2.5f;
         public float fleeDistance = 6f;
+
+        [Header("Health")]
+        public int maxHealth = 3;
+        [Tooltip("Seconds it can do nothing after a hit.")]
+        public float staggerTime = 0.35f;
+        [Tooltip("Damage multiplier when Alihan hits it before it noticed him (still on patrol).")]
+        public int surpriseMultiplier = 2;
+        [Tooltip("Seconds to recover one health point while not fighting.")]
+        public float healthRegenInterval = 6f;
+        [Tooltip("Hope in the little light it leaves behind when it dissolves.")]
+        public float hopeDrop = 6f;
     }
 }

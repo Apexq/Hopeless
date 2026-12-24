@@ -109,9 +109,14 @@ namespace Hopeless.World
         [SerializeField] float dreamLightIntensity = 0.32f;
 
         [Header("Crash")]
-        [Tooltip("The two headlights of the car that comes out of the crossroads.")]
-        [SerializeField] SpriteRenderer[] carLights;
-        [SerializeField] Light2D carLight;
+        [Tooltip("The car that comes out of the crossroads.")]
+        [SerializeField] DreamCar car;
+        [Tooltip("How far up the side road the car starts; out of sight.")]
+        [SerializeField] float carStart = 13f;
+        [Tooltip("The front bumper at the impact, above the middle of the bike.")]
+        [SerializeField] float carImpact = 0.45f;
+        [Tooltip("Where it comes to a stop, past the crossing.")]
+        [SerializeField] float carStop = -4.4f;
         [SerializeField] ParticleSystem sparks;
         [SerializeField] SpriteRenderer skidMarks;
 
@@ -309,8 +314,8 @@ namespace Hopeless.World
             engine.Stop();
             if (music != null) music.StopMusic();
             Say(engineRev, 0.9f);
-            foreach (SpriteRenderer l in carLights) l.enabled = true;
-            carLight.enabled = true;
+            float carY = roadY + carStart;
+            car.Show(new Vector2(carX, carY));
             float launchX = motorbike.transform.position.x;
             const float run = 1.5f;
             bool honked = false, braked = false;
@@ -323,19 +328,32 @@ namespace Hopeless.World
                 p.x = Mathf.Lerp(launchX, crashX, Mathf.Pow(k, 1.3f)); // faster and faster
                 p.x = Mathf.Min(Mathf.Max(p.x, player.transform.position.x + minimumGap), crashX); // still out of reach
                 motorbike.transform.position = p;
-                if (p.x >= crashX)                    // pushed all the way to the crossroads: the car is there now
+                if (p.x >= crashX)                    // pushed all the way to the crossroads already
                 {
-                    if (!braked) Say(brakes, 0.8f);
+                    if (!braked) { Say(brakes, 0.8f); car.Brake(); }
                     break;
                 }
-                PlaceCar(roadY + Mathf.Lerp(9f, 0.6f, k), 1f);         // the car reaches the road at the impact
+                carY = roadY + Mathf.Lerp(carStart, carImpact, 1f - Mathf.Pow(1f - k, 1.4f)); // fast, then braking: it arrives at the impact
+                car.Drive(new Vector2(carX, carY), 0f);
                 if (!honked && t > 0.3f) { honked = true; Say(horn, 0.8f); }
-                if (!braked && t > 0.8f) { braked = true; Say(brakes, 0.8f); }
+                if (!braked && t > 0.8f) { braked = true; Say(brakes, 0.8f); car.Brake(); }
                 if (braked) motorbike.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 30f) * 6f); // the back swings
                 yield return null;
             }
 
+            // The bike got there early? It still has to be the car that hits it.
+            float impactY = roadY + carImpact;
+            while (carY - impactY > 0.01f)   // a small margin: floats are never compared for "exactly there"
+            {
+                HoldHope(dreamHope);
+                LookAtCrash();
+                carY = Mathf.MoveTowards(carY, impactY, 14f * Time.deltaTime);
+                car.Drive(new Vector2(carX, carY), 0f);
+                yield return null;
+            }
+
             // c) Impact. The bike falls on its side and slides with sparks; Ece is thrown onto the road.
+            car.Damage();
             Say(crash, 1f);
             Say(scrape, 0.8f);
             CameraShake.Add(1.2f);
@@ -366,15 +384,13 @@ namespace Hopeless.World
                 bike.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(0f, -150f, eased)); // spinning as it slides
                 bike.localScale = Vector3.Lerp(standing, fallen, Mathf.Clamp01(k * 5f));
                 emission.rateOverTime = sparkRate * (1f - k);
-                PlaceCar(roadY + Mathf.Lerp(0.6f, -7.5f, Mathf.Clamp01(k * 1.4f)), 1f - k); // the car drives on
+                car.Drive(new Vector2(carX, roadY + Mathf.Lerp(carImpact, carStop, eased)), 14f * eased); // locked wheels: it slides on and turns
                 bool on = Random.value > 0.25f;
                 headlight.intensity = on ? baseHeadlight : baseHeadlight * 0.2f;
                 headlightGlow.enabled = on;
                 yield return null;
             }
             sparks.Stop();
-            foreach (SpriteRenderer l in carLights) l.enabled = false;
-            carLight.enabled = false;
 
             // d) Only the rain. The fallen engine sputters out, the headlight dims.
             yield return Hold(0.5f);
@@ -391,21 +407,6 @@ namespace Hopeless.World
             headlight.intensity = baseHeadlight * 0.35f;
             headlightGlow.enabled = true;
             yield return Hold(0.8f);
-        }
-
-        /// <summary>The car's headlights, coming down the side road of the crossroads.</summary>
-        void PlaceCar(float y, float alpha)
-        {
-            for (int i = 0; i < carLights.Length; i++)
-            {
-                carLights[i].transform.position = new Vector3(carX + (i == 0 ? -0.45f : 0.45f), y, 0f);
-                carLights[i].transform.localScale = Vector3.one * 3.2f;
-                Color c = carLights[i].color;
-                c.a = alpha;
-                carLights[i].color = c;
-            }
-            carLight.transform.position = new Vector3(carX, y, 0f);
-            carLight.intensity = 3.5f * alpha;
         }
 
         /// <summary>Someone flies off in an arc, turning, lands (with a thud) and slides a little.</summary>
@@ -526,6 +527,7 @@ namespace Hopeless.World
         {
             HoldHope(Mathf.Lerp(dreamHope, 2f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.3f))));
             globalLight.intensity = Mathf.Lerp(dreamLightIntensity, 0.05f, k);
+            car.SetLights(1f - Mathf.Clamp01(k * 2f));   // the car sinks into the dark: only the guilt is left
             SetFocus(Vector2.Lerp(cameraFollow.FocusOffset, Vector2.zero, Time.deltaTime * 2f), Mathf.Lerp(3f, 0f, k * 3f));
 
             Vector2 me = player.transform.position;
@@ -599,6 +601,7 @@ namespace Hopeless.World
             rider.gameObject.SetActive(false);
             headlightGlow.gameObject.SetActive(false);
             skidMarks.enabled = false;
+            car.Hide();
             SetFocus(Vector2.zero, 0f);
             player.ExternalSpeedMultiplier = 1f;
             alihanBubble.Hide();

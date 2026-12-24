@@ -1,3 +1,4 @@
+using Hopeless.Core;
 using Hopeless.Hope;
 using Hopeless.Player;
 using UnityEngine;
@@ -6,10 +7,11 @@ namespace Hopeless.AI.Weight
 {
     /// <summary>
     /// "Kara düşünce": a slow projectile. On hit it costs a little hope and makes the player heavy
-    /// (slower) for a while. Dashing through it (i-frames) avoids it completely.
+    /// (slower) for a while. Dashing through it (i-frames) avoids it completely, and a well-timed swing of the
+    /// lamp breaks it in the air (IDamageable).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class DarkThoughtProjectile : MonoBehaviour
+    public class DarkThoughtProjectile : MonoBehaviour, IDamageable
     {
         [SerializeField] float lifetime = 4f;
         [SerializeField] LayerMask wallMask;
@@ -51,6 +53,12 @@ namespace Hopeless.AI.Weight
                 if (status != null) status.ApplyHeaviness(heaviness);
                 Impact();
             }
+        }
+
+        public bool TakeHit(in HitInfo hit)
+        {
+            Impact();
+            return true;
         }
 
         void Impact()

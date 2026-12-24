@@ -24,6 +24,7 @@ namespace Hopeless.Pathfinding
         bool[,] staticWalkable;
         int[,] dynamicBlocked;
         int[,] litCount;
+        bool[,] pits;
         BoundsInt bounds;
 
         public int Width => bounds.size.x;
@@ -61,6 +62,7 @@ namespace Hopeless.Pathfinding
             staticWalkable = new bool[Width, Height];
             dynamicBlocked = new int[Width, Height];
             litCount = new int[Width, Height];
+            pits = new bool[Width, Height];
 
             Vector2 boxSize = floorTilemap.layoutGrid.cellSize * 0.8f;
             for (int x = 0; x < Width; x++)
@@ -106,7 +108,15 @@ namespace Hopeless.Pathfinding
         {
             if (!IsWalkable(c)) return false;
             if (profile.avoidLight && IsLit(c)) return false;
+            if (profile.avoidPits && pits[c.x, c.y]) return false;
             return true;
+        }
+
+        /// <summary>Called by every Pit when the level starts. Shadows float over pits; people (avoidPits) go around.</summary>
+        public void MarkPit(Vector2 world)
+        {
+            Vector2Int c = WorldToCell(world);
+            if (InBounds(c)) pits[c.x, c.y] = true;
         }
 
         /// <summary>True if every cell on the straight line from a to b is allowed (used to smooth paths).</summary>
@@ -280,5 +290,7 @@ namespace Hopeless.Pathfinding
         public bool avoidLight;
         [Tooltip("Extra cost per lit cell when light isn't forbidden.")]
         public float lightPenalty;
+        [Tooltip("Pits are forbidden (people and the dog; the shadows float over them).")]
+        public bool avoidPits;
     }
 }

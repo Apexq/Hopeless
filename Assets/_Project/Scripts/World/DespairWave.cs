@@ -1,5 +1,4 @@
 using System;
-using Hopeless.Audio;
 using Hopeless.Core;
 using Hopeless.Hope;
 using Hopeless.Pathfinding;
@@ -11,18 +10,17 @@ namespace Hopeless.World
 
     /// <summary>
     /// Umutsuzluk dalgası: every now and then despair rolls over Alihan.
-    ///   Calm (interval) -> Warning (a horn, "run to a light") -> Active (hope drains fast) -> Calm ...
+    ///   Calm (interval) -> Warning (the dark rolls in, "run to a light") -> Active (hope drains fast) -> Calm ...
     /// Standing in lamp light protects from it. In the dark, the wave also gives Alihan's position away:
     /// it emits a noise, so nearby enemies come to look (through the same NoiseSystem as footsteps).
     /// </summary>
     public class DespairWave : MonoBehaviour
     {
         [SerializeField] HopeSystem hope;
-        [SerializeField] AudioClip warningClip;
 
         [Header("Timing (seconds)")]
         [SerializeField] float interval = 38f;
-        [SerializeField] float warningTime = 4f;
+        [SerializeField] float warningTime = 5f;
         [SerializeField] float activeTime = 6f;
 
         [Header("Effect")]
@@ -32,8 +30,11 @@ namespace Hopeless.World
         [SerializeField] float revealRadius = 9f;
 
         float timer;
+        float phaseLength = 1f;
 
         public WavePhase Phase { get; private set; } = WavePhase.Calm;
+        /// <summary>0..1: how much of the current phase is over (the view and the countdown bar use it).</summary>
+        public float PhaseProgress => Mathf.Clamp01(1f - timer / phaseLength);
         /// <summary>True while lamp light protects the player.</summary>
         public bool IsSheltered =>
             PathGrid.Instance != null && PathGrid.Instance.IsLit((Vector2)hope.transform.position);
@@ -48,7 +49,7 @@ namespace Hopeless.World
             hope.ExtraDrainPerSecond = 0f;
         }
 
-        void Start() => timer = interval;
+        void Start() => timer = phaseLength = interval;
 
         void Update()
         {
@@ -64,7 +65,6 @@ namespace Hopeless.World
             {
                 case WavePhase.Calm:
                     SetPhase(WavePhase.Warning, warningTime);
-                    if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx(warningClip, 0.7f);
                     break;
                 case WavePhase.Warning:
                     SetPhase(WavePhase.Active, activeTime);
@@ -80,8 +80,15 @@ namespace Hopeless.World
         void SetPhase(WavePhase next, float duration)
         {
             Phase = next;
-            timer = duration;
+            timer = phaseLength = duration;
             OnPhaseChanged?.Invoke(next);
+        }
+
+        /// <summary>No more waves: a story scene is playing (Ece's door).</summary>
+        public void StopForStory()
+        {
+            if (Phase != WavePhase.Calm) Restart();
+            enabled = false;
         }
 
         /// <summary>After running out of hope the player gets a full calm period again.</summary>

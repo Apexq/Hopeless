@@ -34,9 +34,14 @@ MonoBehaviour:
   fleeSpeed: 4
   fleeDuration: 2
   fleeDistance: 6
+  maxHealth: 3
+  staggerTime: 0.35
+  surpriseMultiplier: 2
+  healthRegenInterval: 6
+  hopeDrop: 6
   latchRange: 0.6
-  latchHitDamage: 8
-  drainPerSecond: 9
+  latchHitDamage: 18
+  drainPerSecond: 18
   maxLatchTime: 3.5
   latchCooldown: 2
   packCallRadius: 7

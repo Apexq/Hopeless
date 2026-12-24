@@ -146,6 +146,12 @@ namespace Hopeless.Player
             OnDashEnded?.Invoke();
         }
 
+        /// <summary>Turns to look somewhere (at what he is hitting).</summary>
+        public void Face(Vector2 direction)
+        {
+            if (direction.sqrMagnitude > 0.0001f) Facing = direction.normalized;
+        }
+
         /// <summary>Instantly moves the player (checkpoints, falling into a pit).</summary>
         public void Teleport(Vector2 position)
         {

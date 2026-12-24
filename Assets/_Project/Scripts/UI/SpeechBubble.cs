@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace Hopeless.UI
 {
     /// <summary>
-    /// A speech bubble that floats above someone's head (used in the opening nightmare, so it is clear who
-    /// is talking: Alihan's own words and Ece's are bubbles, the voices in his head stay as whispers).
+    /// A speech bubble that floats above someone's head: in the opening nightmare (Alihan's own words and Ece's
+    /// are bubbles, the voices in his head stay as whispers) and for the people Alihan meets in the night.
     ///
     /// It lives on the HUD canvas and every frame converts the speaker's world position to a point on the
     /// canvas, the same way the AI view places its labels.
@@ -44,6 +44,11 @@ namespace Hopeless.UI
 
         public void Hide() => hideAt = 0f;
 
+        public bool IsShowing => speaker != null && Time.time < hideAt;
+
+        /// <summary>Hides it only if this one is the speaker (someone else may have started talking meanwhile).</summary>
+        public void HideFor(Transform who) { if (speaker == who) Hide(); }
+
         void LateUpdate()
         {
             bool visible = speaker != null && speaker.gameObject.activeInHierarchy && Time.time < hideAt;
@@ -53,11 +58,7 @@ namespace Hopeless.UI
 
         void Place()
         {
-            Vector2 screen = worldCamera.WorldToScreenPoint(speaker.position + Vector3.up * height);
-            Canvas canvas = box.GetComponentInParent<Canvas>().rootCanvas;
-            Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)box.parent, screen, uiCamera, out Vector2 local);
-            box.anchoredPosition = local;
+            box.anchoredPosition = CanvasSpace.FromWorld(worldCamera, (RectTransform)box.parent, speaker.position + Vector3.up * height);
         }
     }
 }

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 098afd3595bc41cb96345f1b7788707a, type: 3}
+  m_Name: NpcGuardConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Hopeless.AI.Npc.NpcConfig
+  patrolSpeed: 1.4
+  chaseSpeed: 3.6
+  acceleration: 14
+  pathProfile:
+    avoidLight: 0
+    lightPenalty: 0
+    avoidPits: 1
+  repathInterval: 0.25
+  waypointWaitTime: 2
+  greetRadius: 2.2
+  talkBreakDistance: 3
+  dangerRadius: 6
+  fearful: 0
+  hideDistance: 4
+  calmDownTime: 1.5
+  followDistance: 1.3
+  runDistance: 3
+  protects: 1
+  careRadius: 9
+  leash: 9
+  attackRange: 1.5
+  windupTime: 0.4
+  attackCooldown: 1.3
+  attackDamage: 1
+  attackKnockback: 7

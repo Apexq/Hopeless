@@ -5,14 +5,14 @@ using UnityEngine;
 namespace Hopeless.AI
 {
     /// <summary>
-    /// Moves an enemy along an A* path on the PathGrid.
+    /// Moves a shadow or a friendly NPC along an A* path on the PathGrid.
     ///  - Repaths at most every repathInterval while the target moves.
     ///  - Smooths the path by skipping waypoints that are in a straight, free line.
     ///  - Detects being stuck (no progress) and recovers by repathing / nudging.
     /// States only call SetDestination / Stop and read HasArrived.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class EnemyMover : MonoBehaviour
+    public class GridMover : MonoBehaviour
     {
         const int MaxSmoothLookahead = 6;
         const float ArriveDistance = 0.12f;
@@ -21,7 +21,7 @@ namespace Hopeless.AI
         [SerializeField] bool drawPath = true;
 
         Rigidbody2D body;
-        EnemyConfig config;
+        AgentConfig config;
         AStarPathfinder pathfinder;
         readonly List<Vector2Int> path = new List<Vector2Int>();
         int pathIndex;
@@ -49,9 +49,9 @@ namespace Hopeless.AI
 
         void Awake() => body = GetComponent<Rigidbody2D>();
 
-        public void Initialize(EnemyConfig enemyConfig)
+        public void Initialize(AgentConfig agentConfig)
         {
-            config = enemyConfig;
+            config = agentConfig;
             Speed = config.patrolSpeed;
         }
 
@@ -110,6 +110,15 @@ namespace Hopeless.AI
             goalCell = new Vector2Int(int.MinValue, int.MinValue);
         }
 
+        float knockedUntil;
+
+        /// <summary>Thrown back by a hit: slides away, and keeps looking at whoever hit it.</summary>
+        public void Knock(Vector2 velocity, float seconds)
+        {
+            body.linearVelocity = velocity;
+            knockedUntil = Time.time + seconds;
+        }
+
         /// <summary>Turns to look in a direction without moving (look-around, aiming).</summary>
         public void FaceTowards(Vector2 direction)
         {
@@ -166,7 +175,7 @@ namespace Hopeless.AI
             }
 
             body.linearVelocity = Vector2.MoveTowards(body.linearVelocity, desiredVelocity, config.acceleration * Time.fixedDeltaTime);
-            if (body.linearVelocity.sqrMagnitude > 0.05f) Facing = body.linearVelocity.normalized;
+            if (body.linearVelocity.sqrMagnitude > 0.05f && Time.time >= knockedUntil) Facing = body.linearVelocity.normalized;
         }
 
         /// <summary>String-pulling: aim at the furthest upcoming waypoint we can reach in a straight line.</summary>

@@ -1,5 +1,7 @@
 using System.Linq;
 using Hopeless.AI;
+using Hopeless.AI.Lie;
+using Hopeless.AI.Npc;
 using Hopeless.AI.Weight;
 using Hopeless.AI.Whisper;
 using Hopeless.Audio;
@@ -28,10 +30,20 @@ namespace Hopeless.EditorTools
         {
             a.Prefabs["FX_Collect"] = SavePrefab(BurstFx(a, "FX_Collect", Gold, 24, 3f, 0.6f, true), Folder + "/FX/FX_Collect.prefab");
             a.Prefabs["FX_Impact"] = SavePrefab(BurstFx(a, "FX_Impact", Purple, 16, 2.5f, 0.45f, true), Folder + "/FX/FX_Impact.prefab");
+            a.Prefabs["HopeSpark"] = SavePrefab(Spark(a), Folder + "/World/HopeSpark.prefab");
             a.Prefabs["DarkThought"] = SavePrefab(DarkThought(a), Folder + "/Enemies/DarkThought.prefab");
             a.Prefabs["Player"] = SavePrefab(Player(a), Folder + "/Player.prefab");
+            a.Prefabs["Lie"] = SavePrefab(Lie(a), Folder + "/Enemies/Lie.prefab");
             a.Prefabs["Whisper"] = SavePrefab(Whisper(a), Folder + "/Enemies/Whisper.prefab");
             a.Prefabs["Weight"] = SavePrefab(Weight(a), Folder + "/Enemies/Weight.prefab");
+            // the friendly people: same body, their own look, voice and behaviour asset
+            a.Prefabs["Nermin"] = SavePrefab(Npc(a, "Nermin", "npc_nermin", a.CivilianConfig, "npc_talk_high"), Folder + "/Npc/Nermin.prefab");
+            a.Prefabs["Salih"] = SavePrefab(Npc(a, "Salih", "npc_salih", a.GuardConfig, "npc_talk_low", lamp: true), Folder + "/Npc/Salih.prefab");
+            a.Prefabs["Elif"] = SavePrefab(Npc(a, "Elif", "npc_elif", a.CivilianConfig, "npc_talk_high"), Folder + "/Npc/Elif.prefab");
+            a.Prefabs["Gul"] = SavePrefab(Npc(a, "Gul", "npc_gul", a.CivilianConfig, "npc_talk_high"), Folder + "/Npc/Gul.prefab");
+            a.Prefabs["Deniz"] = SavePrefab(Npc(a, "Deniz", "npc_deniz", a.ChildConfig, "npc_talk_child", scale: 0.8f), Folder + "/Npc/Deniz.prefab");
+            a.Prefabs["Kemal"] = SavePrefab(Npc(a, "Kemal", "npc_kemal", a.CivilianConfig, "npc_talk_low"), Folder + "/Npc/Kemal.prefab");
+            a.Prefabs["Karabas"] = SavePrefab(Npc(a, "Karabas", "dog", a.DogConfig, "dog_bark"), Folder + "/Npc/Karabas.prefab");
             a.Prefabs["Lamp"] = SavePrefab(Lamp(a), Folder + "/World/Lamp.prefab");
             a.Prefabs["Door"] = SavePrefab(Door(a), Folder + "/World/Door.prefab");
             a.Prefabs["Box"] = SavePrefab(Box(a), Folder + "/World/Box.prefab");
@@ -203,6 +215,20 @@ namespace Hopeless.EditorTools
             Set(flare, "failClip", a.A("flare_fail"));
             Set(flare, "enemyMask", Mask("Enemy"));
 
+            var attack = root.AddComponent<PlayerAttack>();
+            Set(attack, "input", input);
+            Set(attack, "motor", motor);
+            Set(attack, "swingClip", a.A("lamp_swing"));
+            Set(attack, "hitClip", a.A("shadow_hit"));
+            Set(attack, "targetMask", Mask("Enemy", "Projectile"));
+            Set(attack, "blockMask", Mask("Walls", "Doors", "Obstacles"));
+            SpriteRenderer slash = SpriteChild(a, root, "Lamp Swing", "slash_arc", false, 4);
+            Light2D swingLight = PointLight(root, "Swing Light", Gold, 0f, 2.2f, 0.2f);
+            var attackVisuals = root.AddComponent<PlayerAttackVisuals>();
+            Set(attackVisuals, "attack", attack);
+            Set(attackVisuals, "slash", slash);
+            Set(attackVisuals, "flash", swingLight);
+
             var noise = root.AddComponent<PlayerNoiseEmitter>();
             Set(noise, "motor", motor);
             Set(noise, "dim", dim);
@@ -225,6 +251,7 @@ namespace Hopeless.EditorTools
             Set(anim, "motor", motor);
             Set(anim, "hitReaction", hit);
             Set(anim, "hope", hope);
+            Set(anim, "attack", attack);
 
             var fall = root.AddComponent<PlayerFall>();
             Set(fall, "motor", motor);
@@ -252,8 +279,27 @@ namespace Hopeless.EditorTools
 
             var perception = root.AddComponent<Perception2D>();
             Set(perception, "sightBlockers", Mask("Walls", "Doors"));
-            root.AddComponent<EnemyMover>();
+            root.AddComponent<GridMover>();
+            HealthBar(a, root, root.AddComponent<EnemyHealth>(), iconHeight - 0.18f);
             return root;
+        }
+
+        /// <summary>A dark bar with a purple fill over the head, shown for a moment after a hit.</summary>
+        static void HealthBar(GameAssets a, GameObject enemy, EnemyHealth health, float height)
+        {
+            const float width = 0.8f, thickness = 0.1f, pixel = 0.25f;   // ui_white is 4 x 4 px = 0.25 units
+            GameObject bar = Child(enemy, "Health Bar", new Vector3(0f, height, 0f));
+            SpriteRenderer back = SpriteChild(a, bar, "Back", "ui_white", false, 6);
+            back.color = new Color(0f, 0f, 0f, 0.75f);
+            back.transform.localScale = new Vector3((width + 0.06f) / pixel, (thickness + 0.06f) / pixel, 1f);
+            GameObject fill = Child(bar, "Fill", new Vector3(-width * 0.5f, 0f, 0f));   // the left end: scaling x empties it from the right
+            SpriteRenderer front = SpriteChild(a, fill, "Front", "ui_white", false, 7, new Vector3(width * 0.5f, 0f, 0f));
+            front.color = new Color(0.86f, 0.42f, 1f);
+            front.transform.localScale = new Vector3(width / pixel, thickness / pixel, 1f);
+            var component = enemy.AddComponent<EnemyHealthBar>();
+            Set(component, "health", health);
+            Set(component, "root", bar);
+            Set(component, "fill", fill.transform);
         }
 
         static GameObject Whisper(GameAssets a)
@@ -268,9 +314,15 @@ namespace Hopeless.EditorTools
             var brain = root.AddComponent<WhisperBrain>();
             Set(brain, "config", a.WhisperConfig);
             Set(brain, "spottedClip", a.A("voice_alihan"));
+            Set(brain, "pounceBlockers", Mask("Walls", "Doors", "Obstacles"));
+            Set(brain, "hurtClip", a.A("whisper_hurt"));
+            Set(brain, "defeatClip", a.A("shadow_defeat"));
+            Set(brain, "sparkPrefab", a.Prefabs["HopeSpark"].GetComponent<HopeSpark>());
+            ParticleSystem hurt = Particles(a, root, "Hurt FX", Gold, 14, 3f, 0.4f);
 
             var visuals = root.AddComponent<EnemyVisuals>();
-            WireVisuals(a, visuals, brain, body, eyes, icon, loop, null, null);
+            WireVisuals(a, visuals, brain, body, eyes, icon, loop, root.GetComponent<EnemyHealth>(), hurt);
+            Warning(a, root, brain, 1f, a.A("whisper_pounce"));
             return root;
         }
 
@@ -285,8 +337,10 @@ namespace Hopeless.EditorTools
             GameObject firePoint = Child(root, "Fire Point", new Vector3(0f, 0.1f, 0f));
             ParticleSystem hurt = Particles(a, root, "Hurt FX", Gold, 18, 3f, 0.5f);
 
-            var health = root.AddComponent<EnemyHealth>();
+            var health = root.GetComponent<EnemyHealth>();
             var brain = root.AddComponent<WeightBrain>();
+            Set(brain, "defeatClip", a.A("shadow_defeat"));
+            Set(brain, "sparkPrefab", a.Prefabs["HopeSpark"].GetComponent<HopeSpark>());
             Set(brain, "config", a.WeightConfig);
             Set(brain, "projectilePrefab", a.Prefabs["DarkThought"].GetComponent<DarkThoughtProjectile>());
             Set(brain, "firePoint", firePoint.transform);
@@ -296,9 +350,62 @@ namespace Hopeless.EditorTools
 
             var visuals = root.AddComponent<EnemyVisuals>();
             WireVisuals(a, visuals, brain, body, eyes, icon, loop, health, hurt);
+            Warning(a, root, brain, 1.4f, null);
             Set(visuals, "bobAmplitude", 0.04f);
             Set(visuals, "bobSpeed", 1.6f);
             return root;
+        }
+
+        /// <summary>The Lie: a shadow with a costume. The costume copies the look of the real "Message" pickup.</summary>
+        static GameObject Lie(GameAssets a)
+        {
+            GameObject root = EnemyBase(a, "Lie", 0.3f, out var body, out var eyes, out var icon, "lie_0", "lie_eyes", 0.9f);
+            var flipbook = body.gameObject.AddComponent<SpriteFlipbook>();
+            Set(flipbook, "frames", new[] { a.S("lie_0"), a.S("lie_1") });
+            Set(flipbook, "framesPerSecond", 7f);
+            ParticleSystem hurt = Particles(a, root, "Hurt FX", Gold, 16, 3f, 0.4f);
+
+            var brain = root.AddComponent<LieBrain>();
+            Set(brain, "config", a.LieConfig);
+            Set(brain, "lungeBlockers", Mask("Walls", "Doors", "Obstacles"));
+            Set(brain, "revealClip", a.A("lie_reveal"));
+            Set(brain, "mockingClip", a.A("voice_lie"));
+            Set(brain, "hurtClip", a.A("whisper_hurt"));
+            Set(brain, "defeatClip", a.A("shadow_defeat"));
+            Set(brain, "sparkPrefab", a.Prefabs["HopeSpark"].GetComponent<HopeSpark>());
+
+            var visuals = root.AddComponent<EnemyVisuals>();
+            WireVisuals(a, visuals, brain, body, eyes, icon, null, root.GetComponent<EnemyHealth>(), hurt);
+            Warning(a, root, brain, 1.1f, null);   // it has its own reveal sound
+
+            SpriteRenderer phone = SpriteChild(a, root, "Costume", "message_phone", true, 0);
+            phone.gameObject.AddComponent<Bobbing>();
+            var costume = root.AddComponent<LieVisuals>();
+            Set(costume, "brain", brain);
+            Set(costume, "body", body);
+            Set(costume, "eyes", eyes);
+            Set(costume, "phone", phone);
+            Set(costume, "glow", PointLight(root, "Glow", Gold, 0.9f, 1.6f, 0.2f));
+            Set(costume, "honestGlow", Gold);
+            return root;
+        }
+
+        /// <summary>The red ring and the "!" before an attack, above the darkness (see AttackWarning).</summary>
+        static void Warning(GameAssets a, GameObject enemy, EnemyBrain brain, float height, AudioClip clip)
+        {
+            GameObject holder = Child(enemy, "Attack Warning", Vector3.zero);
+            var group = holder.AddComponent<SortingGroup>();
+            group.sortAtRoot = true;   // leave the enemy's own sorting group: this belongs in front of everything
+            group.sortingLayerID = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            group.sortingOrder = 1003;
+            SpriteRenderer ring = SpriteChild(a, holder, "Ring", "particle_ring", false, 0);
+            SpriteRenderer mark = SpriteChild(a, holder, "Mark", "icon_exclamation", false, 1, new Vector3(0f, height, 0f));
+            mark.transform.localScale = Vector3.one * 1.5f;
+            var warning = holder.AddComponent<AttackWarning>();
+            Set(warning, "brain", brain);
+            Set(warning, "ring", ring);
+            Set(warning, "mark", mark);
+            Set(warning, "clip", clip);
         }
 
         static void WireVisuals(GameAssets a, EnemyVisuals v, EnemyBrain brain, SpriteRenderer body, SpriteRenderer eyes, SpriteRenderer icon,
@@ -313,6 +420,66 @@ namespace Hopeless.EditorTools
             Set(v, "loopSound", loop);
             Set(v, "health", health);
             Set(v, "hurtParticles", hurt);
+        }
+
+        /// <summary>The little light a dissolved shadow leaves behind.</summary>
+        static GameObject Spark(GameAssets a)
+        {
+            var root = new GameObject("HopeSpark");
+            SpriteRenderer sprite = SpriteChild(a, root, "Sprite", "particle_soft", false, 15);
+            sprite.color = Gold;
+            PointLight(root, "Glow", Gold, 0.9f, 1.4f, 0.1f);
+            var spark = root.AddComponent<HopeSpark>();
+            Set(spark, "sprite", sprite);
+            Set(spark, "collectClip", a.A("spark"));
+            return root;
+        }
+
+        // ---------------- friendly people ----------------
+
+        /// <summary>
+        /// A person (or the dog). They stay on the Default layer and simply do not collide with Alihan, the shadows,
+        /// projectiles or triggers (excludeLayers), so nobody can block a corridor.
+        /// </summary>
+        static GameObject Npc(GameAssets a, string name, string look, NpcConfig config, string voice, float scale = 1f, bool lamp = false)
+        {
+            var root = new GameObject(name);
+            Body(root);
+            var col = root.AddComponent<CircleCollider2D>();
+            col.radius = 0.26f;
+            col.excludeLayers = Mask("Player", "Enemy", "Projectile", "Triggers", "Interactable");
+            root.AddComponent<SortingGroup>();
+
+            SpriteRenderer body = SpriteChild(a, root, "Body", look + "_idle_0", true, 0, new Vector3(0f, 0.2f * scale, 0f));
+            body.transform.localScale = Vector3.one * scale;
+            SpriteRenderer icon = SpriteChild(a, root, "Talk Icon", "icon_talk", false, 5, new Vector3(0f, 0.75f + 0.25f * scale, 0f));
+            icon.gameObject.AddComponent<Bobbing>();
+            PointLight(root, "Warmth", Warm, 0.55f, 2f, 0.3f, new Vector3(0f, 0.2f, 0f));
+
+            // what the E key finds
+            GameObject talk = Child(root, "Talk Trigger");
+            talk.layer = Layer("Interactable");
+            var trigger = talk.AddComponent<CircleCollider2D>();
+            trigger.isTrigger = true;
+            trigger.radius = 0.7f;
+
+            root.AddComponent<GridMover>();
+            var senses = root.AddComponent<NpcSenses>();
+            Set(senses, "enemyMask", Mask("Enemy"));
+            Set(senses, "sightBlockers", Mask("Walls", "Doors"));
+            var brain = root.AddComponent<NpcBrain>();
+            Set(brain, "config", config);
+            Set(brain, "voiceClip", a.A(voice));
+            Set(brain, "actClip", a.A(look == "dog" ? "dog_bark" : "shadow_hit"));
+
+            var visuals = root.AddComponent<NpcVisuals>();
+            Set(visuals, "brain", brain);
+            Set(visuals, "body", body);
+            Set(visuals, "talkIcon", icon);
+            Set(visuals, "idleFrames", new[] { a.S(look + "_idle_0"), a.S(look + "_idle_1") });
+            Set(visuals, "walkFrames", new[] { a.S(look + "_walk_0"), a.S(look + "_walk_1"), a.S(look + "_walk_2"), a.S(look + "_walk_3") });
+            if (lamp) Set(visuals, "lamp", PointLight(root, "Hand Lamp", new Color(0.9f, 0.95f, 1f), 1f, 2.6f, 0.3f));
+            return root;
         }
 
         static GameObject DarkThought(GameAssets a)

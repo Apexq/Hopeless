@@ -14,6 +14,9 @@ namespace Hopeless.Core
         /// <summary>False when the object can't be used right now (door still locked, lamp already on).</summary>
         bool CanInteract { get; }
 
+        /// <summary>A key moment of the story (Ece's door): its prompt is shown big.</summary>
+        bool IsKeyMoment => false;
+
         Transform transform { get; }
 
         void Interact(GameObject interactor);

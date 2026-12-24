@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Hopeless.AI.Lie;
+using Hopeless.AI.Npc;
 using Hopeless.AI.Weight;
 using Hopeless.AI.Whisper;
 using Hopeless.Hope;
@@ -22,12 +24,15 @@ namespace Hopeless.EditorTools
         public Material SpriteUnlit;
         public Material ParticleMaterial;
         public Material VisionMaterial;
+        public Material WaveMaterial;
         public Material DebugLineMaterial;
 
         public HopeConfig HopeConfig;
         public PlayerMovementConfig MovementConfig;
         public WhisperConfig WhisperConfig;
         public WeightConfig WeightConfig;
+        public LieConfig LieConfig;
+        public NpcConfig CivilianConfig, ChildConfig, GuardConfig, DogConfig;
         public InputActionAsset InputActions;
         public RuntimeAnimatorController PlayerAnimator;
         public UnityEngine.Rendering.VolumeProfile VolumeProfile;

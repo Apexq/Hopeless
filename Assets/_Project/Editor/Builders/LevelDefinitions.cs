@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Hopeless.EditorTools
 {
-    /// <summary>An enemy placed in a level: 'F' = Whisper (Fısıltı), 'A' = Weight (Ağırlık).</summary>
+    /// <summary>An enemy placed in a level: 'F' = Whisper (Fısıltı), 'A' = Weight (Ağırlık), 'Y' = Lie (Yalan).</summary>
     public class EnemySpawn
     {
         public char Type;
@@ -17,13 +17,31 @@ namespace Hopeless.EditorTools
         }
     }
 
-    /// <summary>All data that describes one level: map, enemies, texts and mood.</summary>
+    /// <summary>A friendly person placed in a level: which prefab, where, and what they say.</summary>
+    public class NpcSpawn
+    {
+        public string Prefab;
+        public (int x, int y) Cell;
+        public (int x, int y)[] Route = new (int, int)[0];
+        public string Name;
+        public string Prompt;             // next to [E]
+        public string[] Lines;            // one speech bubble each, the first time
+        public string Repeat;             // every time after that
+        public string Alarm = "";         // shouted when a shadow comes near
+        public float Gift = 10f;          // hope for listening
+        public bool Follows;              // comes along after the talk...
+        public (int x, int y)? Goal;      // ...until here (null = to the end of the level)
+        public string Arrival = "";
+    }
+
+    /// <summary>All data that describes one level: map, enemies, people, texts and mood.</summary>
     public class LevelDefinition
     {
         public string SceneName;
         public string NextScene;           // empty = last level (victory)
         public LevelLayout Map;
         public readonly List<EnemySpawn> Enemies = new List<EnemySpawn>();
+        public readonly List<NpcSpawn> People = new List<NpcSpawn>();
 
         // tiles used for the floor characters
         public string FloorMain, FloorAlt, FloorGrass = "floor_grass", Wall, PitTile;
@@ -133,7 +151,7 @@ namespace Hopeless.EditorTools
 
             // Kitchen: a free Whisper patrols - use the flare. A box to push.
             m.Put(29, 16, '.').Fill(30, 8, 15, 11, '.').Put(31, 9, '5').Put(43, 9, 'M')
-             .Put(35, 14, 'B').Put(43, 18, 'M');
+             .Put(35, 14, 'B').Put(43, 18, 'M').Put(40, 11, '7');
 
             // Door (needs memories) to the stairwell and exit.
             m.Put(37, 19, 'D');
@@ -178,7 +196,7 @@ namespace Hopeless.EditorTools
                 },
                 // The lying voice starts small: guilt, and the first lie about Ece.
                 WhisperLines = new[] { "Senin yüzünden.", "Daha hızlı, değil mi?", "Ece seni affetmedi.", "Bir daha binemezsin.", "Acıdığı için yazıyor.", "Saklan." },
-                IntroLines = new[] { "Bacağım yine sızlıyor. Artık uyuyamam.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
+                IntroLines = new[] { "Bacağım yine sızlıyor. Artık uyuyamam.", "Kuzgun'un farından yaptığım fener hâlâ yanıyor. En azından o.", "Telefon titriyor... Üç aydır ilk kez bakmak istiyorum." },
                 MemoryTexts = new[]
                 {
                     "Kuzgun'la ilk günümüzün fotoğrafı. Ellerim yağ içinde, yüzümde kocaman bir gülüş. Bu da bendim.",
@@ -192,6 +210,8 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 14, 16, (13, 15), (19, 18), (13, 18));                       // trapped behind glass
             def.Enemy('F', 24, 16, (22, 13), (27, 13), (27, 17), (22, 17));             // living room patrol
             def.Enemy('F', 36, 11, (32, 10), (43, 10), (43, 17), (32, 17));             // kitchen patrol
+            def.Enemy('F', 27, 17, (27, 17), (22, 17), (22, 13), (27, 13));             // living room, the other way round
+            def.Enemy('F', 43, 16, (43, 16), (34, 17), (32, 12));                       // kitchen, second
 
             // A real home. Furniture that stands against a wall is only put against the TOP wall of a room: the
             // sprites are drawn as seen from the front, so that is the only wall they can stand against. Every
@@ -204,24 +224,39 @@ namespace Hopeless.EditorTools
             // Hallway: the family photo, a painting, the clock, a runner.
             def.OnWall("frame_family", 20, 2).OnWall("frame_landscape", 25, 2, 2).OnWall("metro_clock", 29, 2)
                .OnFloor("rug_runner", 24, 5, 4).Prop("plant", 34, 3);
-            // Living room: windows; the TV against the wall with the painting above it, the rug and the coffee
+            // Living room: ApexTFT posters; the TV against the wall with the painting above it, the rug and the coffee
             // table, then a free row, then the sofa facing the TV (its back to us); the bookshelf by the door.
-            def.OnWall("window_night", 12, 7, 2).OnWall("frame_landscape", 15, 7, 2).OnWall("window_night", 25, 7, 2)
+            // (No windows on this wall: the hallway is behind it. ApexTFT posters instead.)
+            def.OnWall("poster_apextft", 12, 7, 2).OnWall("frame_landscape", 15, 7, 2).OnWall("poster_apextft", 25, 7, 2)
                .Prop("tv_stand", 15, 8, 2).OnFloor("rug_living", 14, 10, 4).Prop("sofa", 14, 12, 4)
                .Prop("bookshelf", 19, 8, 2).Prop("plant", 28, 8);
-            // Kitchen: the window above the sink, cupboards above the counter, the fridge at its end; the table
+            // Kitchen: a poster above the sink, cupboards above the counter, the fridge at its end; the table
             // in the middle with room to walk all around it.
-            def.OnWall("window_night", 33, 7, 2).OnWall("kitchen_cabinet", 35, 7, 2).OnWall("metro_clock", 41, 7)
+            def.OnWall("poster_apextft", 33, 7, 2).OnWall("kitchen_cabinet", 35, 7, 2).OnWall("metro_clock", 41, 7)   // the hallway is behind this wall
                .Prop("kitchen_counter", 33, 8, 5).Prop("fridge", 38, 8).Prop("dining_table", 39, 13, 2, 2).Prop("plant", 30, 18);
             // Entrance (the front door): coats and Kuzgun's helmet on the hooks, the shoes; the lit doorway is the exit.
-            def.OnWall("coat_hooks", 33, 19, 2).OnWall("window_night", 40, 19, 2)
+            def.OnWall("coat_hooks", 33, 19, 2).OnWall("poster_apextft", 40, 19, 2)          // the kitchen is behind this wall
                .Prop("shoe_rack", 38, 20, 2).Prop("plant", 30, 25);
+
+            // The neighbour who keeps an eye on him while his mother is on the night shift.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Nermin", Cell = (39, 23), Name = "Nermin Teyze", Prompt = "Nermin Teyze ile konuş",
+                Lines = new[]
+                {
+                    "Alihan? Işığını görünce merak ettim oğlum. Annen nöbette, anahtarı bana bırakmıştı.",
+                    "Üç aydır kapın hep kapalıydı. Bu gece ayaktasın ya, o bana yeter.",
+                    "Elindeki fener Kuzgun'un farı değil mi? İyi. Karanlık üstüne gelirse savur gitsin.",
+                },
+                Repeat = "Git hadi. Ben buradayım, ışığı açık bırakırım.", Alarm = "Aman Allahım!",
+            });
 
             def.Hints['1'] = "[WASD / Sol çubuk] Yürü";
             def.Hints['2'] = "[Space / A] Atıl - kırık zeminin üstünden atlayabilirsin. Umudun azken bacağın sızlar, atılışın kısalır";
             def.Hints['3'] = "Gölgeler ışığını görür. [Shift / LT] basılı tut: ışığını kıs, sessizce yürü";
             def.Hints['4'] = "[E / Y] Lambayı yak - ışık gölgeleri uzak tutar ve yanında nefes alırsın";
-            def.Hints['5'] = "[F / Sol tık / X] Selektör: Kuzgun'un farı gibi ışığını bir anda patlat. Gölgeleri iter ama umut harcar ve ses çıkarır";
+            def.Hints['5'] = "[Sol tık / J / X] Fener darbesi. Gölgenin çevresinde kırmızı halka kapanıyorsa atlamak üzere: yana atıl ya da önce sen vur";
+            def.Hints['7'] = "[F / Sağ tık / RB] Selektör: ışığını bir anda patlat. Çevredeki bütün gölgeleri yaralar ve kaçırır ama umut harcar ve ses çıkarır";
             def.Hints['6'] = "Merdivenden in. Kuzgun otoparkta, brandanın altında. Bakmadan geçeceğim. Ece'nin evi şehrin öbür ucunda.";
             return def;
         }
@@ -298,9 +333,15 @@ namespace Hopeless.EditorTools
 
             def.Enemy('F', 12, 10, (12, 11), (4, 8), (12, 5));                           // classroom 1
             def.Enemy('F', 25, 15, (14, 15), (29, 15));                                  // corridor, left
+            // The first Lie ('Y'): alone in an empty classroom, a little off the way to the memory.
+            def.Enemy('Y', 28, 8);                                                       // classroom 2
+            m.Put(23, 11, '4');
             def.Enemy('F', 42, 10, (42, 10), (38, 4), (46, 4), (36, 11));                // library
             def.Enemy('A', 33, 26, (25, 23), (40, 27));                                  // gym
             def.Enemy('F', 50, 15, (36, 15), (56, 15));                                  // corridor, right
+            def.Enemy('F', 37, 14, (35, 14), (48, 14));                                  // corridor, behind the pit
+            def.Enemy('F', 38, 21, (28, 21), (41, 21), (41, 27));                        // gym
+            def.Enemy('F', 47, 11, (47, 11), (38, 11));                                  // library, second
 
             // A real school: blackboards ("YARIN SINAV"), the flag, notice boards, teachers' desks, lockers along the
             // corridor, tall shelves in the library, the court lines and a hoop in the gym.
@@ -319,8 +360,34 @@ namespace Hopeless.EditorTools
             // gym
             def.OnFloor("gym_court", 21, 21, 22, 8).OnWall("basketball_hoop", 31, 19, 2).Prop("gym_bench", 34, 29, 4);
 
+            // The night watchman walks the first half of the corridor and fights the shadows with his lamp.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Salih", Cell = (11, 15), Route = new[] { (4, 15), (15, 15) }, Name = "Bekçi Salih", Prompt = "Bekçi Salih ile konuş",
+                Lines = new[]
+                {
+                    "Kim var orada?.. Alihan! Kuzgun'un sahibi Alihan!",
+                    "Bu saatte okulda ne işin var diye sormayacağım. Uykusuz gecelerin yolunu iyi bilirim.",
+                    "Şu karaltılar ışığı hiç sevmez. Yanımda dur, gerisi bende.",
+                },
+                Repeat = "Bu koridoru ben tutuyorum. Yanımdayken korkma.", Alarm = "Uzak dur ondan!",
+            });
+            // His teacher, still up with the exam papers.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Elif", Cell = (55, 8), Name = "Elif Hoca", Prompt = "Elif Hoca ile konuş", Gift = 15f,
+                Lines = new[]
+                {
+                    "Alihan? Ben de sınav kâğıtlarından uyuyamadım. Seninki hâlâ çekmecemde. Boş.",
+                    "Bacağın alçıdaydı ve biz sana hiçbir şey sormadık. O bizim hatamızdı, senin değil.",
+                    "Telafi sınavı var. Hazır olduğunda gel, birlikte çalışırız.",
+                },
+                Repeat = "Acelesi yok. Kapım açık.", Alarm = "Bu da ne?!",
+            });
+
             def.Hints['1'] = "Umudun azaldıkça gördüğün çember daralır. Anılar ve lambalar onu yeniden açar.";
             def.Hints['2'] = "Zemin çökmüş. Umudun yüksekse atılarak geç, değilse spor salonundan dolaş.";
+            def.Hints['4'] = "Yerde bir telefon. Ece'den mi? Ekranı ara ara kızarıyor... Onun mesajları hiç kızarmaz.";
             def.Hints['3'] = "Sıralar gölgelerin yolunu uzatır. Etraflarında dönerek kurtulabilirsin.";
             return def;
         }
@@ -400,8 +467,13 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 28, 22, (20, 21), (34, 22));                                  // platform B, at the walkway
             def.Enemy('F', 16, 29, (10, 28), (21, 29), (20, 33));                        // machine room
             def.Enemy('A', 44, 22, (39, 21), (54, 22));                                  // platform B, right
+            def.Enemy('Y', 34, 30);                                                      // staff room, near the memory
             def.Enemy('F', 50, 16, (41, 16), (58, 16));                                  // platform A, middle
-            def.Enemy('F', 51, 8, (51, 9), (46, 9), (55, 9));                            // lost property
+            def.Enemy('F', 50, 8, (51, 9), (46, 9), (46, 6));                            // lost property
+            def.Enemy('F', 24, 17, (25, 17), (8, 17));                                   // platform A, left, second
+            def.Enemy('F', 8, 21, (4, 21), (16, 21));                                    // platform B, the dark end
+            def.Enemy('F', 53, 21, (56, 21), (42, 21));                                  // platform B, right
+            def.Enemy('F', 56, 17, (60, 17), (45, 17));                                  // platform A, right
             def.Enemy('A', 66, 16, (61, 16), (70, 16));                                  // guards the way up
 
             // A real station: its name on the walls, adverts, the line map, a clock, the exit sign, the dark last train.
@@ -414,6 +486,32 @@ namespace Hopeless.EditorTools
             def.OnWall("metro_sign", 3, 1, 3).OnWall("metro_map", 7, 1, 2);
             def.OnWall("lost_property_sign", 47, 3, 3).OnWall("exit_sign", 66, 4, 2);
             def.Prop("metro_train", 60, 18, 12, 2);
+
+            // The cleaner in the ticket hall. She sends him to the child.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Gul", Cell = (8, 7), Route = new[] { (6, 8), (11, 8), (11, 5), (7, 5) }, Name = "Gül Abla", Prompt = "Gül Abla ile konuş",
+                Lines = new[]
+                {
+                    "Son tren gitti canım. Ama sen tren beklemiyorsun, belli.",
+                    "On iki yıldır geceleri burayı silerim. Karanlık her gece gelir, sabah süpürür giderim.",
+                    "İleride, kayıp eşya bürosunda bir çocuk var. Korkmuş, kimseyle konuşmuyor. Belki seninle konuşur.",
+                },
+                Repeat = "Çocuk peronun öbür ucunda, kayıp eşya bürosunda. Adı Deniz.", Alarm = "Ay! Git başımdan!",
+            });
+            // A lost child: follows him from the lost property office to the lamp on the way up.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Deniz", Cell = (56, 9), Name = "Deniz", Prompt = "Çocukla konuş", Follows = true, Goal = (64, 9),
+                Lines = new[]
+                {
+                    "Sen de mi kayboldun?",
+                    "Ablamı bekliyordum ama gölgeler geldi. Tek başıma yukarı çıkamıyorum.",
+                    "Fenerin var... Seninle gelebilir miyim?",
+                },
+                Repeat = "Arkandayım.", Alarm = "Geliyorlar!",
+                Arrival = "Işık! Ablam yukarıda, sesini duydum. Sen de korkuyordun ama yine de yürüdün.",
+            });
 
             def.Hints['1'] = "Fısıltıların sıklığı ne kadar umudun kaldığını söyler. Yükselirse bir lamba ara.";
             def.Hints['2'] = "Peron ileride çökmüş. Bakım geçidinden karşı perona geç.";
@@ -488,7 +586,7 @@ namespace Hopeless.EditorTools
                 // The door opens and every lie of the voice falls apart, one by one.
                 OutroPages = new[]
                 {
-                    "Kapıyı çalıyorum. Elim titriyor.\nArkamda bütün sesler aynı anda bağırıyor: \"Açmayacak!\"\n\nKapı hemen açılıyor.\nEce. Bileğinde ince bir iz var.\n\nFısıltılar susuyor.",
+                    "Kapıyı çalıyorum. Elim titriyor.\nArkamda bütün sesler aynı anda bağırıyor: \"Açmayacak!\"\n\nKapı açılıyor.\nEce. Bileğinde ince bir iz var.\n\nFısıltılar susuyor.",
                     "Ben: \"Aradım... Açmadın. Sandım ki...\"\nEce: \"Telefonum şarjdaydı. Ben de bütün gece kapının arkasında bekledim.\"\n\nBütün gece yalan söylediler.\nO kadar yüksek sesle konuşmaları bundanmış.",
                     "Ben: \"Kavşakta çiçekler vardı.\"\nEce: \"Onları ben bırakıyorum. Her ay. O gece ikimiz de ölebilirdik Alihan.\nÖlmedik diye.\"\n\nBen: \"Özür dilerim. İyi değilim. Uzun zamandır iyi değilim.\"\nÜç aydır ilk kez yüksek sesle söylüyorum.",
                     "Ece: \"O gece 'daha hızlı' diyen bendim. İkimiz de oradaydık.\nAma ikimiz de buradayız.\"\n\nTelefon çalıyor. Annem: \"Nöbet bitti. Eve gelince kahvaltı yapalım mı?\"\nGökyüzü ağarıyor. \"Sabah oldu anne.\"",
@@ -517,14 +615,41 @@ namespace Hopeless.EditorTools
             def.Enemy('F', 33, 14, (34, 14), (34, 10), (31, 7), (30, 17));               // park, west
             def.Enemy('F', 44, 10, (40, 6), (48, 6), (49, 10));                          // park, north
             def.Enemy('A', 42, 16, (38, 17), (47, 15));                                  // park, south
+            def.Enemy('Y', 48, 20);                                                      // park, the dark corner
+            def.Enemy('Y', 60, 3);                                                       // the side road the car came from
             def.Enemy('F', 56, 9, (53, 9), (65, 9));                                     // crossroads, top sidewalk
             def.Enemy('F', 61, 16, (53, 16), (66, 16));                                  // crossroads, bottom sidewalk
             // parked cars along the kerb: cover from the shadows' eyes
             def.Prop("parked_car_blue", 63, 11, 2).Prop("parked_car_white", 53, 14, 2);
-            def.Enemy('F', 72, 13, (69, 11), (81, 11), (81, 14), (69, 14));             // Ece's street
+            def.Enemy('F', 74, 13, (69, 13), (81, 12), (81, 14), (69, 14));             // Ece's street
+            def.Enemy('F', 20, 16, (22, 16), (10, 16));                                  // street, second
+            def.Enemy('F', 36, 19, (29, 18), (50, 18));                                  // the park path
+            def.Enemy('F', 60, 18, (60, 19), (60, 5));                                   // the side road, across the crossing
+            def.Enemy('F', 79, 14, (80, 15), (71, 14));                                  // Ece's street, second
             def.Enemy('A', 76, 16);                                                       // guards the door
 
-            def.Hints['7'] = "Çalılar görüşü keser. Ağırlık uzaktan kara düşünceler fırlatır - atılarak içinden geçebilirsin.";
+            // A stray sheepdog in the park: comes along and chases shadows away.
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Karabas", Cell = (32, 12), Name = "Karabaş", Prompt = "Köpeği sev", Follows = true,
+                Lines = new[] { "Hav! (Kuyruğunu sallıyor. Tasmasında \"Karabaş\" yazıyor.)", "Hav hav! (Peşine takıldı. Artık yalnız değilsin.)" },
+                Repeat = "Hav!", Alarm = "HAV! HAV!",
+            });
+            // The baker, the only other light on Ece's street.
+            def.OnWall("bakery", 71, 6, 3, 2);
+            def.People.Add(new NpcSpawn
+            {
+                Prefab = "Kemal", Cell = (72, 9), Name = "Fırıncı Kemal", Prompt = "Fırıncı Kemal ile konuş", Gift = 20f,
+                Lines = new[]
+                {
+                    "Günaydın delikanlı! Daha sabah değil ama fırın yandı mı benim için sabahtır.",
+                    "Al, ilk simit senin. Ece küçükken hep ilk simidi isterdi.",
+                    "Bu saatte sokakta bir benim fırın yanar, bir de şu evin ışığı. Her gece. Nedenini hiç sormadım.",
+                },
+                Repeat = "Soğutma simidi. Sabaha az kaldı.", Alarm = "Kış! Kış!",
+            });
+
+            def.Hints['7'] = "Çalılar görüşü keser. Ağırlık uzaktan kara düşünceler fırlatır - atılarak içinden geçebilir ya da fenerinle havada kırabilirsin.";
             def.Hints['8'] = "Bu kavşak... rüyalarımdaki kavşak. Lambanın ışığı gölgelerin yolunu keser - nereye ışık yakacağını iyi seç.";
             def.Hints['9'] = "Ece'nin evi. Penceresinde ışık var... değil mi? Kapıyı çal.";
             return def;

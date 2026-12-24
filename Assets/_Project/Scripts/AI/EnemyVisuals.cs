@@ -1,4 +1,3 @@
-using Hopeless.AI.Weight;
 using Hopeless.Audio;
 using UnityEngine;
 
@@ -8,7 +7,8 @@ namespace Hopeless.AI
     /// Makes the enemy's mind readable for the player:
     ///  - eye colour shows the state (calm white, suspicious yellow, hunting red, fleeing blue),
     ///  - a "?" / "!" icon pops up on suspicion / spotting,
-    ///  - the body bobs, the eyes look where the enemy looks, the Weight swells before throwing.
+    ///  - it flashes and shakes when hit, and dissolves upwards when it is defeated,
+    ///  - the body bobs, the eyes look where the enemy looks, attackers swell before they strike.
     /// </summary>
     public class EnemyVisuals : MonoBehaviour
     {
@@ -94,10 +94,8 @@ namespace Hopeless.AI
             if (brain.IsHolding) eyeColor *= 0.75f + 0.25f * Mathf.Sin(t * 20f);
             eyes.color = eyeColor;
 
-            // Weight wind-up: swell and glow before the throw (telegraph).
-            float swell = 0f;
-            if (brain is WeightBrain weight && weight.Machine.Current == weight.Attack)
-                swell = weight.Attack.WindupProgress;
+            // Wind-up: swell and glow before an attack (telegraph).
+            float swell = brain.WindupProgress;
             body.transform.localScale = bodyScale * (1f + swell * 0.2f);
             if (swell > 0f) eyes.color = Color.Lerp(eyes.color, Color.white, swell);
 
@@ -107,9 +105,22 @@ namespace Hopeless.AI
             bodyColor.a = fleeing ? 0.55f : 1f;
             body.color = bodyColor;
 
+            if (brain.IsStaggered)
+                body.transform.localPosition += new Vector3(Mathf.Sin(Time.time * 70f) * 0.06f, 0f, 0f);
+            if (brain.IsDefeated) Dissolve(brain.Defeated.Progress);
+
             UpdateIcon();
 
-            if (loopSound != null) loopSound.SetVolumeMultiplier(hunting ? 1.4f : fleeing ? 0.3f : 0.7f);
+            if (loopSound != null) loopSound.SetVolumeMultiplier(brain.IsDefeated ? 0f : hunting ? 1.4f : fleeing ? 0.3f : 0.7f);
+        }
+
+        /// <summary>Stretches thin, drifts up and fades: smoke in the light.</summary>
+        void Dissolve(float progress)
+        {
+            body.transform.localScale = Vector3.Scale(bodyScale, new Vector3(1f - progress * 0.7f, 1f + progress * 0.8f, 1f));
+            body.transform.localPosition += Vector3.up * progress * 0.5f;
+            body.color = new Color(1f, 0.95f, 0.7f, 1f - progress);
+            eyes.enabled = false;
         }
 
         void UpdateIcon()
@@ -117,7 +128,8 @@ namespace Hopeless.AI
             if (stateIcon == null) return;
             exclamationTimer -= Time.deltaTime;
 
-            if (exclamationTimer > 0f)
+            if (brain.IsDefeated) stateIcon.enabled = false;
+            else if (exclamationTimer > 0f)
             {
                 stateIcon.sprite = exclamationIcon;
                 stateIcon.color = huntingEyes;
