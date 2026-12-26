@@ -49,18 +49,97 @@ Saat 03:00. **Alihan** 17 yaşında. Geçen yaz kendi parasıyla aldığı ve pa
 - **Bölüm 4, Sokak (04:50 → şafak)**: sokak, park, kaza kavşağı (park etmiş arabalar siper olur, açık bir rögar kapağının üstünden atılmak gerekir) ve Ece'nin sokağı. İlerledikçe gökyüzü aydınlanır. Sokağın sonunda Ece'nin evi durur (kiremit çatı, baca, ışığı yanan pembe perdeli oda, 7 numaralı ahşap kapı, saksı): çıkış bir kapı değil, kapıyı çalmaktır.
 - Her bölüm hikâye sayfalarıyla açılır, oyun bir final sahnesiyle biter. Ana menüdeki **Devam et** son ulaşılan bölümden başlatır.
 
-## Rubrik Eşleştirmesi
+## Rubrik Eşleştirmesi (2D track, 100 puan)
 
-| Kriter | Nerede / Nasıl |
-|---|---|
-| **Core gameplay & mechanics** | Umut sistemi (`Scripts/Hope/HopeSystem.cs`, `HopeConfig.cs`); hareket, atılış ve input buffer (`Player/PlayerMotor.cs`); fener darbesi: menzil + açı + engel kontrolü, geri savurma, tuş hafızası (`PlayerAttack.cs`, `Core/IDamageable.cs`); düşman canı (`AI/EnemyHealth.cs`); selektör / ışık patlaması (`PlayerFlare.cs`); ışığı kısma ve gizlilik (`PlayerDim.cs`, `PlayerNoiseEmitter.cs`); lamba, kontrol noktası, kapı, anı, çukur (`Scripts/World/`); umutsuzluk dalgası (`World/DespairWave.cs`); umuda bağlı görüş çemberi (`Hope/DespairVision.cs`) |
-| **NPC / AI (25)** | Durum makinesi `AI/StateMachine.cs`; ortak temel `AI/EnemyBrain.cs` (Devriye, Şüphelen, Kaç, Sendele, Dağıl). **Algı** `AI/Perception2D.cs`: görüş konisi, raycast ile görüş hattı, oyuncunun ışık yarıçapına bağlı görünürlük, 0..1 farkındalık, duyma (`Core/NoiseSystem.cs`; ses duvarın içinden geçmez, kapı ve koridorlardan dolaşarak yayılır: `PathGrid.SoundDistance` ızgarada genişlik öncelikli arama yapar ve yol sesin menzilinden uzunsa düşman duymaz, böylece duvarın arkasındaki sese gidilmez), hafıza. **Yol bulma** `Pathfinding/AStarPathfinder.cs`: Tilemap ızgarasında 8 yönlü A*, binary heap, köşe kesmeme, yol yumuşatma, hedefe ulaşılamıyorsa en yakın noktaya gitme; ışıklı hücreler Fısıltılar için yasak, Ağırlık için cezalı (`PathGrid.cs`); itilebilir kutular ve kapılar dinamik engel. **Fısıltı** (`AI/Whisper/`): oyuncunun gideceği yere koşup önünü keser, görünce yakındaki düşmanları çağırır (sürü avı); Kovala, Sıçra (uyarı, sıçrayış, ıskalama) ve Sarıl durumlarıyla saldırır, yapışıp umudunu emer, ışıktan kaçar. **Ağırlık** (`AI/Weight/`): mesafe korur, ateş hattı olan nokta seçer, hedefin ilerisine nişan alıp fırlatır, canı azalınca yardım çağırır ve kaçar. **Yalan** (`AI/Lie/`): durumlar Kılık, Atıl, Yorul, Saklan (+ Sendele, Dağıl); pusu menzil + raycast ile tetiklenir, saklanacak yeri 16 yön × 2 mesafe deneyip puanlar (oyuncunun görüş hattı dışındaki yer en değerlisi) ve oraya A* ile gider. **Dost NPC'ler** (`AI/Npc/`): aynı `StateMachine`, `GridMover` ve A*; durumlar Gezin, Konuş, Takip et, Kork, Koru. Gölgeleri menzil + raycast ile fark ederler (`NpcSenses.cs`); siviller ve çocuk gölgeden uzağa, tercihen lamba ışığına kaçar (`NpcScaredState.cs`, 16 yönü puanlar), bekçi ve köpek saldırır (`NpcProtectState.cs`, hazırlık + bekleme süresi). Davranış farkı koddan değil `NpcConfig` dosyalarından gelir. İnsanlar çukurların etrafından dolaşır (`PathProfile.avoidPits`), gölgeler üstünden süzülür. **Oyun içi AI görünümü (F1)** (`AI/AIDebugView.cs`): her düşmanın görüş konisi (oyuncunun ışığıyla uzayan gerçek menzili), görüş ışını (duvar keserse gri), kalan A* yolu, devriye rotası, son gördüğü yer, ses halkaları, durum adı, canı ve farkındalık barı; dost NPC'lerin adı, durumu, tehlike alanı ve yolu (turkuaz); renk duruma göre değişir. |
-| **Level design** | Bölüm 1'in açılışı: dükkânlı bir gece sokağı (yol, kaldırım ve yaya geçidi harf karakterleriyle çiziliyor; sokağa bakan duvarlar kendiliğinden vitrin, kapı, kepenk, tabela ve çatıya dönüşüyor: `SceneFactory.WallTile`). Metroda ray, peron kenarındaki sarı şerit, bakım geçidi ve fayans duvar karoları da komşu hücrelere bakılarak seçiliyor (`SceneFactory.PitTile`, `FloorTileAt`); bütün süsler `LevelDefinition.Decor` listesinden yerleştiriliyor: `OnWall` (duvardaki tablo, pencere, tabela), `Prop` (Obstacles katmanında çarpışmalı eşya: koltuk, buzdolabı, raf; `PathGrid` bunları engel sayar, gölgeler etrafından dolaşır) ve `OnFloor` (halı, saha çizgileri, merdiven) ve onu yöneten `World/NightmarePrologue.cs` (koşulan ama ulaşılamayan motor, konuşma balonları `UI/SpeechBubble.cs`, yağmur, kavşakta çarpışma, kıvılcımla kayan motor ve savrulan Ece, kazaya kayan kamera ve görüş çemberi, umudu düşürerek var olan sistemlerle karanlık/fısıltı/kalp atışı, beyaz flaşla yatakta uyanma); son bölümde kaza kavşağı (`World/StoryTrigger.cs`); Karakter ızgarasıyla tanımlı 4 bölüm (`Editor/Builders/LevelDefinitions.cs`): öğretici akış, cam arkasındaki gölge (görüşü öğretir), seçimli lamba yakma, umuda bağlı çukur geçişi, kısa-riskli / uzun-güvenli yol seçimi (okul), taraf değiştirme (metro) |
-| **Game feel / juice** | Ekran sarsıntısı (`CameraSystem/CameraShake.cs`), hit-stop (`Core/HitStop.cs`), parçacıklar, atılış izi, ileriye bakan kamera, vuruşta beyaz parlama, fener darbesinin ışık yayı, sendeleyen ve duman gibi dağılan gölgeler, ivme eğrileri |
-| **Audio** | Müzik ve 25+ efekt (kodla sentezlendi); kabus müziği (alçak bir uğultu), yağmur, rölantideki ve gaz açan motor, korna, ıslak asfaltta fren, çarpışma (gümleme, ezilen metal, metal çınlaması, dağılan cam), asfaltta sürtünen metal, yere düşüş, stop eden motor, kabusun sonundaki suçluluk korosu (sentezlenmiş 8 cümle, sağdan soldan, giderek sıklaşan), yükselen gerilim sesi ve uyanınca nefes nefese kalma (rezonatörlerden geçen gürültüyle soluma); Türkçe cümleleri fısıldayan formant sentezleyici (`Editor/Builders/WhisperSynth.cs`) ve umuda bağlı fısıltılar (`Hope/DespairWhispers.cs`); umuda bağlı low-pass filtre ve kalp atışı (`Hope/HopeAudio.cs`); mesafe ve pan ile konumsal SFX (`Audio/AudioManager.cs`) |
-| **Visuals / Polish** | URP 2D ışıklar, görüş çemberi için özel shader (`Shaders/DespairVision.shader`), dalganın dumanı için ikinci bir shader (`Shaders/DespairWave.shader`: gürültü katmanlarından duman, ilerleyen bir cephe ve oyuncunun çevresinde açık kalan bir delik), umuda bağlı doygunluk ve vinyet (`Hope/HopePostProcessing.cs`), şafak geçişi (`World/DawnController.cs`), animator ile karakter animasyonları |
-| **UI / UX** | Ana menü, kayıtlı bölümden devam (`Core/GameProgress.cs`), daktilo efektli hikâye sayfaları (`UI/StoryCardUI.cs`), ekranda fısıltı yazıları (`UI/WhisperTextUI.cs`), ayarlar (müzik/efekt sesi, kaydedilir), kontroller, duraklatma, dinlenme ekranı, sabah ekranı (gün doğumunda Alihan, Ece ve tamir edilmiş Kuzgun'un koddan çizilmiş fotoğrafı, yazılar fotoğrafın üstünde: `ArtGenerator.MorningPhoto`), HUD (umut barı, anılar, saat; fener darbesi, atılma ve Selektör bekleme süresi daireleri), dünyada düşman can barları (`AI/EnemyHealthBar.cs`), NPC konuşma balonları, etkileşim ipuçları, gamepad ile menü gezintisi |
-| **Code quality** | Olay tabanlı sistemler, ScriptableObject ayarları, arayüzler (`IInteractable`, `IRepellable`, `IDamageable`), namespace'ler, yorumlu kod |
+Dosya yolları `Assets/_Project/Scripts/` klasörüne göredir; `Editor/`, `Data/` ve `Shaders/` ile başlayanlar `Assets/_Project/` altındadır.
+
+| # | Kriter | Puan | Oyundaki karşılığı |
+|---|---|---|---|
+| 1 | **NPC and enemy AI** | 25 | 3 düşman türü ve 7 dost NPC, durum makinesi, menzil + görüş hattı (raycast), ızgarada A*, ayarlar ScriptableObject'te |
+| 2 | **Player control and game feel** | 15 | Input System, ivme eğrisi, tuş hafızası (input buffer), ekran sarsıntısı, hit-stop; kontroller oyunda anlatılır |
+| 3 | **Core loop and game state** | 10 | Kazanma ve kaybetme, ana menü, duraklatma, dinlenme (game over), yeniden başlatma; hepsini `GameStateManager` yönetir |
+| 4 | **Level design** | 10 | Tilemap ile 4 bölüm, artan zorluk, ışıkla yönlendirme |
+| 5 | **2D physics and interaction** | 8 | Rigidbody2D, trigger'lar, çarpışma katmanları; lamba, kapı, anı, çukur, kutu, mermi |
+| 6 | **UI and HUD** | 8 | Olaylarla güncellenen HUD, klavye ve gamepad ile gezilen menüler |
+| 7 | **Visuals and animation** | 7 | Geçişli Animator, parçacıklar, 2D ışıklar, tek elden çıkmış çizim tarzı |
+| 8 | **Audio** | 5 | Müzik, efektler, konuşan fısıltılar, menüde ses ayarı |
+| 9 | **Code architecture** | 7 | Tek işli bileşenler, ScriptableObject verisi, olaylar ve arayüzler, Git geçmişi |
+| 10 | **Build, stability and performance** | 5 | Windows build'i |
+
+### 1. NPC and enemy AI (25)
+
+Her karakter aynı `AI/StateMachine.cs` üzerinde çalışır. **F1** tuşu oyun içinde görüş konisini, görüş ışınını, A* yolunu ve o anki durumu gösterir (`AI/AIDebugView.cs`).
+
+| Karakter | Durumlar | Ayırt edici davranış |
+|---|---|---|
+| **Fısıltı** (`AI/Whisper/`) | Devriye, Şüphelen, Kovala, Sıçra, Sarıl, Kaç, Sendele, Dağıl | Oyuncunun gideceği yere koşup önünü keser, görünce yakındakileri çağırır, ışıktan kaçar |
+| **Ağırlık** (`AI/Weight/`) | Devriye, Şüphelen, Mesafe koru, Fırlat, Kaç, Sendele, Dağıl | Uzak durur, ateş hattı olan nokta seçer, hedefin ilerisine nişan alır, canı azalınca yardım çağırıp kaçar |
+| **Yalan** (`AI/Lie/`) | Kılık, Atıl, Yorul, Saklan, Sendele, Dağıl | Yerde telefon gibi pusuya yatar; saklanacak yeri 16 yön × 2 mesafe deneyip puanlar |
+| **Dost NPC'ler** (`AI/Npc/`) | Gezin, Konuş, Takip et, Kork, Koru | Siviller gölgeden ışığa kaçar, bekçi ve köpek saldırır; fark koddan değil `NpcConfig` dosyalarından gelir |
+
+- **Algı** (`AI/Perception2D.cs`): menzil, görüş konisi, raycast ile görüş hattı, oyuncunun ışığına bağlı görünürlük, 0..1 farkındalık, hafıza. Dost NPC'ler gölgeleri menzil + raycast ile fark eder (`AI/Npc/NpcSenses.cs`).
+- **Duyma** (`Core/NoiseSystem.cs`): ses duvarın içinden geçmez, kapı ve koridorlardan dolaşır; `PathGrid.SoundDistance` ızgarada genişlik öncelikli arama yapar.
+- **Yol bulma** (`Pathfinding/AStarPathfinder.cs`, `PathGrid.cs`): 8 yönlü A*, binary heap, köşe kesmeme, yol yumuşatma, ulaşılamayan hedefte en yakın nokta. Işıklı hücreler Fısıltı'ya yasak, Ağırlık'a cezalıdır. Kapılar ve itilebilir kutular hareketli engeldir (`DynamicObstacle.cs`).
+- **Ayarlar**: `Data/WhisperConfig`, `WeightConfig`, `LieConfig`, `NpcCivilianConfig`, `NpcChildConfig`, `NpcGuardConfig`, `NpcDogConfig`.
+
+### 2. Player control and game feel (15)
+
+- Bütün girdi tek sınıftan, Input System ile okunur: klavye, fare ve gamepad (`Player/PlayerInputReader.cs`).
+- İvme eğrisiyle hızlanan hareket; kısa dokunulmazlık veren ve erken basılan tuşu hatırlayan atılış (`Player/PlayerMotor.cs`). Değerler `Data/PlayerMovementConfig` dosyasındadır.
+- Fener darbesi: menzil, açı ve engel kontrolü, geri savurma, tuş hafızası (`Player/PlayerAttack.cs`). Selektör (`PlayerFlare.cs`), ışığı kısma (`PlayerDim.cs`).
+- Ekran sarsıntısı (`CameraSystem/CameraShake.cs`), hit-stop (`Core/HitStop.cs`), atılış izi, ileriye bakan kamera (`CameraSystem/CameraFollow2D.cs`).
+- Kontroller ana menüdeki **Kontroller** ekranında ve ilk bölümdeki ipuçlarında (`World/TutorialHint.cs`) anlatılır.
+
+### 3. Core loop and game state (10)
+
+- **Amaç**: anıları topla, kapıları aç, Ece'nin evine ulaş. **Kazanma**: Ece'nin kapısını çalmak (`World/EceDoor.cs`). **Kaybetme**: umudun bitmesi; "Biraz dinlen." ekranından son lambaya dönülür.
+- `Core/GameStateManager.cs` geçişlerin tek yeridir: Oynanıyor, Duraklatıldı, Hikâye, Dinleniyor, Bölüm bitti, Zafer. Öbür sistemler yalnızca olay gönderir.
+- Ana menü, kayıtlı bölümden **Devam et** (`Core/GameProgress.cs`), duraklatma, bölümü yeniden başlatma, menüye dönüş.
+- Merkezdeki mekanik umuttur (`Hope/HopeSystem.cs`): hem can hem ışıktır, kendiliğinden azalır ve görüş çemberini belirler (`Hope/DespairVision.cs`).
+
+### 4. Level design (10)
+
+- Bölümler karakter ızgarası olarak yazılır (`Editor/Builders/LevelDefinitions.cs`) ve Tilemap'e dönüştürülür (`Editor/Builders/SceneFactory.cs`).
+- Zorluk: Fısıltı sayısı 5, 7, 9, 10 diye artar; yeni düşmanlar ve engeller sırayla gelir.
+- Yönlendirme: lambaların ışığı ve odaların düzeni. Ev öğretir (cam arkasındaki gölge görüşü tanıtır), okul kısa-riskli / uzun-güvenli yol seçtirir, metro taraf değiştirmeyi ister, sokak kazanın olduğu kavşaktan geçer. Kısa ipucu yazıları tuşları ve yeni mekanikleri tanıtır.
+- Açılış, oynanabilir bir kabustur (`World/NightmarePrologue.cs`).
+
+### 5. 2D physics and interaction (8)
+
+- Oyuncuda ve mermide sürekli çarpışma algılama (Continuous) açıktır, hareketli gövdeler Interpolate kullanır. Duvarlar TilemapCollider2D + CompositeCollider2D'dir.
+- Katmanlar ayrıdır (Player, Enemy, Projectile, Walls, Doors, Obstacles, Interactable, Triggers) ve çarpışma matrisi kodla kurulur (`Editor/Builders/ProjectConfigurator.cs`).
+- Etkileşimli nesneler: yakılan lamba (`World/Lamp.cs`), anı isteyen kapı (`Door.cs`), toplanan anı ve mesaj (`Pickup.cs`), üstünden atılınan çukur (`Pit.cs`), itilebilir kutu, havada kırılabilen mermi (`AI/Weight/DarkThoughtProjectile.cs`).
+
+### 6. UI and HUD (8)
+
+- HUD umudu, anıları, saati ve bekleme sürelerini gösterir; olaylara abonedir, `Update` kullanmaz (`UI/HUDController.cs`). Bekleme daireleri yalnızca dolarken çalışan coroutine'lerdir.
+- Menüler açılınca ilk düğmeyi seçer, bu yüzden klavye ve gamepad ile gezilir (`UI/UIPanel.cs`).
+- Hikâye sayfaları (`StoryCardUI.cs`), konuşma balonları (`SpeechBubble.cs`), etkileşim ipucu (`InteractionPromptUI.cs`), dalga ve sarılma uyarıları (`WaveWarningUI.cs`, `HeldWarningUI.cs`), düşman can barları (`AI/EnemyHealthBar.cs`).
+
+### 7. Visuals and animation (7)
+
+- Alihan'ın Animator'ı: yürüme ve ağır yürüme blend tree'leri, Atılış, Vurulma, Saldırı durumları ve aralarındaki geçişler (`Player/PlayerAnimator.cs`, `Editor/Builders/AssetFactory.cs`). Gölgeler ve kedi kare animasyonuyla oynar (`Feedback/SpriteFlipbook.cs`).
+- Parçacıklar: vuruş, umut kazanma, anı toplama, lamba yakma, Selektör, mermi çarpması, yağmur ve kıvılcım.
+- URP 2D ışıklar; görüş çemberi (`Shaders/DespairVision.shader`) ve dalga (`Shaders/DespairWave.shader`) için iki özel shader; umuda bağlı renk ve vinyet (`Hope/HopePostProcessing.cs`); şafak (`World/DawnController.cs`).
+- Bütün çizimler aynı üreticiden çıkar, tarz bu yüzden tutarlıdır (`Editor/Builders/ArtGenerator.cs`).
+
+### 8. Audio (5)
+
+- Müzik, efektler ve Türkçe fısıltılar kodla sentezlenir (`Editor/Builders/SoundGenerator.cs`, `WhisperSynth.cs`).
+- Efektler mesafeye ve yöne göre duyulur; konuşmalar tek kanaldan öncelikle çalar, üst üste binmez (`Audio/AudioManager.cs`).
+- Umut azaldıkça müzik boğuklaşır, kalp atışı yükselir (`Hope/HopeAudio.cs`).
+- Ayarlar ekranında müzik ve efekt sesi ayrı ayrı değişir ve kaydedilir (`UI/SettingsPanel.cs`, `Core/GameSettings.cs`).
+
+### 9. Code architecture (7)
+
+- Küçük bileşenler: oyuncu tek sınıf değil, hareket, saldırı, ışık, ses, düşme ve animasyon ayrı bileşenlerdir (`Player/`).
+- Veri ScriptableObject'lerde (`Data/`), sistemler arası iletişim C# olaylarıyla, ortak davranış arayüzlerle: `IState`, `IInteractable`, `IDamageable`, `IRepellable`.
+- Her karede `Find` çağrısı yoktur. Kod namespace'lere ayrılmış ve yorumludur; Git geçmişi özellik özellik ilerler.
+
+### 10. Build, stability and performance (5)
+
+- 5 sahne Build Settings'tedir. Build: File → Build Profiles → Windows → Build.
+- 24.12.2026 tarihli Windows test build'i (sonraki dalga, kapı ve zorluk değişikliklerinden önce) hatasız çalıştı: 1280x720, Intel Iris Xe, bölümlerde ortalama 347–452 fps.
 
 ## Proje Yapısı
 
