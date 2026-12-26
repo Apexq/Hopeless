@@ -77,7 +77,7 @@ Assets/_Project/
 
 ## Emeği Geçenler ve Varlıklar
 
-- Tasarım ve programlama: [Adın Soyadın]
+- Tasarım ve programlama: Beşir Seçilmiş
 - Tüm görseller, sesler ve müzik proje içindeki editör kodu tarafından **prosedürel olarak üretildi** (`Editor/Builders/ArtGenerator.cs`, `SoundGenerator.cs`). Asset Store paketi veya hazır kit kullanılmadı.
 - Font: Unity'nin yerleşik LegacyRuntime fontu.
 - Unity paketleri: Universal RP (2D Renderer), Input System, uGUI.
