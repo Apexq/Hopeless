@@ -653,11 +653,14 @@ namespace Hopeless.EditorTools
             Set(view, "eyes", eyes);
             Set(view, "stinger", Source("wave_rise", false));
             Set(view, "roar", Source("wave_roar", true));
+            Set(view, "chorus", Source("wave_voices", true));
             Set(view, "riseClip", a.A("wave_rise"));
             Set(view, "hitClip", a.A("wave_hit"));
             Set(view, "whispers", whispers);
             Set(view, "voiceLines", SoundGenerator.WaveLines);
             Set(view, "voiceClips", SoundGenerator.WaveLines.Select((_, i) => a.A(SoundGenerator.WaveLineName(i))).ToArray());
+            Set(view, "insideLines", SoundGenerator.WaveInsideLines);
+            Set(view, "insideClips", SoundGenerator.WaveInsideLines.Select((_, i) => a.A(SoundGenerator.WaveInsideName(i))).ToArray());
         }
 
         /// <summary>

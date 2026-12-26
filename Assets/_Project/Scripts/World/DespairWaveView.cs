@@ -8,7 +8,7 @@ namespace Hopeless.World
     /// <summary>
     /// Everything you see and hear of a despair wave. DespairWave decides when; this only shows it.
     ///   Warning: a wall of black smoke rolls in from one side with eyes in it, a howl rises, the music sinks,
-    ///            the ground shakes, a voice says "Kaçamazsın."
+    ///            the ground shakes, a voice says "Kaçamazsın." while the howl is still low
     ///   Active:  the wall breaks over Alihan: a screaming face, a boom, smoke everywhere except a small circle
     ///            around him, eyes staring in from its edge. Lamp light pushes the smoke back.
     ///   Calm:    the smoke thins out.
@@ -43,18 +43,29 @@ namespace Hopeless.World
         [SerializeField] AudioSource stinger;
         [Tooltip("A howling loop; its volume follows the wave.")]
         [SerializeField] AudioSource roar;
+        [Tooltip("Many voices whispering at once: far away in the warning, all around him inside the wave.")]
+        [SerializeField] AudioSource chorus;
+        [Tooltip("How loud howl and boom stay while the wave speaks, so its words are heard over them.")]
+        [SerializeField, Range(0f, 1f)] float duckWhileSpeaking = 0.4f;
         [SerializeField] AudioClip riseClip;
         [SerializeField] AudioClip hitClip;
         [SerializeField] DespairWhispers whispers;
+        [Tooltip("Said while it rolls in, one per wave.")]
         [SerializeField] string[] voiceLines;
         [SerializeField] AudioClip[] voiceClips;
+        [Tooltip("Said when it is on top of him, one after the other.")]
+        [SerializeField] string[] insideLines;
+        [SerializeField] AudioClip[] insideClips;
+        [Tooltip("Seconds into the warning / into the wave at which it speaks.")]
+        [SerializeField] float warningSpeaksAt = 0.4f;
+        [SerializeField] float[] insideSpeaksAt = { 0.9f, 3.6f };
 
         MeshRenderer quad;
         Material material;
         Vector2 source = Vector2.right;
         float amount, hole, front, shakeTimer, breaking;
-        int nextLine;
-        bool spoken;
+        float phaseTime, duck = 1f;
+        int nextLine, nextInside, spoken;   // spoken: lines already said in this phase
         Vector3[] eyeSeeds;   // x: sideways, y: depth in the smoke, z: blink phase
 
         void Awake()
@@ -72,6 +83,8 @@ namespace Hopeless.World
         void HandlePhase(WavePhase phase)
         {
             AudioManager audio = AudioManager.Instance;
+            phaseTime = 0f;
+            spoken = 0;
             switch (phase)
             {
                 case WavePhase.Warning:
@@ -85,7 +98,6 @@ namespace Hopeless.World
                     }
                     hole = darkHole;
                     amount = 1f;
-                    spoken = false;
                     Show(true);
                     PlayStinger(riseClip);
                     if (audio != null) audio.SetMusicDuck(0.3f);
@@ -107,7 +119,7 @@ namespace Hopeless.World
         void PlayStinger(AudioClip clip)
         {
             stinger.clip = clip;
-            stinger.volume = AudioManager.SfxVolume;
+            stinger.volume = duck * AudioManager.SfxVolume;
             stinger.Play();
         }
 
@@ -118,18 +130,20 @@ namespace Hopeless.World
             if (Time.timeScale > 0f) stinger.UnPause(); else stinger.Pause();   // the pause menu holds the howl too
             bool sheltered = wave.IsSheltered;
             float progress = wave.PhaseProgress;
+            phaseTime += Time.deltaTime;
 
             switch (wave.Phase)
             {
                 case WavePhase.Warning:
                     front = Mathf.Lerp(farFront, nearFront, progress);
                     Rumble(0.05f + 0.13f * progress);
-                    if (!spoken && progress > 0.3f) Speak();
+                    if (spoken == 0 && phaseTime > warningSpeaksAt) Speak(voiceLines, voiceClips, ref nextLine);
                     break;
                 case WavePhase.Active:
                     breaking += Time.deltaTime;
                     front = nearFront - 32f * breaking;          // the wall breaks and is past him in under a second
                     Rumble(sheltered ? 0.12f : 0.18f);
+                    if (spoken < insideSpeaksAt.Length && phaseTime > insideSpeaksAt[spoken]) Speak(insideLines, insideClips, ref nextInside);
                     break;
                 default:
                     amount -= dt / 1.3f;
@@ -138,8 +152,7 @@ namespace Hopeless.World
             }
 
             hole = Mathf.MoveTowards(hole, sheltered ? shelteredHole : darkHole, 4f * dt);
-            float loud = wave.Phase == WavePhase.Warning ? 0.15f + 0.45f * progress : wave.Phase == WavePhase.Active ? (sheltered ? 0.4f : 0.8f) : 0f;
-            roar.volume = Mathf.MoveTowards(roar.volume, Time.timeScale > 0f ? loud * AudioManager.SfxVolume : 0f, 1.5f * dt);
+            Mix(progress, sheltered, dt);
 
             // Much bigger than the view, like the circle of view.
             float size = targetCamera.orthographicSize * 2f * Mathf.Max(3f, targetCamera.aspect * 1.5f);
@@ -194,12 +207,37 @@ namespace Hopeless.World
             face.color = c;
         }
 
-        void Speak()
+        /// <summary>Volumes of howl, boom and chorus. All of them step back while the wave is saying something.</summary>
+        void Mix(float progress, bool sheltered, float dt)
         {
-            spoken = true;
-            if (whispers == null || voiceLines.Length == 0) return;
-            int i = nextLine++ % voiceLines.Length;
-            whispers.Say(voiceLines[i], voiceClips[i], 1f, source.x * 0.8f);   // from the side the wave comes from
+            AudioManager audio = AudioManager.Instance;
+            bool speaking = audio != null && audio.IsVoiceBusy(VoicePriority.Story);
+            duck = Mathf.MoveTowards(duck, speaking ? duckWhileSpeaking : 1f, 3f * dt);
+
+            float howl = 0f, voices = 0f;
+            if (wave.Phase == WavePhase.Warning) { howl = 0.15f + 0.45f * progress; voices = 0.3f * progress; }
+            if (wave.Phase == WavePhase.Active) { howl = sheltered ? 0.4f : 0.8f; voices = sheltered ? 0.25f : 0.6f; }
+            if (Time.timeScale <= 0f) howl = voices = 0f;   // paused
+
+            float sfx = AudioManager.SfxVolume;
+            stinger.volume = duck * sfx;
+            roar.volume = Mathf.MoveTowards(roar.volume, howl * duck * sfx, 2.5f * dt);
+            chorus.volume = Mathf.MoveTowards(chorus.volume, voices * duck * sfx, 2.5f * dt);
+        }
+
+        /// <summary>
+        /// Says the next line of the list. If a line of the story is still being spoken it tries again next frame,
+        /// so two sentences never overlap. In the warning it comes from the wave's side, later from left and right in turn.
+        /// </summary>
+        void Speak(string[] lines, AudioClip[] clips, ref int next)
+        {
+            if (whispers == null || lines.Length == 0) { spoken++; return; }
+            if (AudioManager.Instance != null && AudioManager.Instance.IsVoiceBusy(VoicePriority.Story)) return;
+            float side = source.x > 0f ? 1f : -1f;
+            if (wave.Phase == WavePhase.Active && spoken % 2 == 0) side = -side;
+            int i = next++ % lines.Length;
+            whispers.Say(lines[i], clips[i], 1f, side * 0.45f);   // not too far to one side: both ears have to hear it
+            spoken++;
         }
 
         /// <summary>Keeps the ground trembling (the shake fades by itself, so it is fed a little all the time).</summary>
@@ -215,8 +253,8 @@ namespace Hopeless.World
         {
             quad.enabled = face.enabled = visible;
             foreach (SpriteRenderer e in eyes) e.enabled = visible;
-            if (visible) { roar.volume = 0f; roar.Play(); }
-            else { roar.Stop(); stinger.Stop(); }
+            if (visible) { roar.volume = chorus.volume = 0f; roar.Play(); chorus.Play(); }
+            else { roar.Stop(); chorus.Stop(); stinger.Stop(); }
         }
     }
 }

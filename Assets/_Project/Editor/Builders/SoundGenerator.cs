@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -110,8 +111,10 @@ namespace Hopeless.EditorTools
             }
             sounds["voice_nightmare"] = Slow(WhisperSynth.Speak(dream.ShadowVoice, 502, 1.0f, 1.0f), 0.7f);
 
-            // The despair wave speaks too: very low and slow.
-            for (int i = 0; i < WaveLines.Length; i++) sounds[WaveLineName(i)] = Slow(WhisperSynth.Speak(WaveLines[i], 970 + i, 1.1f, 1.0f), 0.65f);
+            // The despair wave speaks too: lower and slower than the others, and pressed (Loud) to be heard over its own howl.
+            for (int i = 0; i < WaveLines.Length; i++) sounds[WaveLineName(i)] = Loud(Slow(WhisperSynth.Speak(WaveLines[i], 970 + i, 1.1f, 1.0f), 0.8f));
+            for (int i = 0; i < WaveInsideLines.Length; i++) sounds[WaveInsideName(i)] = Loud(Slow(WhisperSynth.Speak(WaveInsideLines[i], 980 + i, 1.1f, 1.0f), 0.8f));
+            sounds["wave_voices"] = Loud(WhisperSynth.Crowd(WaveLines.Concat(WaveInsideLines).ToArray(), 8f));
 
             // The lying voice at Ece's door, while nobody opens.
             string[] doorLies = LevelDefinitions.Street().DoorLies;
@@ -129,6 +132,9 @@ namespace Hopeless.EditorTools
         /// <summary>What the despair wave says while it rolls in, one after the other.</summary>
         public static readonly string[] WaveLines = { "Kaçamazsın.", "Işığını söndüreceğim.", "Karanlık geldi." };
         public static string WaveLineName(int i) => $"voice_wave_{i}";
+        /// <summary>...and what it says when it is on top of him. The last one is the biggest lie of the game.</summary>
+        public static readonly string[] WaveInsideLines = { "Işık yok.", "Kimse gelmeyecek.", "Sabah olmayacak." };
+        public static string WaveInsideName(int i) => $"voice_wave_inside_{i}";
         /// <summary>When the three thumps of "door_knock" fall, in seconds (the "TAK!" words use the same times).</summary>
         public static readonly float[] KnockTimes = { 0f, 0.45f, 0.9f };
 
@@ -208,6 +214,15 @@ namespace Hopeless.EditorTools
             b.CopyTo(twice, b.Length);
             LowPass(twice, _ => cutoff);
             Array.Copy(twice, b.Length, b, 0, b.Length);
+        }
+
+        /// <summary>Presses a sound: quiet parts come up, peaks are rounded off (tanh). A whisper stays a whisper but carries much further.</summary>
+        static float[] Loud(float[] b)
+        {
+            var result = new float[b.Length];
+            for (int i = 0; i < b.Length; i++) result[i] = (float)Math.Tanh(b[i] * 3.5f);
+            Normalize(result, 0.95f);
+            return result;
         }
 
         /// <summary>Plays a sound slower (lower and longer), by reading it with a smaller step.</summary>

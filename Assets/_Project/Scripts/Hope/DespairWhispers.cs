@@ -63,6 +63,9 @@ namespace Hopeless.Hope
 
             if (strength <= 0f || lines.Length == 0) return;
 
+            // A despair wave speaks for itself (DespairWaveView): no random line may start just before it and be cut off.
+            if (wave != null && wave.Phase != WavePhase.Calm) { timer = Mathf.Max(timer, 1.5f); return; }
+
             // The clock runs faster the less hope there is, so a sudden drop is heard right away.
             timer -= Time.deltaTime * (rareInterval / Mathf.Lerp(rareInterval, frequentInterval, strength));
             if (timer > 0f) return;
