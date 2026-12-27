@@ -5,7 +5,7 @@ namespace Hopeless.World
 {
     /// <summary>
     /// The car of the nightmare: comes down the side road, hits Kuzgun, brakes and stops askew.
-    /// NightmarePrologue moves it; this class only knows how the car looks (body, headlights, brake lights).
+    /// NightmareCrash moves it; this class only knows how the car looks (body, headlights, brake lights).
     /// The object's position is the middle of the front bumper, so "where is it" is also "what does it hit".
     /// </summary>
     public class DreamCar : MonoBehaviour

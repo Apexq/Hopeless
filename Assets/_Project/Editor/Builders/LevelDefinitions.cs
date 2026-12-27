@@ -52,7 +52,7 @@ namespace Hopeless.EditorTools
         public float AmbientIntensity = 0.16f;
         public float[] AmbientColor = { 0.45f, 0.5f, 0.85f };
         public bool Dawn;                 // light slowly turns to morning as you progress
-        public NightmareScene Nightmare;  // only the first level opens with one
+        public NightmareTexts Nightmare;  // only the first level opens with one
         public string AccidentLine;       // shown once at the accident crossroads ('K')
         public string AccidentReply;      // ...and what the lying voice says about it
 
@@ -72,6 +72,13 @@ namespace Hopeless.EditorTools
         /// </summary>
         public readonly List<(string sprite, int x, int y, int w, int h, DecorKind kind)> Decor = new List<(string, int, int, int, int, DecorKind)>();
 
+        /// <summary>
+        /// Emergency-exit arrows glowing on the floor. They stand where the way is not obvious (a detour, a crossing),
+        /// so the place itself guides the player and no hint text has to.
+        /// </summary>
+        public readonly List<(int x, int y, Way way)> GuideLights = new List<(int, int, Way)>();
+        public LevelDefinition Guide(int x, int y, Way way) { GuideLights.Add((x, y, way)); return this; }
+
         /// <summary>A picture, window, sign... on the wall cells (the row above the floor). Not solid.</summary>
         public LevelDefinition OnWall(string sprite, int x, int y, int w = 1, int h = 1) { Decor.Add((sprite, x, y, w, h, DecorKind.Wall)); return this; }
         /// <summary>Furniture standing on the floor: solid, so the player and the shadows go around it (PathGrid sees it).</summary>
@@ -87,16 +94,19 @@ namespace Hopeless.EditorTools
         }
     }
 
-    /// <summary>Texts of the playable nightmare the game opens with (see NightmarePrologue).</summary>
     public enum DecorKind { Wall, Prop, Floor }
 
-    public class NightmareScene
+    /// <summary>Which way a guide light points.</summary>
+    public enum Way { Right, Up, Left, Down }
+
+    /// <summary>Texts of the playable nightmare the game opens with (see NightmarePrologue).</summary>
+    public class NightmareTexts
     {
         // Alihan's own words, shown in a speech bubble over his head:
-        // [0] he sees Kuzgun, [1] he sees Ece on it, [2] when it slips away, [3] when Ece does not get up
-        public string[] Lines;
-        public string CallVoice;    // Ece, laughing on the back seat (her speech bubble, no voice)
-        public string WarningVoice; // Ece, just before the crash (her speech bubble, no voice)
+        public string SeesKuzgun, SeesEce, SlipsAway;
+        public string CallsEce;     // when she does not get up
+        public string EceCalls;     // Ece, laughing on the back seat (her speech bubble, no voice)
+        public string EceWarns;     // Ece, just before the crash (her speech bubble, no voice)
         public string ShadowVoice;  // what the darkness answers
         public string WakeLine;     // first thought after waking up
         public string Denial;       // Alihan, while the voices pile up
@@ -171,11 +181,14 @@ namespace Hopeless.EditorTools
                 WaveInterval = 45f,
                 AmbientIntensity = 0.16f,
                 ChapterTitle = "1. Bölüm: Ev",
-                Nightmare = new NightmareScene
+                Nightmare = new NightmareTexts
                 {
-                    Lines = new[] { "Kuzgun?! O... ben miyim?", "Ece de arkada... Bu o gece!", "Dur! Yavaşla! Fren yap!", "ECE!" },
-                    CallVoice = "Hadi Alihan! Daha hızlı!",
-                    WarningVoice = "Alihan... yavaşla.",
+                    SeesKuzgun = "Kuzgun?! O... ben miyim?",
+                    SeesEce = "Ece de arkada... Bu o gece!",
+                    SlipsAway = "Dur! Yavaşla! Fren yap!",
+                    CallsEce = "ECE!",
+                    EceCalls = "Hadi Alihan! Daha hızlı!",
+                    EceWarns = "Alihan... yavaşla.",
                     ShadowVoice = "Senin yüzünden.",
                     WakeLine = "...Yine o gece. Yine aynı rüya.",
                     Denial = "Hayır... Hayır, ben...",
@@ -257,7 +270,7 @@ namespace Hopeless.EditorTools
             def.Hints['4'] = "[E / Y] Lambayı yak - ışık gölgeleri uzak tutar ve yanında nefes alırsın";
             def.Hints['5'] = "[Sol tık / J / X] Fener darbesi. Gölgenin çevresinde kırmızı halka kapanıyorsa atlamak üzere: yana atıl ya da önce sen vur";
             def.Hints['7'] = "[F / Sağ tık / RB] Selektör: ışığını bir anda patlat. Çevredeki bütün gölgeleri yaralar ve kaçırır ama umut harcar ve ses çıkarır";
-            def.Hints['6'] = "Merdivenden in. Kuzgun otoparkta, brandanın altında. Bakmadan geçeceğim. Ece'nin evi şehrin öbür ucunda.";
+            def.Hints['6'] = "Kuzgun aşağıda, brandanın altında. Bakmadan geçeceğim.";
             return def;
         }
 
@@ -274,10 +287,10 @@ namespace Hopeless.EditorTools
 
             // Main corridor with a collapsed floor (2 wide) in the middle.
             m.Fill(2, 14, 56, 3, '.').Fill(31, 14, 2, 3, 'O');
-            m.Put(16, 14, 'L').Put(29, 14, 'L').Put(46, 14, 'L').Put(18, 16, 'S').Put(27, 15, '2');
+            m.Put(16, 14, 'L').Put(29, 14, 'L').Put(46, 14, 'L').Put(18, 16, 'S');
 
             // Two classrooms: rows of desks to hide behind.
-            m.Fill(3, 4, 12, 8, '.').Fill(8, 12, 1, 2, '.').Put(13, 4, 'M').Put(9, 11, '3');
+            m.Fill(3, 4, 12, 8, '.').Fill(8, 12, 1, 2, '.').Put(13, 4, 'M');
             m.Fill(18, 4, 12, 8, '.').Fill(23, 12, 1, 2, '.').Put(28, 4, 'M').Put(19, 4, 'L');
             foreach (int row in new[] { 6, 9 })
                 foreach (int x in new[] { 5, 9, 20, 25 }) m.Fill(x, row, 2, 1, 'T');
@@ -386,9 +399,10 @@ namespace Hopeless.EditorTools
             });
 
             def.Hints['1'] = "Umudun azaldıkça gördüğün çember daralır. Anılar ve lambalar onu yeniden açar.";
-            def.Hints['2'] = "Zemin çökmüş. Umudun yüksekse atılarak geç, değilse spor salonundan dolaş.";
             def.Hints['4'] = "Yerde bir telefon. Ece'den mi? Ekranı ara ara kızarıyor... Onun mesajları hiç kızarmaz.";
-            def.Hints['3'] = "Sıralar gölgelerin yolunu uzatır. Etraflarında dönerek kurtulabilirsin.";
+            // The corridor has collapsed: the lights lead through the gym and back, then to the front door.
+            // Dashing over the hole is the short way for those who have the hope for it.
+            def.Guide(26, 16, Way.Down).Guide(26, 18, Way.Down).Guide(39, 19, Way.Up).Guide(39, 17, Way.Up).Guide(54, 16, Way.Down);
             return def;
         }
 
@@ -408,9 +422,9 @@ namespace Hopeless.EditorTools
             // Platform A (north), tracks, platform B (south).
             m.Fill(2, 14, 70, 4, ',').Fill(2, 18, 70, 2, 'O').Fill(2, 20, 56, 4, ',');
             m.Fill(36, 14, 3, 4, '#');                           // platform A has collapsed here
-            m.Fill(29, 18, 2, 2, '.').Put(27, 16, '2');          // walkway over the tracks
+            m.Fill(29, 18, 2, 2, '.');         // walkway over the tracks
             m.Put(3, 16, 'M').Put(21, 14, 'L').Put(33, 14, 'L').Put(42, 14, 'L').Put(59, 14, 'L');
-            m.Put(24, 23, 'L').Put(47, 23, 'L').Put(46, 21, '3');
+            m.Put(24, 23, 'L').Put(47, 23, 'L');
             foreach (int x in new[] { 10, 26, 46, 54 }) m.Fill(x, 14, 2, 1, 'T');      // benches
             foreach (int x in new[] { 18, 40, 52 }) m.Fill(x, 23, 2, 1, 'T');
 
@@ -423,7 +437,7 @@ namespace Hopeless.EditorTools
              .Fill(48, 6, 1, 3, 'T').Fill(53, 6, 1, 3, 'T');
 
             // The way up.
-            m.Put(64, 13, 'D').Fill(61, 5, 9, 8, '.').Put(62, 11, 'l').Put(68, 6, 'E').Put(63, 15, '4');
+            m.Put(64, 13, 'D').Fill(61, 5, 9, 8, '.').Put(62, 11, 'l').Put(68, 6, 'E');
 
             var def = new LevelDefinition
             {
@@ -513,10 +527,10 @@ namespace Hopeless.EditorTools
                 Arrival = "Işık! Ablam yukarıda, sesini duydum. Sen de korkuyordun ama yine de yürüdün.",
             });
 
-            def.Hints['1'] = "Fısıltıların sıklığı ne kadar umudun kaldığını söyler. Yükselirse bir lamba ara.";
-            def.Hints['2'] = "Peron ileride çökmüş. Bakım geçidinden karşı perona geç.";
-            def.Hints['3'] = "Geçit yok. Lambada umudunu topla, sonra rayların üstünden atıl.";
-            def.Hints['4'] = "Yukarısı Ece'nin mahallesi. Kapı ancak bütün anılarını topladığında açılır.";
+            def.Hints['1'] = "Fısıltıların sıklığı ne kadar umudun kaldığını söyler.";
+            // The platform has collapsed: the lights lead over the walkway to the other side; further on, where there
+            // is no walkway, one points at the tracks and another one answers from across; then to the way up.
+            def.Guide(29, 17, Way.Down).Guide(30, 20, Way.Down).Guide(50, 20, Way.Up).Guide(50, 17, Way.Up).Guide(64, 14, Way.Up);
             return def;
         }
 
@@ -650,8 +664,8 @@ namespace Hopeless.EditorTools
             });
 
             def.Hints['7'] = "Çalılar görüşü keser. Ağırlık uzaktan kara düşünceler fırlatır - atılarak içinden geçebilir ya da fenerinle havada kırabilirsin.";
-            def.Hints['8'] = "Bu kavşak... rüyalarımdaki kavşak. Lambanın ışığı gölgelerin yolunu keser - nereye ışık yakacağını iyi seç.";
-            def.Hints['9'] = "Ece'nin evi. Penceresinde ışık var... değil mi? Kapıyı çal.";
+            def.Hints['8'] = "Bu kavşak... rüyalarımdaki kavşak.";
+            def.Hints['9'] = "Ece'nin evi. Penceresinde ışık var... değil mi?";
             return def;
         }
     }

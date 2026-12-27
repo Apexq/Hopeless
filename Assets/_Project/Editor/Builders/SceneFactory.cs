@@ -239,6 +239,7 @@ namespace Hopeless.EditorTools
                 Set(clock, "exit", exit.transform);
             }
             foreach (var d in def.Decor) Decor(a, world, d);
+            foreach (var g in def.GuideLights) GuideLight(a, world, g.x, g.y, g.way);
             // A level with a night street in it (the accident crossroads of the last level) gets the street lamps
             // and the shop lights of the nightmare street. (The nightmare builds its own.)
             if (def.Nightmare == null && map.Find('=').Count > 0) StreetLights(a, map, world);
@@ -683,6 +684,27 @@ namespace Hopeless.EditorTools
             if (solid) go.AddComponent<BoxCollider2D>().size = new Vector2(d.w - 0.04f, d.h - 0.04f);
         }
 
+        /// <summary>
+        /// An emergency-exit arrow glowing on the floor. It shows the way by itself, so no text has to. The faint glow
+        /// is above the darkness: it catches the eye from far away, the arrow is read up close. It is only a picture
+        /// and a weak light: unlike a lamp it neither gives hope nor keeps the shadows away.
+        /// </summary>
+        static void GuideLight(GameAssets a, Transform parent, int x, int y, Way way)
+        {
+            var arrow = new GameObject($"Guide Light {x},{y}").AddComponent<SpriteRenderer>();
+            arrow.transform.SetParent(parent, false);
+            arrow.transform.position = WorldOf((x, y));
+            float angle = way == Way.Right ? 0f : way == Way.Up ? 90f : way == Way.Left ? 180f : -90f;   // drawn pointing right
+            arrow.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+            arrow.sprite = a.S("guide_arrow_floor");
+            arrow.sharedMaterial = a.SpriteUnlit;    // it glows in the dark
+            arrow.sortingOrder = -75;                // on the floor, over the rugs
+            var green = new Color(0.3f, 1f, 0.55f);
+            PrefabFactory.PointLight(arrow.gameObject, "Light", green, 0.5f, 2f, 0.2f);
+            int top = SortingLayer.layers[SortingLayer.layers.Length - 1].id;
+            Glow(a, arrow.transform, "Glow", Vector3.zero, 1.5f, new Color(green.r, green.g, green.b, 0.3f), top, 1001);
+        }
+
         static void StaticProp(GameAssets a, Transform parent, string name, (int x, int y) c, string sprite, string layer, float size)
         {
             var go = new GameObject(name) { layer = Layer(layer) };
@@ -774,80 +796,113 @@ namespace Hopeless.EditorTools
 
             DreamCar car = Car(a, root.transform, top);
 
-            float roadEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
-            NightmareScene text = def.Nightmare;
-            var prologue = root.AddComponent<NightmarePrologue>();
-            Set(prologue, "player", player.GetComponent<PlayerMotor>());
-            Set(prologue, "hope", refs.Hope);
-            Set(prologue, "input", refs.Input);
-            Set(prologue, "playerSprite", player.transform.Find("Sprite").GetComponent<SpriteRenderer>());
-            Set(prologue, "cameraFollow", follow);
-            Set(prologue, "vision", Object.FindFirstObjectByType<DespairVision>());
-            Set(prologue, "globalLight", global);
-            Set(prologue, "wave", refs.Wave);
-            Set(prologue, "story", refs.Collection);
-            Set(prologue, "chapterPages", refs.StoryCard);
-            Set(prologue, "levelIntro", intro);
-            Set(prologue, "hiddenHud", refs.DreamHiddenHud);
-            Set(prologue, "screenFlash", refs.ScreenFlash);
-            Set(prologue, "dreamStart", start);
-            Set(prologue, "motorbike", body);
-            Set(prologue, "ece", ece);
-            Set(prologue, "rider", rider);
-            Set(prologue, "eceShadow", a.S("ece_shadow"));
-            Set(prologue, "sparks", sparks);
-            Set(prologue, "skidMarks", skid);
-            // The side road of the crossroads: the ':' cells above the main road.
             // The side road's middle line is on the right edge of its '|' cells; the car comes down the
             // left (southbound) lane, half a road-width left of the line.
-            float sideRoadLine = map.Find('|')[0].x + 1f;
-            float carX = sideRoadLine - 1f;
-            Set(prologue, "carX", carX);
-            Set(prologue, "crashX", carX - 1.2f);
+            float carX = map.Find('|')[0].x;
+            float roadEnd = map.Find(':').Max(c => c.x) - 1 + 0.5f;
             StreetLights(a, map, root.transform);
-            Set(prologue, "headlight", headlight);
-            Set(prologue, "headlightGlow", glow);
-            Set(prologue, "shadowEyes", eyes);
-            Set(prologue, "engine", engine);
             ParticleSystem rain = Rain(a, follow.transform, top);
             var rainSound = rain.gameObject.AddComponent<AudioSource>();
             rainSound.clip = a.A("rain_loop");
             rainSound.loop = true;
             rainSound.playOnAwake = false;
-            Set(prologue, "rain", rain);
-            Set(prologue, "rainSound", rainSound);
-            Set(prologue, "whispers", refs.Whispers);
-            Set(prologue, "roadEndX", roadEnd);
-            Set(prologue, "shadowFrames", new[] { a.S("whisper_0"), a.S("whisper_1"), a.S("whisper_2") });
-            Set(prologue, "eyesSprite", a.S("whisper_eyes"));
-            Set(prologue, "litMaterial", a.SpriteLit);
-            Set(prologue, "unlitMaterial", a.SpriteUnlit);
-            Set(prologue, "car", car);
-            Set(prologue, "bed", bed);
-            Set(prologue, "bedSleeping", a.S("bed_sleeping"));
-            Set(prologue, "bedEmpty", a.S("bed"));
-            Set(prologue, "dreamLines", text.Lines);
-            Set(prologue, "wakeLine", text.WakeLine);
-            Set(prologue, "denial", text.Denial);
-            Set(prologue, "guiltLines", text.GuiltLines);
-            Set(prologue, "guiltClips", text.GuiltLines.Select((_, i) => a.A(SoundGenerator.GuiltName(i))).ToArray());
-            Set(prologue, "alihanBubble", refs.AlihanBubble);
-            Set(prologue, "eceBubble", refs.EceBubble);
-            Set(prologue, "callWords", text.CallVoice);
-            Set(prologue, "warningWords", text.WarningVoice);
-            Set(prologue, "shadowWords", text.ShadowVoice);
-            Set(prologue, "dreamMusic", a.A("music_nightmare"));
-            Set(prologue, "levelMusic", a.A("music_night"));
-            Set(prologue, "shadowVoice", a.A("voice_nightmare"));
-            Set(prologue, "engineDies", a.A("engine_die"));
-            Set(prologue, "sting", a.A("nightmare_sting"));
-            Set(prologue, "horn", a.A("car_horn"));
-            Set(prologue, "brakes", a.A("tire_screech"));
-            Set(prologue, "engineRev", a.A("engine_rev"));
-            Set(prologue, "crash", a.A("crash"));
-            Set(prologue, "scrape", a.A("metal_scrape"));
-            Set(prologue, "thud", a.A("body_thud"));
-            Set(prologue, "wakeGasp", a.A("wake_gasp"));
+            NightmareTexts text = def.Nightmare;
+
+            var dreamBike = bike.AddComponent<DreamBike>();
+            Set(dreamBike, "ece", ece);
+            Set(dreamBike, "rider", rider);
+            Set(dreamBike, "eceShadow", a.S("ece_shadow"));
+            Set(dreamBike, "shadowEyes", eyes);
+            Set(dreamBike, "headlight", headlight);
+            Set(dreamBike, "headlightGlow", glow);
+            Set(dreamBike, "engine", engine);
+            Set(dreamBike, "sparks", sparks);
+
+            var stage = root.AddComponent<NightmareStage>();
+            Set(stage, "player", player.GetComponent<PlayerMotor>());
+            Set(stage, "playerSprite", player.transform.Find("Sprite").GetComponent<SpriteRenderer>());
+            Set(stage, "hope", refs.Hope);
+            Set(stage, "cameraFollow", follow);
+            Set(stage, "vision", Object.FindFirstObjectByType<DespairVision>());
+            Set(stage, "globalLight", global);
+            Set(stage, "screenFlash", refs.ScreenFlash);
+            Set(stage, "rain", rain);
+            Set(stage, "rainSound", rainSound);
+            Set(stage, "whispers", refs.Whispers);
+            Set(stage, "alihanBubble", refs.AlihanBubble);
+            Set(stage, "eceBubble", refs.EceBubble);
+            Set(stage, "ece", ece.transform);
+            Set(stage, "crashX", carX - 1.2f);
+
+            var shadows = root.AddComponent<NightmareShadows>();
+            Set(shadows, "frames", new[] { a.S("whisper_0"), a.S("whisper_1"), a.S("whisper_2") });
+            Set(shadows, "eyesSprite", a.S("whisper_eyes"));
+            Set(shadows, "litMaterial", a.SpriteLit);
+            Set(shadows, "unlitMaterial", a.SpriteUnlit);
+
+            // The four scenes, in order.
+            T Scene<T>() where T : NightmareScene
+            {
+                var scene = root.AddComponent<T>();
+                Set(scene, "stage", stage);
+                Set(scene, "bike", dreamBike);
+                Set(scene, "car", car);
+                return scene;
+            }
+
+            var dream = Scene<NightmareDream>();
+            Set(dream, "dreamStart", start);
+            Set(dream, "seesKuzgun", text.SeesKuzgun);
+            Set(dream, "seesEce", text.SeesEce);
+            Set(dream, "slipsAway", text.SlipsAway);
+            Set(dream, "eceCalls", text.EceCalls);
+            Set(dream, "music", a.A("music_nightmare"));
+
+            var crash = Scene<NightmareCrash>();
+            Set(crash, "carX", carX);
+            Set(crash, "roadEndX", roadEnd);
+            Set(crash, "skidMarks", skid);
+            Set(crash, "eceWarns", text.EceWarns);
+            Set(crash, "engineRev", a.A("engine_rev"));
+            Set(crash, "horn", a.A("car_horn"));
+            Set(crash, "brakes", a.A("tire_screech"));
+            Set(crash, "crash", a.A("crash"));
+            Set(crash, "scrape", a.A("metal_scrape"));
+            Set(crash, "thud", a.A("body_thud"));
+            Set(crash, "engineDies", a.A("engine_die"));
+
+            var collapse = Scene<NightmareCollapse>();
+            Set(collapse, "shadows", shadows);
+            Set(collapse, "callsEce", text.CallsEce);
+            Set(collapse, "shadowVoice", a.A("voice_nightmare"));
+            Set(collapse, "shadowWords", text.ShadowVoice);
+            Set(collapse, "guiltLines", text.GuiltLines);
+            Set(collapse, "guiltClips", text.GuiltLines.Select((_, i) => a.A(SoundGenerator.GuiltName(i))).ToArray());
+            Set(collapse, "denial", text.Denial);
+            Set(collapse, "sting", a.A("nightmare_sting"));
+
+            var wake = Scene<NightmareWake>();
+            Set(wake, "shadows", shadows);
+            Set(wake, "skidMarks", skid);
+            Set(wake, "bed", bed);
+            Set(wake, "bedSleeping", a.S("bed_sleeping"));
+            Set(wake, "bedEmpty", a.S("bed"));
+            Set(wake, "levelMusic", a.A("music_night"));
+            Set(wake, "wakeGasp", a.A("wake_gasp"));
+            Set(wake, "story", refs.Collection);
+            Set(wake, "wakeLine", text.WakeLine);
+
+            var prologue = root.AddComponent<NightmarePrologue>();
+            Set(prologue, "stage", stage);
+            Set(prologue, "dream", dream);
+            Set(prologue, "crash", crash);
+            Set(prologue, "collapse", collapse);
+            Set(prologue, "wake", wake);
+            Set(prologue, "input", refs.Input);
+            Set(prologue, "wave", refs.Wave);
+            Set(prologue, "chapterPages", refs.StoryCard);
+            Set(prologue, "levelIntro", intro);
+            Set(prologue, "hiddenHud", refs.DreamHiddenHud);
         }
 
         /// <summary>
@@ -958,7 +1013,7 @@ namespace Hopeless.EditorTools
         /// <summary>
         /// Sparks for the fallen motorbike sliding on the asphalt. They fly backwards (-x) from under the bike
         /// and are drawn above the darkness (top layer), so they light up the dark like real sparks.
-        /// The prologue turns the emission on and off.
+        /// DreamBike turns the emission on and off.
         /// </summary>
         static ParticleSystem Sparks(GameAssets a, Transform bike, int layer)
         {

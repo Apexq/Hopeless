@@ -102,7 +102,7 @@ namespace Hopeless.EditorTools
 
             // The nightmare: Ece only speaks in speech bubbles (no voice). The voices in his head start after
             // the crash: the darkness in a stretched voice, then the guilt.
-            NightmareScene dream = LevelDefinitions.Home().Nightmare;
+            NightmareTexts dream = LevelDefinitions.Home().Nightmare;
             // The guilt chorus: every other line slowed down, so high and low voices alternate.
             for (int i = 0; i < dream.GuiltLines.Length; i++)
             {

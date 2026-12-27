@@ -57,6 +57,7 @@ namespace Hopeless.EditorTools
             Add("metro_map", MetroMap());
             Add("metro_clock", MetroClock());
             Add("exit_sign", ExitSign());
+            Add("guide_arrow_floor", GuideArrow());
             Add("turnstile", Turnstile());
             Add("metro_train", MetroTrain());
             // Ece's house
@@ -653,6 +654,21 @@ namespace Hopeless.EditorTools
         static PixelPainter ExitSign()
         {
             PixelPainter p = SignBoard(2, Rgb(40, 150, 80), "ÇIKIŞ", false);
+            return p;
+        }
+
+        /// <summary>Two glowing green chevrons, painted on the floor like an emergency-exit route (pointing right).</summary>
+        static PixelPainter GuideArrow()
+        {
+            var p = new PixelPainter(16, 16, 103);
+            Color bright = Rgb(120, 255, 170), dim = Rgb(60, 170, 100);
+            foreach (int x in new[] { 3, 8 })
+                for (int i = 0; i < 5; i++)
+                {
+                    Color c = x == 3 ? dim : bright;
+                    p.Rect(x + i, 3 + i, 2, 1, c);    // upper arm, down to the tip...
+                    p.Rect(x + i, 11 - i, 2, 1, c);   // ...and the lower arm up to it
+                }
             return p;
         }
 
